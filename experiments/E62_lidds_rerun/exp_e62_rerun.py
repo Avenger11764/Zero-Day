@@ -67,6 +67,12 @@ if "--smoke" in sys.argv:
     ORDER = ["CVE-2014-0160"]
     OUT = Path(__file__).resolve().parent / "exp_e62_SMOKE.json"
 
+# Default is now validation-based epoch selection. `--select test` reproduces the
+# old, leaky behaviour and exists only to measure how much it inflated things.
+SELECT = "test" if "--select" in sys.argv and "test" in sys.argv else "val"
+if SELECT == "val" and "--v61" not in sys.argv:
+    OUT = Path(__file__).resolve().parent / "exp_e63_valselect.json"
+
 
 # ---------------------------------------------------------------- checkpoint
 def load_state() -> dict:
@@ -154,7 +160,26 @@ def vecs_of(ws, pin):
 
 
 # ---------------------------------------------------------------- one cell
-def run_cell(info, pin, fam, arm, seed, device):
+def run_cell(info, pin, fam, arm, seed, device, select="val"):
+    """One (family, arm, seed) cell: sweep the epoch grid, pick one epoch.
+
+    SELECTION CRITERION -- this is the fix, and it matters more than the grid.
+
+    E58/E60/E61/E62 picked the epoch by MAXIMISING TEST AUC:
+        if best is None or row["auc_max"] > best["auc_max"]
+    `auc_max` is computed from tb_i + ta_i, i.e. the held-out test split. Taking
+    a max over 9 grid points of a noisy test metric biases the reported AUC
+    upward, and the bias is the same order as the effect being claimed.
+
+    `select="val"` instead minimises the MEAN ANOMALY SCORE ON VALIDATION BENIGN
+    windows. Training is benign-only and the validation split is benign-only, so
+    no attack labels are needed -- this is a legitimate one-class criterion and
+    it never touches the test set. Lower is better: a well-fit normal model
+    assigns low anomaly scores to held-out normal behaviour.
+
+    `select="test"` is retained ONLY to quantify the inflation, and its output is
+    never quoted as a result.
+    """
     tr_i, va_i, tb_i, ta_i = (info["tr_i"], info["va_i"], info["tb_i"],
                               info["ta_i"])
     y_win, tr_ids, V = info["y_win"], info["tr_ids"], info["V"]
@@ -179,12 +204,20 @@ def run_cell(info, pin, fam, arm, seed, device):
         row = _agg(y_win, sw, tr_ids, sv, va_i)
         row["epoch"] = ep
         row["secs"] = round(time.time() - t0, 1)
+        row["val_mean_score"] = float(np.mean(sv))       # the honest criterion
+        # also record what test-based selection WOULD have chosen, and the score
+        # it would have reported, so the inflation is measurable not asserted
+        row["_test_auc_max"] = row["auc_max"]
         print(f"    {fam[:12]} {arm:8s} seed {seed} ep {ep:4d}  "
-              f"AUCmax {row['auc_max']:.4f} AUCmean {row['auc_mean']:.4f}"
-              f"  ({row['secs']}s)", flush=True)
-        if best is None or row["auc_max"] > best["auc_max"]:
+              f"AUCmax {row['auc_max']:.4f} AUCmean {row['auc_mean']:.4f} "
+              f"val {row['val_mean_score']:.5f}  ({row['secs']}s)", flush=True)
+        crit = (row["val_mean_score"] if select == "val"
+                else -row["auc_max"])
+        if best is None or crit < best["_crit"]:
             best = dict(row)
+            best["_crit"] = crit
     best["seed"] = seed
+    best["select"] = select
     best["thr90"] = None
     best["truncated_top"] = bool(best["epoch"] == GRID[-1])
     best["truncated_bottom"] = bool(best["epoch"] == GRID[0])
@@ -242,7 +275,10 @@ def main():
     have = len(state["cells"])
     todo = sum(1 for f in ORDER for a in ("seqae", "countae")
                for s in SEEDS if key(f, a, s) not in state["cells"])
-    print(f"E62  grid {GRID}  seeds {SEEDS}  device {device}")
+    print(f"E62/63  grid {GRID}  seeds {SEEDS}  device {device}  "
+          f"epoch selection = {SELECT.upper()}"
+          + ("   (LEAKY - measurement only, never quoted)"
+             if SELECT == "test" else "   (validation benign mean score)"))
     print(f"  {have} cell(s) already done, {todo} to run", flush=True)
     save_state(state)
 
@@ -270,7 +306,7 @@ def main():
                 if k in state["cells"]:
                     print(f"  {arm:8s} seed {seed} -- cached", flush=True)
                     continue
-                cell = run_cell(info, pin, fam, arm, seed, device)
+                cell = run_cell(info, pin, fam, arm, seed, device, select=SELECT)
                 state["cells"][k] = cell
                 save_state(state)          # <-- checkpoint every single cell
                 print(f"  -> {k} best ep {cell['epoch']} "

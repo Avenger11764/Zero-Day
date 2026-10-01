@@ -119,6 +119,78 @@
    "thr90": null,
    "truncated_top": true,
    "truncated_bottom": false
+  },
+  "CVE-2012-2122|seqae|2": {
+   "auc_max": 0.9965416666666667,
+   "auc_mean": 0.9977916666666667,
+   "det_max@10fpr": 1.0,
+   "det_mean@10fpr": 0.9916666666666667,
+   "epoch": 640,
+   "secs": 1782.9,
+   "seed": 2,
+   "thr90": null,
+   "truncated_top": true,
+   "truncated_bottom": false
+  },
+  "CVE-2012-2122|seqae|3": {
+   "auc_max": 0.9964583333333333,
+   "auc_mean": 0.9979583333333333,
+   "det_max@10fpr": 1.0,
+   "det_mean@10fpr": 0.9916666666666667,
+   "epoch": 640,
+   "secs": 836.0,
+   "seed": 3,
+   "thr90": null,
+   "truncated_top": true,
+   "truncated_bottom": false
+  },
+  "CVE-2012-2122|countae|0": {
+   "auc_max": 0.9981666666666666,
+   "auc_mean": 0.9981666666666668,
+   "det_max@10fpr": 1.0,
+   "det_mean@10fpr": 0.9916666666666667,
+   "epoch": 640,
+   "secs": 2.1,
+   "seed": 0,
+   "thr90": null,
+   "truncated_top": true,
+   "truncated_bottom": false
+  },
+  "CVE-2012-2122|countae|1": {
+   "auc_max": 0.998625,
+   "auc_mean": 0.9985833333333333,
+   "det_max@10fpr": 1.0,
+   "det_mean@10fpr": 1.0,
+   "epoch": 640,
+   "secs": 1.9,
+   "seed": 1,
+   "thr90": null,
+   "truncated_top": true,
+   "truncated_bottom": false
+  },
+  "CVE-2012-2122|countae|2": {
+   "auc_max": 0.9990416666666666,
+   "auc_mean": 0.9989166666666667,
+   "det_max@10fpr": 1.0,
+   "det_mean@10fpr": 1.0,
+   "epoch": 640,
+   "secs": 2.1,
+   "seed": 2,
+   "thr90": null,
+   "truncated_top": true,
+   "truncated_bottom": false
+  },
+  "CVE-2012-2122|countae|3": {
+   "auc_max": 0.9989166666666667,
+   "auc_mean": 0.998875,
+   "det_max@10fpr": 1.0,
+   "det_mean@10fpr": 1.0,
+   "epoch": 640,
+   "secs": 1.9,
+   "seed": 3,
+   "thr90": null,
+   "truncated_top": true,
+   "truncated_bottom": false
   }
  },
  "meta": {
@@ -146,8 +218,8 @@
    "train": 500,
    "test_benign": 600
   },
-  "updated": "2026-10-01 16:50:26",
-  "n_cells": 10,
+  "updated": "2026-10-01 18:01:37",
+  "n_cells": 16,
   "guard": {
    "CVE-2014-0160": {
     "raw_length_only_auc": 0.1850098944591029,
@@ -172,6 +244,136 @@
     "val": 150,
     "test_benign": 600,
     "test_attack": 360
+   }
+  }
+ },
+ "summary": {
+  "CVE-2012-2122": {
+   "seqae": {
+    "n_seeds": 4,
+    "epochs_picked": [
+     320,
+     640,
+     640,
+     640
+    ],
+    "any_truncated_top": true,
+    "any_truncated_bottom": false,
+    "auc_max": [
+     0.9968,
+     0.0013
+    ],
+    "auc_mean": [
+     0.9978,
+     0.0011
+    ],
+    "det_max@10fpr": [
+     1.0,
+     0.0
+    ],
+    "det_mean@10fpr": [
+     0.9813,
+     0.0208
+    ]
+   },
+   "countae": {
+    "n_seeds": 4,
+    "epochs_picked": [
+     640,
+     640,
+     640,
+     640
+    ],
+    "any_truncated_top": true,
+    "any_truncated_bottom": false,
+    "auc_max": [
+     0.9987,
+     0.0004
+    ],
+    "auc_mean": [
+     0.9986,
+     0.0003
+    ],
+    "det_max@10fpr": [
+     1.0,
+     0.0
+    ],
+    "det_mean@10fpr": [
+     0.9979,
+     0.0042
+    ]
+   },
+   "comparison_max": {
+    "delta": -0.0019,
+    "pooled_sd": 0.001,
+    "z": -1.98,
+    "verdict": "inside noise",
+    "n_seeds": 4,
+    "complete": true
+   }
+  },
+  "CVE-2014-0160": {
+   "seqae": {
+    "n_seeds": 4,
+    "epochs_picked": [
+     5,
+     5,
+     5,
+     5
+    ],
+    "any_truncated_top": false,
+    "any_truncated_bottom": false,
+    "auc_max": [
+     0.6714,
+     0.0073
+    ],
+    "auc_mean": [
+     0.7036,
+     0.0109
+    ],
+    "det_max@10fpr": [
+     0.2733,
+     0.0293
+    ],
+    "det_mean@10fpr": [
+     0.0058,
+     0.0116
+    ]
+   },
+   "countae": {
+    "n_seeds": 4,
+    "epochs_picked": [
+     320,
+     160,
+     80,
+     160
+    ],
+    "any_truncated_top": false,
+    "any_truncated_bottom": false,
+    "auc_max": [
+     0.5635,
+     0.0298
+    ],
+    "auc_mean": [
+     0.5647,
+     0.024
+    ],
+    "det_max@10fpr": [
+     0.2849,
+     0.0791
+    ],
+    "det_mean@10fpr": [
+     0.0058,
+     0.0116
+    ]
+   },
+   "comparison_max": {
+    "delta": 0.1079,
+    "pooled_sd": 0.0217,
+    "z": 4.97,
+    "verdict": "separated",
+    "n_seeds": 4,
+    "complete": true
    }
   }
  }

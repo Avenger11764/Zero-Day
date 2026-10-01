@@ -1,7 +1,26 @@
 # E62 — Resumable re-run, grid extended to {2…640}
 
-**Verdict: CVE-2014-0160 CONFIRMED (+0.1079, nothing pinned). CVE-2012-2122 still
-truncated — unresolved.** · 2026-10-01
+> ## ⚠️ RETRACTED — every number below was selected on the TEST set
+>
+> **The epoch was chosen by maximising test AUC** (`if row["auc_max"] > best
+> ["auc_max"]`, where `auc_max` is computed from `tb_i + ta_i`, the held-out test
+> split). Taking a max over 9 grid points of a noisy test metric biases the
+> reported AUC upward, and the bias is the same order as the effect being claimed.
+>
+> **The +0.1079 and the "nothing pinned" cleanliness below are therefore not
+> trustworthy.** Same defect in [E60](../E60_lidds_lengthblind/) and
+> [E58](../E58_lidds_host/).
+>
+> It is not cosmetic: with **validation-based** selection the count-AE picks epoch
+> **5** where test-based selection picked **320**. The leak was changing *which
+> model got reported*, not just its score.
+>
+> Corrected protocol: minimise the **mean anomaly score on validation benign**
+> windows. Training and validation are benign-only, so this needs no attack
+> labels, never touches the test set, and is the standard one-class criterion.
+> Re-running as **E63** (`exp_e63_valselect.json`).
+
+**Verdict: RETRACTED — test-set epoch selection.** · 2026-10-01
 
 ## Why this experiment exists
 
@@ -28,7 +47,7 @@ A pick landing on 2 or 640 sets `truncated_top`/`truncated_bottom` and prints
 `TOP-EDGE-TRUNCATED`. The edge-of-grid trap has fired three times; the fourth
 occurrence is now self-reporting rather than silent.
 
-## Result 1 — CVE-2014-0160: confirmed, and clean
+## Result 1 — CVE-2014-0160: RETRACTED (was reported as +0.1079, clean)
 
 4 seeds, W=1024 windows, K=3. **Every cell is interior to the grid.**
 
@@ -66,7 +85,7 @@ supports is *"the seq-AE ranks anomalous traces better"*, **not** *"the seq-AE
 detects more of them."* Those are different claims and only the first is measured
 here.
 
-## Result 2 — CVE-2012-2122: still truncated, reported as unresolved
+## Result 2 — CVE-2012-2122: RETRACTED and saturated
 
 | Seed | Epoch picked | AUC (max) | Edge? |
 |---|---|---|---|
