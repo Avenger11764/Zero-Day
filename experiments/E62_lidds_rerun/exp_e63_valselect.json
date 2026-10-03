@@ -1,0 +1,63 @@
+{
+ "cells": {
+  "CVE-2014-0160|seqae|0": {
+   "auc_max": 0.6424418604651163,
+   "auc_mean": 0.7026744186046512,
+   "det_max@10fpr": 0.5116279069767442,
+   "det_mean@10fpr": 0.20930232558139536,
+   "epoch": 320,
+   "secs": 422.7,
+   "val_mean_score": 0.12715818820630803,
+   "_test_auc_max": 0.6424418604651163,
+   "_crit": 0.12715818820630803,
+   "seed": 0,
+   "select": "val",
+   "thr90": null,
+   "truncated_top": false,
+   "truncated_bottom": false
+  }
+ },
+ "meta": {
+  "grid": [
+   2,
+   5,
+   10,
+   20,
+   40,
+   80,
+   160,
+   320,
+   640
+  ],
+  "seeds": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "W": 1024,
+  "K": 3,
+  "device": "cuda",
+  "caps": {
+   "train": 500,
+   "test_benign": 600
+  },
+  "updated": "2026-10-01 23:39:03",
+  "n_cells": 1,
+  "guard": {
+   "CVE-2014-0160": {
+    "raw_length_only_auc": 0.1850098944591029,
+    "window_length_only_auc": 0.5,
+    "all_windows_exactly_W": true
+   }
+  },
+  "n_windows": {
+   "CVE-2014-0160": {
+    "train": 462,
+    "val": 119,
+    "test_benign": 600,
+    "test_attack": 129
+   }
+  }
+ }
+}
