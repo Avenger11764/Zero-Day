@@ -163,7 +163,8 @@ is worth more than a missing one.
 | [E70](E70_weighted_fusion/) | Weight simplex sweep — **reputation's best weight is zero**; equal weights beat tuned weights out of sample | NEGATIVE | 2026-10-05 | script, 2 JSON | `2e9e416` |
 | [E71](E71_vae_arch/) | VAE architecture sweep, 14 configs — **no gain**, features are the ceiling | NEGATIVE | 2026-10-05 | script, 2 JSON | `ab0c1ca` |
 | [E72](E72_v3_features/) | v3 features (packet shape + active/idle) — **+0.0071 but Thursday-only** | MIXED | 2026-10-05 | script, JSON | — |
-| [E73](E73_v3_validate_and_refuse/) | v3 fails leave-one-day-out; fusion becomes **redundant** once the VAE is strong | NEGATIVE | 2026-10-05 | script, JSON | — |
+| [E73](E73_v3_validate_and_refuse/) | v3 fails leave-one-day-out; fusion becomes **redundant** once the VAE is strong | NEGATIVE | 2026-10-05 | script, JSON | `52a1ec4` |
+| [E74](E74_edge_level_rule/) | **max→mean replicates in E43's own pipeline** (+0.0115/+0.0218); reputation DOES help here | **PASS** | 2026-10-05 | script, JSON | — |
 
 ### Historic IDs
 
