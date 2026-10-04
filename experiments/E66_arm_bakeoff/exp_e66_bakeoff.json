@@ -1,0 +1,141 @@
+{
+ "rows": [
+  {
+   "arm": "rf",
+   "params": {
+    "n_estimators": 100,
+    "max_depth": null,
+    "min_samples_leaf": 1,
+    "seed": 0
+   },
+   "kind": "sup",
+   "train_day": "thursday",
+   "fit_train_auc": 0.9999,
+   "test_monday": null,
+   "test_tuesday": 0.9728,
+   "test_wednesday": 0.76,
+   "test_friday": 0.919,
+   "test_mean": 0.8839,
+   "secs": 1.3
+  },
+  {
+   "arm": "rf",
+   "params": {
+    "n_estimators": 100,
+    "max_depth": null,
+    "min_samples_leaf": 1,
+    "seed": 1
+   },
+   "kind": "sup",
+   "train_day": "thursday",
+   "fit_train_auc": 0.9999,
+   "test_monday": null,
+   "test_tuesday": 0.9777,
+   "test_wednesday": 0.7611,
+   "test_friday": 0.9244,
+   "test_mean": 0.8877,
+   "secs": 0.5
+  },
+  {
+   "arm": "rf",
+   "params": {
+    "n_estimators": 100,
+    "max_depth": null,
+    "min_samples_leaf": 5,
+    "seed": 0
+   },
+   "kind": "sup",
+   "train_day": "thursday",
+   "fit_train_auc": 0.9983,
+   "test_monday": null,
+   "test_tuesday": 0.9752,
+   "test_wednesday": 0.7609,
+   "test_friday": 0.9655,
+   "test_mean": 0.9005,
+   "secs": 0.6
+  },
+  {
+   "arm": "rf",
+   "params": {
+    "n_estimators": 100,
+    "max_depth": null,
+    "min_samples_leaf": 5,
+    "seed": 1
+   },
+   "kind": "sup",
+   "train_day": "thursday",
+   "fit_train_auc": 0.9983,
+   "test_monday": null,
+   "test_tuesday": 0.9216,
+   "test_wednesday": 0.5926,
+   "test_friday": 0.9684,
+   "test_mean": 0.8275,
+   "secs": 0.5
+  },
+  {
+   "arm": "rf",
+   "params": {
+    "n_estimators": 100,
+    "max_depth": 12,
+    "min_samples_leaf": 1,
+    "seed": 0
+   },
+   "kind": "sup",
+   "train_day": "thursday",
+   "fit_train_auc": 0.9951,
+   "test_monday": null,
+   "test_tuesday": 0.9465,
+   "test_wednesday": 0.7365,
+   "test_friday": 0.9691,
+   "test_mean": 0.884,
+   "secs": 0.6
+  },
+  {
+   "arm": "rf",
+   "params": {
+    "n_estimators": 100,
+    "max_depth": 12,
+    "min_samples_leaf": 1,
+    "seed": 1
+   },
+   "kind": "sup",
+   "train_day": "thursday",
+   "fit_train_auc": 0.9953,
+   "test_monday": null,
+   "test_tuesday": 0.9426,
+   "test_wednesday": 0.739,
+   "test_friday": 0.9695,
+   "test_mean": 0.8837,
+   "secs": 0.5
+  },
+  {
+   "arm": "rf",
+   "params": {
+    "n_estimators": 100,
+    "max_depth": 12,
+    "min_samples_leaf": 5,
+    "seed": 0
+   },
+   "kind": "sup",
+   "train_day": "thursday",
+   "fit_train_auc": 0.9954,
+   "test_monday": null,
+   "test_tuesday": 0.9146,
+   "test_wednesday": 0.5793,
+   "test_friday": 0.9709,
+   "test_mean": 0.8216,
+   "secs": 0.5
+  }
+ ],
+ "meta": {
+  "updated": "2026-10-04 17:16:28",
+  "train_day": "thursday",
+  "seeds": [
+   0,
+   1
+  ],
+  "window": 60,
+  "feature_set": "v2",
+  "n_rows": 7
+ }
+}
