@@ -15,6 +15,246 @@
    "thr90": null,
    "truncated_top": false,
    "truncated_bottom": false
+  },
+  "CVE-2014-0160|seqae|1": {
+   "auc_max": 0.6091860465116279,
+   "auc_mean": 0.6501162790697674,
+   "det_max@10fpr": 0.46511627906976744,
+   "det_mean@10fpr": 0.18604651162790697,
+   "epoch": 320,
+   "secs": 410.9,
+   "val_mean_score": 0.12680096820998593,
+   "_test_auc_max": 0.6091860465116279,
+   "_crit": 0.12680096820998593,
+   "seed": 1,
+   "select": "val",
+   "thr90": null,
+   "truncated_top": false,
+   "truncated_bottom": false
+  },
+  "CVE-2014-0160|seqae|2": {
+   "auc_max": 0.6201162790697674,
+   "auc_mean": 0.6675581395348837,
+   "det_max@10fpr": 0.5116279069767442,
+   "det_mean@10fpr": 0.23255813953488372,
+   "epoch": 320,
+   "secs": 401.4,
+   "val_mean_score": 0.1257729968916969,
+   "_test_auc_max": 0.6201162790697674,
+   "_crit": 0.1257729968916969,
+   "seed": 2,
+   "select": "val",
+   "thr90": null,
+   "truncated_top": false,
+   "truncated_bottom": false
+  },
+  "CVE-2014-0160|seqae|3": {
+   "auc_max": 0.6353488372093024,
+   "auc_mean": 0.6906976744186046,
+   "det_max@10fpr": 0.46511627906976744,
+   "det_mean@10fpr": 0.18604651162790697,
+   "epoch": 320,
+   "secs": 423.8,
+   "val_mean_score": 0.12836581055356674,
+   "_test_auc_max": 0.6353488372093024,
+   "_crit": 0.12836581055356674,
+   "seed": 3,
+   "select": "val",
+   "thr90": null,
+   "truncated_top": false,
+   "truncated_bottom": false
+  },
+  "CVE-2014-0160|countae|0": {
+   "auc_max": 0.4584883720930233,
+   "auc_mean": 0.5186046511627906,
+   "det_max@10fpr": 0.18604651162790697,
+   "det_mean@10fpr": 0.0,
+   "epoch": 640,
+   "secs": 1.8,
+   "val_mean_score": 0.00461116386577487,
+   "_test_auc_max": 0.4584883720930233,
+   "_crit": 0.00461116386577487,
+   "seed": 0,
+   "select": "val",
+   "thr90": null,
+   "truncated_top": true,
+   "truncated_bottom": false
+  },
+  "CVE-2014-0160|countae|1": {
+   "auc_max": 0.45709302325581397,
+   "auc_mean": 0.5167441860465116,
+   "det_max@10fpr": 0.20930232558139536,
+   "det_mean@10fpr": 0.023255813953488372,
+   "epoch": 640,
+   "secs": 1.8,
+   "val_mean_score": 0.004254836589097977,
+   "_test_auc_max": 0.45709302325581397,
+   "_crit": 0.004254836589097977,
+   "seed": 1,
+   "select": "val",
+   "thr90": null,
+   "truncated_top": true,
+   "truncated_bottom": false
+  },
+  "CVE-2014-0160|countae|2": {
+   "auc_max": 0.46104651162790694,
+   "auc_mean": 0.527093023255814,
+   "det_max@10fpr": 0.20930232558139536,
+   "det_mean@10fpr": 0.0,
+   "epoch": 640,
+   "secs": 1.9,
+   "val_mean_score": 0.004454218316823244,
+   "_test_auc_max": 0.46104651162790694,
+   "_crit": 0.004454218316823244,
+   "seed": 2,
+   "select": "val",
+   "thr90": null,
+   "truncated_top": true,
+   "truncated_bottom": false
+  },
+  "CVE-2014-0160|countae|3": {
+   "auc_max": 0.47697674418604646,
+   "auc_mean": 0.5351162790697673,
+   "det_max@10fpr": 0.23255813953488372,
+   "det_mean@10fpr": 0.0,
+   "epoch": 640,
+   "secs": 1.8,
+   "val_mean_score": 0.004567423369735479,
+   "_test_auc_max": 0.47697674418604646,
+   "_crit": 0.004567423369735479,
+   "seed": 3,
+   "select": "val",
+   "thr90": null,
+   "truncated_top": true,
+   "truncated_bottom": false
+  },
+  "CVE-2012-2122|seqae|0": {
+   "auc_max": 0.996875,
+   "auc_mean": 0.9972916666666667,
+   "det_max@10fpr": 1.0,
+   "det_mean@10fpr": 0.9583333333333334,
+   "epoch": 320,
+   "secs": 417.1,
+   "val_mean_score": 0.1603272886077563,
+   "_test_auc_max": 0.996875,
+   "_crit": 0.1603272886077563,
+   "seed": 0,
+   "select": "val",
+   "thr90": null,
+   "truncated_top": false,
+   "truncated_bottom": false
+  },
+  "CVE-2012-2122|seqae|1": {
+   "auc_max": 0.9927916666666667,
+   "auc_mean": 0.9939166666666667,
+   "det_max@10fpr": 1.0,
+   "det_mean@10fpr": 0.9333333333333333,
+   "epoch": 320,
+   "secs": 415.1,
+   "val_mean_score": 0.16239625379443168,
+   "_test_auc_max": 0.9927916666666667,
+   "_crit": 0.16239625379443168,
+   "seed": 1,
+   "select": "val",
+   "thr90": null,
+   "truncated_top": false,
+   "truncated_bottom": false
+  },
+  "CVE-2012-2122|seqae|2": {
+   "auc_max": 0.9954166666666666,
+   "auc_mean": 0.9963333333333333,
+   "det_max@10fpr": 1.0,
+   "det_mean@10fpr": 0.9833333333333333,
+   "epoch": 320,
+   "secs": 466.9,
+   "val_mean_score": 0.15775750967363517,
+   "_test_auc_max": 0.9954166666666666,
+   "_crit": 0.15775750967363517,
+   "seed": 2,
+   "select": "val",
+   "thr90": null,
+   "truncated_top": false,
+   "truncated_bottom": false
+  },
+  "CVE-2012-2122|seqae|3": {
+   "auc_max": 0.99075,
+   "auc_mean": 0.991125,
+   "det_max@10fpr": 0.9916666666666667,
+   "det_mean@10fpr": 0.9333333333333333,
+   "epoch": 320,
+   "secs": 436.9,
+   "val_mean_score": 0.15877312588195006,
+   "_test_auc_max": 0.99075,
+   "_crit": 0.15877312588195006,
+   "seed": 3,
+   "select": "val",
+   "thr90": null,
+   "truncated_top": false,
+   "truncated_bottom": false
+  },
+  "CVE-2012-2122|countae|0": {
+   "auc_max": 0.9981666666666666,
+   "auc_mean": 0.9981666666666668,
+   "det_max@10fpr": 1.0,
+   "det_mean@10fpr": 0.9916666666666667,
+   "epoch": 640,
+   "secs": 1.9,
+   "val_mean_score": 0.002965051680803299,
+   "_test_auc_max": 0.9981666666666666,
+   "_crit": 0.002965051680803299,
+   "seed": 0,
+   "select": "val",
+   "thr90": null,
+   "truncated_top": true,
+   "truncated_bottom": false
+  },
+  "CVE-2012-2122|countae|1": {
+   "auc_max": 0.998625,
+   "auc_mean": 0.9985833333333333,
+   "det_max@10fpr": 1.0,
+   "det_mean@10fpr": 1.0,
+   "epoch": 640,
+   "secs": 1.9,
+   "val_mean_score": 0.002504059113562107,
+   "_test_auc_max": 0.998625,
+   "_crit": 0.002504059113562107,
+   "seed": 1,
+   "select": "val",
+   "thr90": null,
+   "truncated_top": true,
+   "truncated_bottom": false
+  },
+  "CVE-2012-2122|countae|2": {
+   "auc_max": 0.9990416666666666,
+   "auc_mean": 0.9989166666666667,
+   "det_max@10fpr": 1.0,
+   "det_mean@10fpr": 1.0,
+   "epoch": 640,
+   "secs": 2.2,
+   "val_mean_score": 0.0023759587202221155,
+   "_test_auc_max": 0.9990416666666666,
+   "_crit": 0.0023759587202221155,
+   "seed": 2,
+   "select": "val",
+   "thr90": null,
+   "truncated_top": true,
+   "truncated_bottom": false
+  },
+  "CVE-2012-2122|countae|3": {
+   "auc_max": 0.9989166666666667,
+   "auc_mean": 0.998875,
+   "det_max@10fpr": 1.0,
+   "det_mean@10fpr": 1.0,
+   "epoch": 640,
+   "secs": 2.5,
+   "val_mean_score": 0.0023183166049420834,
+   "_test_auc_max": 0.9989166666666667,
+   "_crit": 0.0023183166049420834,
+   "seed": 3,
+   "select": "val",
+   "thr90": null,
+   "truncated_top": true,
+   "truncated_bottom": false
   }
  },
  "meta": {
@@ -42,11 +282,16 @@
    "train": 500,
    "test_benign": 600
   },
-  "updated": "2026-10-01 23:39:03",
-  "n_cells": 1,
+  "updated": "2026-10-03 16:58:40",
+  "n_cells": 16,
   "guard": {
    "CVE-2014-0160": {
     "raw_length_only_auc": 0.1850098944591029,
+    "window_length_only_auc": 0.5,
+    "all_windows_exactly_W": true
+   },
+   "CVE-2012-2122": {
+    "raw_length_only_auc": 1.0,
     "window_length_only_auc": 0.5,
     "all_windows_exactly_W": true
    }
@@ -57,6 +302,142 @@
     "val": 119,
     "test_benign": 600,
     "test_attack": 129
+   },
+   "CVE-2012-2122": {
+    "train": 500,
+    "val": 150,
+    "test_benign": 600,
+    "test_attack": 360
+   }
+  }
+ },
+ "summary": {
+  "CVE-2012-2122": {
+   "seqae": {
+    "n_seeds": 4,
+    "epochs_picked": [
+     320,
+     320,
+     320,
+     320
+    ],
+    "any_truncated_top": false,
+    "any_truncated_bottom": false,
+    "auc_max": [
+     0.994,
+     0.0027
+    ],
+    "auc_mean": [
+     0.9947,
+     0.0028
+    ],
+    "det_max@10fpr": [
+     0.9979,
+     0.0042
+    ],
+    "det_mean@10fpr": [
+     0.9521,
+     0.0239
+    ]
+   },
+   "countae": {
+    "n_seeds": 4,
+    "epochs_picked": [
+     640,
+     640,
+     640,
+     640
+    ],
+    "any_truncated_top": true,
+    "any_truncated_bottom": false,
+    "auc_max": [
+     0.9987,
+     0.0004
+    ],
+    "auc_mean": [
+     0.9986,
+     0.0003
+    ],
+    "det_max@10fpr": [
+     1.0,
+     0.0
+    ],
+    "det_mean@10fpr": [
+     0.9979,
+     0.0042
+    ]
+   },
+   "comparison_max": {
+    "delta": -0.0047,
+    "pooled_sd": 0.0019,
+    "z": -2.44,
+    "verdict": "separated",
+    "n_seeds": 4,
+    "complete": true
+   }
+  },
+  "CVE-2014-0160": {
+   "seqae": {
+    "n_seeds": 4,
+    "epochs_picked": [
+     320,
+     320,
+     320,
+     320
+    ],
+    "any_truncated_top": false,
+    "any_truncated_bottom": false,
+    "auc_max": [
+     0.6268,
+     0.015
+    ],
+    "auc_mean": [
+     0.6778,
+     0.0235
+    ],
+    "det_max@10fpr": [
+     0.4884,
+     0.0269
+    ],
+    "det_mean@10fpr": [
+     0.2035,
+     0.0223
+    ]
+   },
+   "countae": {
+    "n_seeds": 4,
+    "epochs_picked": [
+     640,
+     640,
+     640,
+     640
+    ],
+    "any_truncated_top": true,
+    "any_truncated_bottom": false,
+    "auc_max": [
+     0.4634,
+     0.0092
+    ],
+    "auc_mean": [
+     0.5244,
+     0.0085
+    ],
+    "det_max@10fpr": [
+     0.2093,
+     0.019
+    ],
+    "det_mean@10fpr": [
+     0.0058,
+     0.0116
+    ]
+   },
+   "comparison_max": {
+    "delta": 0.1634,
+    "pooled_sd": 0.0124,
+    "z": 13.13,
+    "verdict": "separated",
+    "n_seeds": 4,
+    "complete": true
    }
   }
  }

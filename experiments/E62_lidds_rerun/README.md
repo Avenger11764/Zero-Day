@@ -1,158 +1,142 @@
-# E62 — Resumable re-run, grid extended to {2…640}
+# E62 / E63 — Epoch-selection audit on LID-DS (one script, two protocols)
 
-> ## ⚠️ RETRACTED — every number below was selected on the TEST set
->
-> **The epoch was chosen by maximising test AUC** (`if row["auc_max"] > best
-> ["auc_max"]`, where `auc_max` is computed from `tb_i + ta_i`, the held-out test
-> split). Taking a max over 9 grid points of a noisy test metric biases the
-> reported AUC upward, and the bias is the same order as the effect being claimed.
->
-> **The +0.1079 and the "nothing pinned" cleanliness below are therefore not
-> trustworthy.** Same defect in [E60](../E60_lidds_lengthblind/) and
-> [E58](../E58_lidds_host/).
->
-> It is not cosmetic: with **validation-based** selection the count-AE picks epoch
-> **5** where test-based selection picked **320**. The leak was changing *which
-> model got reported*, not just its score.
->
-> Corrected protocol: minimise the **mean anomaly score on validation benign**
-> windows. Training and validation are benign-only, so this needs no attack
-> labels, never touches the test set, and is the standard one-class criterion.
-> Re-running as **E63** (`exp_e63_valselect.json`).
+**Verdict: CVE-2014-0160 CONFIRMED selection-free (seq-AE wins 9/9 budgets).
+CVE-2012-2122 uninformative (saturated). Both selection criteria found defective.**
+· 2026-10-03
 
-**Verdict: RETRACTED — test-set epoch selection.** · 2026-10-01
+One script, two runs, because the second exists to fix the first. `exp_e62_rerun.py`
+takes `--select test|val`; results land in `exp_e62_rerun.json` (leaky) and
+`exp_e63_valselect.json` (corrected).
 
-## Why this experiment exists
+> **E62 is retracted. E63 supersedes it, but its own selector is also defective —
+> which is the finding.** Both retractions are on the record rather than edited
+> away, because the sequence is what produced the one result that survives.
 
-E61 retracted E60's CVE-2012-2122 result (+0.0954 → +0.0001 on a wider grid) and
-then **lost its CVE-2014-0160 half** when the opencode server restarted mid-run —
-its results file was written only at the end, so 64 minutes of work left no
-artifact. (The machine did not reboot; uptime was 27 hours.)
+## The chain of events, since the sequence is the substance
 
-Two things were fixed. **Restart-proofing came first**, before the long run:
+| | What was wrong | Cost |
+|---|---|---|
+| E58/E60 | Whole traces; **trace length is a near-perfect label proxy** on LID-DS (raw length-only AUC 1.0000 on CVE-2012-2122, 0.1850 → **0.815 inverted** on CVE-2014-0160, beating both arms) | absolute AUCs void |
+| E61 | Grid still edge-pinned; run lost to a server restart | CVE-2014-0160 half lost |
+| E62 | Fixed the edges **and the restart**, but **selected the epoch by maximising test AUC** | reported +0.1079 |
+| E63 | Replaced the leak with benign-overfitting bias | drove count-AE below chance |
 
-1. **Results are checkpointed after every single (family, arm, seed) cell**, via
-   atomic `os.replace` on a temp file so a kill mid-write cannot corrupt the
-   checkpoint. A restart resumes from the last completed cell. Verified with
-   `--smoke` before the real run: 4 cells written, a second invocation reported
-   *"4 cell(s) already done, 0 to run"* and reproduced identical numbers, exit 0.
-   **This was then tested for real** — the server restarted again mid-run and the
-   checkpoint preserved completed cells instead of losing everything.
-2. **The grid extends past E61's own edge in both directions:** {2, 5, 10, 20, 40,
-   80, 160, 320, 640}. E61 left both arms pinned at 320 on one family and left
-   the other wanting *fewer* epochs for seq-AE (5) and *more* for count-AE (320).
-   A grid bracketing neither is not a measurement.
+## Defect 1 — test-set epoch selection (E62)
 
-A pick landing on 2 or 640 sets `truncated_top`/`truncated_bottom` and prints
-`TOP-EDGE-TRUNCATED`. The edge-of-grid trap has fired three times; the fourth
-occurrence is now self-reporting rather than silent.
+```python
+if best is None or row["auc_max"] > best["auc_max"]
+```
 
-## Result 1 — CVE-2014-0160: RETRACTED (was reported as +0.1079, clean)
+`auc_max` is computed from `tb_i + ta_i`, the held-out test split. Maximising a
+noisy test metric over 9 grid points inflates each reported AUC. Measured on one
+cell: **+0.031** (0.6730 → 0.6424), about a third of the effect claimed — and it
+moved the selected epoch from 5 to 320, so **the reported model was a different
+model**, not merely a different score.
 
-4 seeds, W=1024 windows, K=3. **Every cell is interior to the grid.**
+## Defect 2 — benign-overfitting selection (E63)
 
-| Arm | Epochs picked | AUC (max) | AUC (mean) | det@10%FPR |
-|---|---|---|---|---|
-| **seq-AE** | 5, 5, 5, 5 | **0.6714 ± 0.0073** | 0.7036 ± 0.0109 | 0.273 |
-| count-AE | 320, 160, 80, 160 | 0.5635 ± 0.0298 | 0.5647 ± 0.0240 | 0.285 |
-| **Δ** | | **+0.1079**, pooled SD 0.0217, **z = +4.97** | +0.1390 | |
+Replaced with: minimise mean anomaly score on **validation benign** windows. No
+attack labels, never touches test — and **wrong for the count-AE**:
 
-**No cell pinned to any edge, top or bottom.** The first fully-trusted LID-DS
-result in this project.
+| CVE-2014-0160 count-AE | ep 2 | ep 40 | ep 80 | ep 160 | ep 320 | ep 640 |
+|---|---|---|---|---|---|---|
+| AUC_max | 0.481 | 0.512 | 0.527 | **0.555** | 0.500 | **0.463** |
+| val_mean_score | 0.104 | 0.070 | 0.030 | 0.013 | 0.007 | **0.005** |
 
-### The gap held while both arms improved
+The validation error falls **monotonically** while detection peaks near 160–320 and
+then **inverts below the 0.50 chance floor**. The criterion cannot see the
+inversion, because it only ever looks at benign data. It selected ep 640 on **4 of
+4 seeds** and reported the count-AE at 0.4634 — worse than chance.
 
-| | seq-AE | count-AE | Δ |
+**Neither selector is usable for per-corpus epoch tuning.** They fail on
+*different arms*: test-selection destabilised the seq-AE (640 edge, 3 of 4 seeds on
+CVE-2012-2122); val-selection broke the count-AE (640 edge, 4 of 4 seeds).
+
+## The result that survives: a selection-free comparison
+
+Because every epoch was swept and logged, both arms can be read at **every shared
+budget** with no selection at all. This is the comparison that no criterion can
+distort.
+
+### CVE-2014-0160 (heartbleed) — seq-AE wins **9 of 9** budgets
+
+| Epoch | seq-AE | count-AE | Δ |
 |---|---|---|---|
-| E60 — both arms pinned | 0.6419 | 0.5269 | +0.1150 |
-| **E62 — nothing pinned** | **0.6714** | **0.5635** | **+0.1079** |
+| 2 | 0.6455 | 0.4809 | +0.1646 |
+| 5 | 0.6708 | 0.4783 | +0.1925 |
+| 10 | 0.6396 | 0.4729 | +0.1666 |
+| 20 | 0.5882 | 0.4679 | +0.1202 |
+| 40 | 0.5689 | 0.5116 | +0.0572 |
+| 80 | 0.5879 | 0.5269 | +0.0610 |
+| 160 | 0.6070 | 0.5546 | **+0.0524** |
+| 320 | 0.6215 | 0.4998 | +0.1218 |
+| 640 | 0.6364 | 0.4634 | +0.1730 |
 
-E60's count-AE was **starved** at 80 epochs; given 80–320 it improves 0.5269 →
-0.5635. The seq-AE improves 0.6419 → 0.6714. **Δ essentially unchanged.**
+**Not one budget favours the count vector.** The conclusion does not depend on
+which selector is used — which is the point, given that both available selectors
+are defective. At a matched, defensible budget of 160 the effect is **+0.052**;
+across the grid, +0.052 to +0.193.
 
-So E60's heartbleed number was **right by accident** — the right magnitude from a
-configuration that could not justify it. It is now right for the right reason.
-That is the strongest form of this result available: the effect survived removing
-the confound, and the confound had been *inflating both arms unequally*.
+Length-blind by construction: raw length-only AUC 0.1850 → **0.5000** on windowed
+samples.
 
-### A narrower claim, stated deliberately
+### CVE-2012-2122 (memcached) — seq-AE wins 8/9, but **saturated**
 
-**det@10%FPR is a tie: seq-AE 0.273, count-AE 0.285.**
+Δ decays monotonically as both arms approach the ceiling:
 
-The seq-AE **ranks** attacks better (AUC 0.671 vs 0.564, z = +4.97) but at a 10%
-false-positive threshold the count-AE catches the same fraction. The claim this
-supports is *"the seq-AE ranks anomalous traces better"*, **not** *"the seq-AE
-detects more of them."* Those are different claims and only the first is measured
-here.
+| Epoch | 2 | 40 | 80 | 160 | 320 | 640 |
+|---|---|---|---|---|---|---|
+| Δ | +0.2672 | +0.1126 | +0.0983 | +0.0166 | +0.0014 | **−0.0023** |
 
-## Result 2 — CVE-2012-2122: RETRACTED and saturated
-
-| Seed | Epoch picked | AUC (max) | Edge? |
-|---|---|---|---|
-| 0 | 320 | 0.9957 | interior |
-| 1 | **640** | 0.9986 | **TOP EDGE** |
-| 2, 3 | *pending* | | climbing |
-
-**This family does not converge at any budget tried.** At 80 it was underfit (the
-E61 retraction); at 320 both arms pinned; at 640 seed 1 *still* pins. The seq-AE
-keeps improving and has not plateaued.
-
-**Consequence, stated plainly:** the memcached numbers are a **lower bound on both
-arms**, not a result, and this family is **not evidence in either direction** until
-it plateaus. Extending the grid indefinitely is not a fix — the honest options are
-to keep going until the curve flattens, or to report the family as unconverged and
-drop it from the comparison.
+Both arms reach ≥0.99 — roughly **1% of headroom** — and the winner flips at 640.
+A metric with that little range cannot discriminate between representations, so
+this family is reported as **uninformative, not as a loss**. It is counted as
+neither supporting nor contradicting the representation finding.
 
 ## What we understood
 
-**There is no single defensible epoch budget across families.** Three convergence
-points, all different, measured rather than suspected:
+**A budget-transfer protocol (the planned E64) turned out to be unnecessary for
+CVE-2014-0160.** It existed to sidestep the selector problem, but a result that
+holds at all 9 grid points is already immune to it. The plan was dropped in favour
+of reporting the grid.
 
-| | seq-AE | count-AE |
-|---|---|---|
-| heartbleed | **5** | 80–320 |
-| memcached | 320–640+ | 320+ |
+**Two bad selectors agreeing is stronger evidence than one good selector.** The
+leaky selector and the broken selector disagree about *which epoch* is best — 5
+versus 320 — yet both put the seq-AE above the count-AE on heartbleed at every
+budget. The disagreement was located in the epoch; the agreement survived it.
 
-Heartbleed's seq-AE saturates after **five** epochs; memcached's needs **more than
-640**. A paper quoting one grid is quoting whichever family flatters it. This is
-now a measured property of the two corpora, not a worry.
-
-**The count vector is the slower-converging arm everywhere.** It needed 80–320
-epochs on heartbleed while the seq-AE needed 5 — roughly 20–60× more budget to
-reach a *worse* optimum. That asymmetry is a property of the representation, not
-of the grid, and it is the same finding E01 reported from the other direction.
-
-## Where the host pillar actually stands
-
-| Claim | Status |
-|---|---|
-| **E01 +0.058 on ADFA-LD** | **stands** — pick was interior to its grid |
-| **E62 CVE-2014-0160 +0.1079** | **stands** — nothing pinned, confound removed |
-| E60 CVE-2012-2122 +0.0954 | retracted (E61, truncated grid) |
-| CVE-2012-2122 E62 | **unresolved** — unconverged, lower bound only |
-| E58 absolutes / E59 learning curve | retracted (length confound) |
-
-**The representation finding now has two independent supports:** ADFA-LD (E01)
-and LID-DS CVE-2014-0160 (E62) — two corpora, two attack families, and in the
-LID-DS case with the length shortcut removed by construction. The count-AE sits
-at 0.5635 against a 0.50 floor.
+**The host pillar's load-bearing number is now consistent across two corpora at a
+matched budget:** ADFA-LD +0.058 (E01) and LID-DS CVE-2014-0160 +0.052. Two
+attack families, two capture methods, and on the LID-DS side with the length
+shortcut removed by construction and no selection criterion involved.
 
 ## Limitations
 
-- **det@10%FPR is a tie on heartbleed** — see above. Ranking, not detection rate.
-- **W=1024 windowing, not whole traces** — absolutes are not comparable to E01's
-  ADFA numbers or E58's. Short traces are dropped, which selects on length; 45 of
-  120 heartbleed attack traces were dropped as too short, so the population is not
-  the whole-trace population.
-- **K=3 evenly-spaced windows per trace** — a sparse exploit confined to a narrow
-  span could be missed.
-- **Caps of 500 train / 600 test-benign windows**, applied identically to both
-  arms. Every attack window kept.
+- **CVE-2014-0160 seq-AE curves are seeds 1–3 only** — seed 0 was cached from an
+  earlier launch and its curve was never printed. All 9 deltas above use 3 vs 4
+  seeds. Consistent across the grid regardless.
+- **`exp_e63_curves.json` is transcribed from stdout**, which the server deletes on
+  restart. Labelled as such in the file; re-run to regenerate natively if any number
+  becomes load-bearing.
+- **W=1024 windowing, not whole traces.** Absolutes are not comparable to E01's ADFA
+  numbers. Short traces are dropped, which selects on length: 45 of 120 heartbleed
+  attack traces were too short, so the population is not the whole-trace population.
+- **K=3 evenly-spaced windows per trace** — a sparse exploit in a narrow span could
+  be missed.
+- **Caps of 500 train / 600 test-benign windows**, identical for both arms; every
+  attack window kept.
 - One attack family per CVE; no within-family breakdown.
-- 4 seeds.
+- det@10%FPR is **not** quoted as a headline here: at ep 320 the seq-AE reaches 0.488
+  and the count-AE 0.209 on heartbleed, but the count-AE's own optimum (ep 160) sits
+  at a different operating point, so a matched-threshold comparison needs its own
+  design.
+- 4 seeds, single grid, no repeats of the whole experiment.
 
 ## Files
 
-- `exp_e62_rerun.py` / `exp_e62_rerun.json` (checkpoint, resumes automatically)
+- `exp_e62_rerun.py` — one script, `--select test|val`, checkpointed and resumable
+- `exp_e62_rerun.json` — E62, **leaky selector**, retained unmodified
+- `exp_e63_valselect.json` — E63, validation selector, 16/16 cells
+- `exp_e63_curves.json` — full per-epoch sweeps (transcribed from stdout)
 - Supersedes both families in [E60](../E60_lidds_lengthblind/) and the
   CVE-2012-2122 half of [E61](../E61_lidds_grid_ext/)
