@@ -1,0 +1,27 @@
+{
+ "cells": {},
+ "meta": {
+  "updated": "2026-10-04 16:33:00",
+  "n_cells": 0,
+  "days": [
+   "monday",
+   "tuesday",
+   "wednesday",
+   "thursday",
+   "friday"
+  ],
+  "train_days": [
+   "tuesday",
+   "wednesday",
+   "thursday",
+   "friday"
+  ],
+  "window": 60,
+  "epochs": 120,
+  "seeds": [
+   0,
+   1,
+   2
+  ]
+ }
+}
