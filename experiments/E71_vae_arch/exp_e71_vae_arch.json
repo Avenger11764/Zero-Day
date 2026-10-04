@@ -1,0 +1,592 @@
+{
+ "per_day_family": {
+  "h16_l4": {
+   "tuesday": {
+    "Patator": {
+     "mean": 0.9692,
+     "sd": 0.0013
+    }
+   },
+   "wednesday": {
+    "DoS": {
+     "mean": 0.8884,
+     "sd": 0.0073
+    },
+    "Heartbleed": {
+     "mean": 0.8884,
+     "sd": 0.0073
+    }
+   },
+   "thursday": {
+    "Infiltration": {
+     "mean": 0.9303,
+     "sd": 0.0039
+    },
+    "WebAttacks": {
+     "mean": 0.9329,
+     "sd": 0.0314
+    }
+   },
+   "friday": {
+    "Botnet": {
+     "mean": 0.9024,
+     "sd": 0.0059
+    },
+    "DDoS": {
+     "mean": 0.952,
+     "sd": 0.0032
+    },
+    "PortScan": {
+     "mean": 0.952,
+     "sd": 0.0032
+    }
+   }
+  },
+  "h16_l8": {
+   "tuesday": {
+    "Patator": {
+     "mean": 0.9738,
+     "sd": 0.0014
+    }
+   },
+   "wednesday": {
+    "DoS": {
+     "mean": 0.9125,
+     "sd": 0.0022
+    },
+    "Heartbleed": {
+     "mean": 0.9125,
+     "sd": 0.0022
+    }
+   },
+   "thursday": {
+    "Infiltration": {
+     "mean": 0.9305,
+     "sd": 0.0068
+    },
+    "WebAttacks": {
+     "mean": 0.9438,
+     "sd": 0.0163
+    }
+   },
+   "friday": {
+    "Botnet": {
+     "mean": 0.9029,
+     "sd": 0.0021
+    },
+    "DDoS": {
+     "mean": 0.9646,
+     "sd": 0.0024
+    },
+    "PortScan": {
+     "mean": 0.9646,
+     "sd": 0.0024
+    }
+   }
+  },
+  "h16_l16": {
+   "tuesday": {
+    "Patator": {
+     "mean": 0.9737,
+     "sd": 0.0057
+    }
+   },
+   "wednesday": {
+    "DoS": {
+     "mean": 0.9267,
+     "sd": 0.0019
+    },
+    "Heartbleed": {
+     "mean": 0.9267,
+     "sd": 0.0019
+    }
+   },
+   "thursday": {
+    "Infiltration": {
+     "mean": 0.9284,
+     "sd": 0.0034
+    },
+    "WebAttacks": {
+     "mean": 0.9409,
+     "sd": 0.003
+    }
+   },
+   "friday": {
+    "Botnet": {
+     "mean": 0.9038,
+     "sd": 0.0026
+    },
+    "DDoS": {
+     "mean": 0.9671,
+     "sd": 0.0031
+    },
+    "PortScan": {
+     "mean": 0.9671,
+     "sd": 0.0031
+    }
+   }
+  },
+  "h16_l32": {
+   "tuesday": {
+    "Patator": {
+     "mean": 0.9733,
+     "sd": 0.0071
+    }
+   },
+   "wednesday": {
+    "DoS": {
+     "mean": 0.924,
+     "sd": 0.0091
+    },
+    "Heartbleed": {
+     "mean": 0.924,
+     "sd": 0.0091
+    }
+   },
+   "thursday": {
+    "Infiltration": {
+     "mean": 0.9266,
+     "sd": 0.0045
+    },
+    "WebAttacks": {
+     "mean": 0.9222,
+     "sd": 0.0088
+    }
+   },
+   "friday": {
+    "Botnet": {
+     "mean": 0.9035,
+     "sd": 0.0014
+    },
+    "DDoS": {
+     "mean": 0.9712,
+     "sd": 0.005
+    },
+    "PortScan": {
+     "mean": 0.9712,
+     "sd": 0.005
+    }
+   }
+  },
+  "h64_l4": {
+   "tuesday": {
+    "Patator": {
+     "mean": 0.969,
+     "sd": 0.0012
+    }
+   },
+   "wednesday": {
+    "DoS": {
+     "mean": 0.9045,
+     "sd": 0.0028
+    },
+    "Heartbleed": {
+     "mean": 0.9045,
+     "sd": 0.0028
+    }
+   },
+   "thursday": {
+    "Infiltration": {
+     "mean": 0.9331,
+     "sd": 0.0019
+    },
+    "WebAttacks": {
+     "mean": 0.9628,
+     "sd": 0.0046
+    }
+   },
+   "friday": {
+    "Botnet": {
+     "mean": 0.8949,
+     "sd": 0.0005
+    },
+    "DDoS": {
+     "mean": 0.9579,
+     "sd": 0.003
+    },
+    "PortScan": {
+     "mean": 0.9579,
+     "sd": 0.003
+    }
+   }
+  },
+  "h64_l8": {
+   "tuesday": {
+    "Patator": {
+     "mean": 0.9749,
+     "sd": 0.0023
+    }
+   },
+   "wednesday": {
+    "DoS": {
+     "mean": 0.9211,
+     "sd": 0.0061
+    },
+    "Heartbleed": {
+     "mean": 0.9211,
+     "sd": 0.0061
+    }
+   },
+   "thursday": {
+    "Infiltration": {
+     "mean": 0.9278,
+     "sd": 0.0021
+    },
+    "WebAttacks": {
+     "mean": 0.9392,
+     "sd": 0.007
+    }
+   },
+   "friday": {
+    "Botnet": {
+     "mean": 0.9042,
+     "sd": 0.0014
+    },
+    "DDoS": {
+     "mean": 0.9687,
+     "sd": 0.0023
+    },
+    "PortScan": {
+     "mean": 0.9687,
+     "sd": 0.0023
+    }
+   }
+  },
+  "h64_l16": {
+   "tuesday": {
+    "Patator": {
+     "mean": 0.9755,
+     "sd": 0.001
+    }
+   },
+   "wednesday": {
+    "DoS": {
+     "mean": 0.9169,
+     "sd": 0.0079
+    },
+    "Heartbleed": {
+     "mean": 0.9169,
+     "sd": 0.0079
+    }
+   },
+   "thursday": {
+    "Infiltration": {
+     "mean": 0.9289,
+     "sd": 0.0029
+    },
+    "WebAttacks": {
+     "mean": 0.942,
+     "sd": 0.0025
+    }
+   },
+   "friday": {
+    "Botnet": {
+     "mean": 0.9067,
+     "sd": 0.0002
+    },
+    "DDoS": {
+     "mean": 0.9663,
+     "sd": 0.0015
+    },
+    "PortScan": {
+     "mean": 0.9663,
+     "sd": 0.0015
+    }
+   }
+  },
+  "h64_l32": {
+   "tuesday": {
+    "Patator": {
+     "mean": 0.9745,
+     "sd": 0.0046
+    }
+   },
+   "wednesday": {
+    "DoS": {
+     "mean": 0.9057,
+     "sd": 0.0167
+    },
+    "Heartbleed": {
+     "mean": 0.9057,
+     "sd": 0.0167
+    }
+   },
+   "thursday": {
+    "Infiltration": {
+     "mean": 0.9251,
+     "sd": 0.0041
+    },
+    "WebAttacks": {
+     "mean": 0.9412,
+     "sd": 0.0083
+    }
+   },
+   "friday": {
+    "Botnet": {
+     "mean": 0.9028,
+     "sd": 0.0037
+    },
+    "DDoS": {
+     "mean": 0.9648,
+     "sd": 0.005
+    },
+    "PortScan": {
+     "mean": 0.9648,
+     "sd": 0.005
+    }
+   }
+  },
+  "h256_l4": {
+   "tuesday": {
+    "Patator": {
+     "mean": 0.9715,
+     "sd": 0.0007
+    }
+   },
+   "wednesday": {
+    "DoS": {
+     "mean": 0.9037,
+     "sd": 0.0053
+    },
+    "Heartbleed": {
+     "mean": 0.9037,
+     "sd": 0.0053
+    }
+   },
+   "thursday": {
+    "Infiltration": {
+     "mean": 0.9238,
+     "sd": 0.006
+    },
+    "WebAttacks": {
+     "mean": 0.9272,
+     "sd": 0.0236
+    }
+   },
+   "friday": {
+    "Botnet": {
+     "mean": 0.8877,
+     "sd": 0.0048
+    },
+    "DDoS": {
+     "mean": 0.9509,
+     "sd": 0.0015
+    },
+    "PortScan": {
+     "mean": 0.9509,
+     "sd": 0.0015
+    }
+   }
+  },
+  "h256_l8": {
+   "tuesday": {
+    "Patator": {
+     "mean": 0.9768,
+     "sd": 0.0021
+    }
+   },
+   "wednesday": {
+    "DoS": {
+     "mean": 0.9234,
+     "sd": 0.0051
+    },
+    "Heartbleed": {
+     "mean": 0.9234,
+     "sd": 0.0051
+    }
+   },
+   "thursday": {
+    "Infiltration": {
+     "mean": 0.9259,
+     "sd": 0.003
+    },
+    "WebAttacks": {
+     "mean": 0.9411,
+     "sd": 0.0074
+    }
+   },
+   "friday": {
+    "Botnet": {
+     "mean": 0.8995,
+     "sd": 0.0033
+    },
+    "DDoS": {
+     "mean": 0.9631,
+     "sd": 0.0052
+    },
+    "PortScan": {
+     "mean": 0.9631,
+     "sd": 0.0052
+    }
+   }
+  },
+  "h256_l16": {
+   "tuesday": {
+    "Patator": {
+     "mean": 0.9773,
+     "sd": 0.0024
+    }
+   },
+   "wednesday": {
+    "DoS": {
+     "mean": 0.9142,
+     "sd": 0.0092
+    },
+    "Heartbleed": {
+     "mean": 0.9142,
+     "sd": 0.0092
+    }
+   },
+   "thursday": {
+    "Infiltration": {
+     "mean": 0.9287,
+     "sd": 0.0031
+    },
+    "WebAttacks": {
+     "mean": 0.9394,
+     "sd": 0.0049
+    }
+   },
+   "friday": {
+    "Botnet": {
+     "mean": 0.9053,
+     "sd": 0.0057
+    },
+    "DDoS": {
+     "mean": 0.9624,
+     "sd": 0.0035
+    },
+    "PortScan": {
+     "mean": 0.9624,
+     "sd": 0.0035
+    }
+   }
+  },
+  "h256_l32": {
+   "tuesday": {
+    "Patator": {
+     "mean": 0.9778,
+     "sd": 0.0011
+    }
+   },
+   "wednesday": {
+    "DoS": {
+     "mean": 0.8933,
+     "sd": 0.01
+    },
+    "Heartbleed": {
+     "mean": 0.8933,
+     "sd": 0.01
+    }
+   },
+   "thursday": {
+    "Infiltration": {
+     "mean": 0.925,
+     "sd": 0.0004
+    },
+    "WebAttacks": {
+     "mean": 0.9461,
+     "sd": 0.0042
+    }
+   },
+   "friday": {
+    "Botnet": {
+     "mean": 0.9049,
+     "sd": 0.0037
+    },
+    "DDoS": {
+     "mean": 0.964,
+     "sd": 0.0021
+    },
+    "PortScan": {
+     "mean": 0.964,
+     "sd": 0.0021
+    }
+   }
+  },
+  "h512_l8": {
+   "tuesday": {
+    "Patator": {
+     "mean": 0.977,
+     "sd": 0.0035
+    }
+   },
+   "wednesday": {
+    "DoS": {
+     "mean": 0.917,
+     "sd": 0.0065
+    },
+    "Heartbleed": {
+     "mean": 0.917,
+     "sd": 0.0065
+    }
+   },
+   "thursday": {
+    "Infiltration": {
+     "mean": 0.9312,
+     "sd": 0.0097
+    },
+    "WebAttacks": {
+     "mean": 0.9427,
+     "sd": 0.0167
+    }
+   },
+   "friday": {
+    "Botnet": {
+     "mean": 0.9026,
+     "sd": 0.0048
+    },
+    "DDoS": {
+     "mean": 0.9648,
+     "sd": 0.0024
+    },
+    "PortScan": {
+     "mean": 0.9648,
+     "sd": 0.0024
+    }
+   }
+  },
+  "h32_l2": {
+   "tuesday": {
+    "Patator": {
+     "mean": 0.9609,
+     "sd": 0.0035
+    }
+   },
+   "wednesday": {
+    "DoS": {
+     "mean": 0.8821,
+     "sd": 0.0019
+    },
+    "Heartbleed": {
+     "mean": 0.8821,
+     "sd": 0.0019
+    }
+   },
+   "thursday": {
+    "Infiltration": {
+     "mean": 0.9404,
+     "sd": 0.0039
+    },
+    "WebAttacks": {
+     "mean": 0.9437,
+     "sd": 0.013
+    }
+   },
+   "friday": {
+    "Botnet": {
+     "mean": 0.9106,
+     "sd": 0.0038
+    },
+    "DDoS": {
+     "mean": 0.9493,
+     "sd": 0.0052
+    },
+    "PortScan": {
+     "mean": 0.9493,
+     "sd": 0.0052
+    }
+   }
+  }
+ }
+}

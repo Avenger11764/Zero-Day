@@ -160,7 +160,8 @@ is worth more than a missing one.
 | [E67](E67_all_arms_crossday/) | Every arm + fusion, same-day → all days; fusion by rank-max loses 4/4 | PASS | 2026-10-05 | script, 30-cell summary | `d2d366b` |
 | [E68](E68_fusion_rules/) | Fusion-rule sweep — **`max` is worst, `mean` beats best single arm 8/8 held-out** | **PASS** | 2026-10-05 | 2 scripts, 2 JSON | `fbd6495` |
 | [E69](E69_three_arm_fusion/) | 3-arm fusion — `mean` 0.9296 beats shipped noisy-or 0.9251; **reputation arm hurts** | PASS | 2026-10-05 | script, 2 JSON | `f4b0cbf` |
-| [E70](E70_weighted_fusion/) | Weight simplex sweep — **reputation's best weight is zero**; equal weights beat tuned weights out of sample | NEGATIVE | 2026-10-05 | script, 2 JSON | — |
+| [E70](E70_weighted_fusion/) | Weight simplex sweep — **reputation's best weight is zero**; equal weights beat tuned weights out of sample | NEGATIVE | 2026-10-05 | script, 2 JSON | `2e9e416` |
+| [E71](E71_vae_arch/) | VAE architecture sweep, 14 configs — **no gain**, features are the ceiling | NEGATIVE | 2026-10-05 | script, 2 JSON | — |
 
 ### Historic IDs
 
