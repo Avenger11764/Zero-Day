@@ -60,7 +60,11 @@ OUT = Path(__file__).resolve().parent / "exp_e66_bakeoff.json"
 DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday"]
 TRAIN_DAY = "thursday"          # supervised block (843 malicious nodes)
 UNSUP_TRAIN_DAY = "monday"      # unsupervised block (0 malicious, 486 graphs)
-SEEDS = [0, 1]
+# 4 seeds, not 2. Measured at 2 seeds: identical RF configs differ by 0.073
+# between seeds and identical GNN-AE configs by 0.036 -- both LARGER than the gap
+# between arms. Two seeds cannot rank these arms; the seed band is wider than the
+# effect. Four is the minimum that makes a comparison meaningful.
+SEEDS = [0, 1, 2, 3]
 HOLDOUT_FRAC = 0.2
 
 
@@ -250,7 +254,7 @@ def arm_vae(Xbenign, p, device):
     for _ in range(p["epochs"]):
         opt.zero_grad()
         rec, mm, lv = m(Xb)
-        loss = (F.mse_loss(rec, Xb, reduction="sum")
+        loss = (F.mse_loss(rec, Xb, reduction="mean")
                 + p["beta"] * (-0.5 * torch.mean(1 + lv - mm ** 2 - lv.exp())))
         loss.backward()
         opt.step()
@@ -278,9 +282,13 @@ GRIDS = {
                 for wd in (1e-4,) for s in SEEDS],
     "gnn_ae": [dict(epochs=e, lr=lr, seed=s)
                for e in (60, 200, 600) for lr in (0.01,) for s in SEEDS],
+    # beta now actually bites: the reconstruction term is a MEAN, matching E55.
+    # With reduction="sum" over ~50k rows the KL was ~1e-4 of the total, so the
+    # arm was an autoencoder wearing a VAE's name and was NOT comparable to E55.
+    # The beta sweep below is the thing that makes it a VAE at all.
     "vae": [dict(hidden=h, latent=l, beta=b, epochs=e, lr=lr, seed=s)
-            for h in (64,) for l in (16,) for b in (1.0,) for e in (200,)
-            for lr in (0.01,) for s in SEEDS],
+            for h in (64,) for l in (16,) for b in (1.0, 0.1, 0.01)
+            for e in (600,) for lr in (0.01,) for s in SEEDS],
 }
 ARM_KIND = {"rf": "sup", "dense": "sup", "gnn_sup": "sup",
             "gnn_ae": "unsup", "vae": "unsup"}
