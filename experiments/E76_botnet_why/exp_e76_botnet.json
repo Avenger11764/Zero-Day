@@ -1,0 +1,37 @@
+{
+ "first_botnet_s": 3863.675376,
+ "flows_benign_prefix": 42846,
+ "prefix_is_pure_benign": true,
+ "botnet": {
+  "cross_day": {
+   "auc": 0.9956996996996997,
+   "n_pos": 5,
+   "n": 8330,
+   "desc": "Monday benign only (SHIPPED)"
+  },
+  "same_day_prefix": {
+   "auc": 0.9955315315315315,
+   "n_pos": 5,
+   "n": 8330,
+   "desc": "Friday benign before first Botnet flow"
+  },
+  "same_day_all": {
+   "auc": 0.9952192192192193,
+   "n_pos": 5,
+   "n": 8330,
+   "desc": "Friday all benign incl. attack-adjacent"
+  }
+ },
+ "cross_check": {
+  "Infiltration": {
+   "cross_day": 0.999336611254195,
+   "same_day_prefix": 0.9992585655193943,
+   "same_day_all": 0.9959806446577695
+  },
+  "WebAttacks": {
+   "cross_day": 0.9981273408239699,
+   "same_day_prefix": 0.9987125468164795,
+   "same_day_all": 0.9905196629213484
+  }
+ }
+}

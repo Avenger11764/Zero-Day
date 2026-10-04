@@ -164,7 +164,9 @@ is worth more than a missing one.
 | [E71](E71_vae_arch/) | VAE architecture sweep, 14 configs — **no gain**, features are the ceiling | NEGATIVE | 2026-10-05 | script, 2 JSON | `ab0c1ca` |
 | [E72](E72_v3_features/) | v3 features (packet shape + active/idle) — **+0.0071 but Thursday-only** | MIXED | 2026-10-05 | script, JSON | — |
 | [E73](E73_v3_validate_and_refuse/) | v3 fails leave-one-day-out; fusion becomes **redundant** once the VAE is strong | NEGATIVE | 2026-10-05 | script, JSON | `52a1ec4` |
-| [E74](E74_edge_level_rule/) | **max→mean replicates in E43's own pipeline** (+0.0115/+0.0218); reputation DOES help here | **PASS** | 2026-10-05 | script, JSON | — |
+| [E74](E74_edge_level_rule/) | **max→mean replicates in E43's own pipeline** (+0.0115/+0.0218); reputation DOES help here | **PASS** | 2026-10-05 | script, JSON | `3e0bb5a` |
+| [E75](E75_presence_memory/) | Presence-memory arms for Botnet — **0.387, below chance**; C2 periodicity absent | NEGATIVE | 2026-10-05 | script, JSON | — |
+| [E76](E76_botnet_why/) | Why Botnet is 0.709: same-day set exists but harness measured the wrong task | NEGATIVE | 2026-10-05 | script, JSON | — |
 
 ### Historic IDs
 
