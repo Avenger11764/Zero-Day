@@ -18,11 +18,11 @@ __pycache__/
 /Knowledge/
 /papers_context/
 
-# --- tool state (session logs, roam handoff dumps) ---
-# These were mangled into UTF-16 and silently matched nothing, so 47 roam
-# session files ended up tracked. Ignore the directory properly instead.
+# Session sidecars (local only, synced via relay not git)
 /.opencode/
-/docs/report/ch2_v3/out/
+
+# Chapter build artifacts (regenerable via pdflatex)
+docs/report/ch2_v3/out/
 
 # --- README ---
 # WAS a bare `README.md`, which git matches at EVERY directory level. That
@@ -30,4 +30,7 @@ __pycache__/
 # master archive TOC) from version control -- the entire documentation layer of
 # this project existed only on this disk. Anchored to the repo root so only a
 # top-level README is skipped.
+#
+# KEEP THIS ANCHORED. Re-adding a bare `README.md` here silently un-tracks the
+# whole experiment archive, and `git status` will show nothing to indicate it.
 /README.md
