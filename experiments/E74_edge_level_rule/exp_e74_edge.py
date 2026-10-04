@@ -60,17 +60,26 @@ def r01(x):
 
 
 def operators(recs):
-    """Fusion operators over E43's own arm scores, same within-window rank."""
+    """Fusion operators over E43's own arm scores, same within-window rank.
+
+    ORDER OF OPERATIONS MATTERS AND THIS IS THE SECOND VERSION. The first built
+    rep_fuse as (rank(rep_b) + rank(rep_a)) / 2. E43 does the opposite:
+    r["rep_fuse"] = (r["rep_b"] + r["rep_a"]) / 2.0 on the RAW values, and only
+    THEN ranks it. Rank-then-average and average-then-rank are different
+    operators, and the difference is why this first version reported Botnet repfuse
+    at 0.526 against E43's 0.709 -- i.e. it misrepresented E43's own number rather
+    than reproducing it. Fixed to match E43's main() exactly, including inserting
+    the column before the DataFrame is built.
+    """
+    for r in recs:
+        r["rep_fuse"] = (r["rep_b"] + r["rep_a"]) / 2.0
     R = pd.DataFrame(recs).reset_index(drop=True)
     E43.require_window_groups(R["win"].to_numpy(), len(R),
                               context="E74 rank groups")
     rk = lambda c: R.groupby("win")[c].transform(          # noqa: E731
         lambda s: r01(s.to_numpy()))
-    m5b, m5a, rep = rk("m5b"), rk("m5a"), rk("rep_b")
-    # rep_fuse in E43 is the mean of the two endpoints' fused reputation; build it
-    # the same way from rep_a so the comparison uses E43's actual reputation input
-    rep_a = rk("rep_a")
-    rep_fuse = rk("rep_fuse") if "rep_fuse" in R.columns else (rep + rep_a) / 2
+    m5b, m5a = rk("m5b"), rk("m5a")
+    rep = rk("rep_fuse")
     y = R["y"].to_numpy()
     out = {
         "single_m5b": m5b.to_numpy(),
@@ -79,12 +88,12 @@ def operators(recs):
         "max2": np.maximum(m5b, m5a).to_numpy(),
         "mean2": ((m5b + m5a) / 2).to_numpy(),
         "min2": np.minimum(m5b, m5a).to_numpy(),
-        "max3": np.maximum(np.maximum(m5b, m5a), rep_fuse).to_numpy(),
-        "mean3": ((m5b + m5a + rep_fuse) / 3).to_numpy(),
-        "max2_rep": np.maximum((m5b + m5a) / 2, rep_fuse).to_numpy(),
-        "mean_m5b_rep": ((m5b + rep_fuse) / 2).to_numpy(),
-        "mean_m5a_rep": ((m5a + rep_fuse) / 2).to_numpy(),
-        "repfuse": rep_fuse.to_numpy(),
+        "max3": np.maximum(np.maximum(m5b, m5a), rep).to_numpy(),
+        "mean3": ((m5b + m5a + rep) / 3).to_numpy(),
+        "max2_rep": np.maximum((m5b + m5a) / 2, rep).to_numpy(),
+        "mean_m5b_rep": ((m5b + rep) / 2).to_numpy(),
+        "mean_m5a_rep": ((m5a + rep) / 2).to_numpy(),
+        "repfuse": rep.to_numpy(),
     }
     res = {}
     for k, v in out.items():

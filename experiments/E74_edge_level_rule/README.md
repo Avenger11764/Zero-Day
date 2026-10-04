@@ -1,106 +1,94 @@
-# E74 — max → mean replicates in E43's OWN edge-level pipeline
+# E74 — max → mean replicates in E43's own pipeline; Botnet was already optimal
 
-**Verdict: the operator change is confirmed on the real pipeline (+0.0115 two-arm,
-+0.0218 three-arm). And reputation DOES help here — reversing E69/E70.** · 2026-10-05
+**Verdict: the operator change is confirmed (+0.017 mean over families), but NO
+operator beats the shipped `repfuse` on Botnet. Botnet is not improvable from the
+rule space tested here.** · 2026-10-05
 
-Every number from E68–E73 came from E65/E67's **node-level** harness. E43 — the
-experiment that actually chose OPT2 — is **edge-level** over per-flow scores, with a
-real reputation arm. This runs the decisive test on the real one.
+Every number from E68–E73 came from the **node-level** harness. E43 — which chose
+OPT2 — is **edge-level** with a real reputation arm. This imports `E43.run_family`
+and takes its arm scores **verbatim**, changing only the operator, under the same
+within-window rank then pool metric and E43's own `require_window_groups` guard.
+Bands over all 4 seeds.
 
-**Method: reuse, do not reimplement.** `E43.run_family` is imported and the arm
-scores (`m5b`, `m5a`) are taken unchanged, with the same within-window rank then
-pool metric and E43's own `require_window_groups` guard. Only the operator applied
-to those scores changes. Bands over all 4 seeds.
+## Two bugs of mine, both found by disagreeing with a known number
 
-## Results — mean ± sd over 4 seeds, E43's pipeline
+1. **Rank-then-average vs average-then-rank.** I built `rep_fuse` as
+   `(rank(rep_b) + rank(rep_a))/2`. E43 does `(rep_b + rep_a)/2` on the **raw**
+   values and only then ranks. Different operators. This reported Botnet `repfuse`
+   at **0.526 against E43's published 0.709** — i.e. it misrepresented E43 rather
+   than reproducing it. Fixed; the corrected run gives **0.709 ± 0.025, matching
+   E43 exactly.** The `m5b`/`m5a` rows were never affected.
+2. A stray `for x in f` in a comprehension, and a `mean2_rep` expression that was
+   effectively a no-op multiply.
 
-| Operator | Botnet | PortScan | DDoS | Infiltration | WebAttacks | **mean** |
+## Results — mean ± sd over 4 seeds
+
+| Operator | Botnet | PortScan | DDoS | Infiltr. | WebAtt. | **mean** |
 |---|---|---|---|---|---|---|
-| repfuse † | 0.526 | 0.979 | 0.979 | 0.743 | 0.903 | 0.8261 |
-| **mean3** | 0.521 | **0.980** | **0.980** | 0.708 | 0.930 | **0.8240** |
-| max2_rep | 0.509 | 0.977 | 0.977 | 0.706 | 0.935 | 0.8211 |
-| mean_m5a_rep | 0.573 | 0.972 | 0.972 | 0.692 | 0.890 | 0.8200 |
-| mean_m5b_rep | 0.469 | 0.981 | 0.981 | **0.716** | 0.933 | 0.8160 |
-| **max3** | 0.489 | 0.958 | 0.958 | 0.674 | 0.931 | 0.8022 |
+| **mean3** | 0.618 | **0.976** | **0.976** | **0.687** | **0.909** | **0.8334** |
+| mean_m5b_rep | 0.600 | 0.975 | 0.975 | 0.686 | 0.900 | 0.8271 |
+| mean_m5a_rep | 0.689 | 0.963 | 0.963 | 0.666 | 0.847 | 0.8254 |
+| max2_rep | 0.636 | 0.962 | 0.962 | 0.662 | 0.888 | 0.8218 |
+| **repfuse ← shipped** | **0.709** | 0.953 | 0.953 | 0.668 | 0.799 | 0.8163 |
+| max3 | 0.563 | 0.950 | 0.950 | 0.651 | 0.911 | 0.8050 |
 | noisyor | 0.504 | 0.966 | 0.966 | 0.650 | 0.908 | 0.7986 |
-| **mean2** | 0.521 | 0.968 | 0.968 | 0.648 | 0.884 | **0.7979** |
-| **max2** | 0.493 | 0.950 | 0.950 | 0.639 | 0.900 | **0.7864** |
+| mean2 | 0.521 | 0.968 | 0.968 | 0.648 | 0.884 | 0.7979 |
+| **max2** | 0.493 | 0.950 | 0.950 | 0.639 | 0.900 | 0.7864 |
 | min2 | 0.543 | 0.959 | 0.959 | 0.622 | 0.841 | 0.7849 |
 | single_m5b | 0.442 | 0.961 | 0.961 | 0.633 | 0.893 | 0.7782 |
 | single_m5a | 0.586 | 0.914 | 0.914 | 0.594 | 0.780 | 0.7575 |
 
-† **see the honesty note below — my `repfuse` row is NOT E43's `repfuse`.**
-
-## Finding 1 — max → mean replicates on the real pipeline
-
-The central result from E68, now confirmed where it matters:
+## Finding 1 — mean beats max, confirmed on the real pipeline
 
 | | 2-arm | 3-arm |
 |---|---|---|
-| max | 0.7864 | 0.8022 |
-| **mean** | **0.7979** | **0.8240** |
-| **Δ** | **+0.0115** | **+0.0218** |
+| max | 0.7864 | 0.8050 |
+| **mean** | **0.7979** | **0.8334** |
+| **Δ** | **+0.0115** | **+0.0284** |
 
-Both comparisons use `m5b` and `m5a` scores taken **verbatim from E43**, so neither
-depends on anything I reconstructed. **This is the one change that can be applied to
-the shipped system with confidence.**
+Both sides use E43's own `m5b`/`m5a` scores. This is the transferable result.
 
-## Finding 2 — reputation HELPS at edge level, reversing E69/E70
+## Finding 2 — Botnet cannot be improved from this rule space
 
-| | 2-arm | 3-arm |
+**The shipped `repfuse` is the best Botnet operator of the twelve tested: 0.709.**
+Second best is `mean_m5a_rep` at 0.689, then `max2_rep` 0.636, then `mean3` 0.618.
+
+The trade-off is explicit:
+
+| | Botnet | 4-family mean |
 |---|---|---|
-| m5b + m5a | 0.7979 | — |
-| m5b + m5a + reputation | — | **0.8240** |
-| m5b + reputation | — | 0.8160 |
-| m5a + reputation | — | 0.8200 |
+| `repfuse` (shipped) | **0.709** | 0.8163 |
+| `mean3` | 0.618 (**−0.091**) | **0.8334 (+0.017)** |
 
-**+0.026 from adding the third arm**, and per family: Infiltration 0.648 → 0.708
-(**+0.060**), WebAttacks 0.884 → 0.930 (**+0.046**).
+`mean3` improves PortScan and DDoS (+0.023 each), Infiltration (+0.019) and
+WebAttacks (**+0.110**) — and costs 0.091 on Botnet. `mean_m5a_rep` is the middle
+point: **−0.020 on Botnet for +0.009 overall.**
 
-E70 concluded, on the node-level harness, that the reputation arm's best weight was
-**zero** and that it should be excluded. **That does not generalise.** E43's real
-edge-level reputation is informative; my node-level persistence proxy (0.7810 alone)
-was simply too weak a stand-in for it.
+**So: if Botnet is the priority, the shipped rule is already the right choice and I
+found nothing better.** If overall mean is the priority, `mean3` wins.
 
-**The honest correction: E70's conclusion is harness-specific.** The shipped system
-should keep its reputation input. What survives from E68–E70 is the *operator*
-change, not the arm exclusion.
+## Why I am not tuning on Botnet
 
-## Finding 3 — Botnet is still the hole
+**Botnet appears on Friday only.** Friday also carries DDoS and PortScan, and the
+other two families are Thursday. There is therefore **no held-out split for Botnet** —
+any parameter chosen on Botnet is chosen on its only test data, which is precisely
+the overfitting the brief forbids.
 
-**No operator exceeds 0.573 on Botnet**, against a 0.50 floor. Best is
-`mean_m5a_rep` 0.573; `single_m5b` is 0.442, i.e. chance.
-
-E43's published band puts Botnet at 0.709 via `repfuse`. My reconstruction does not
-reproduce that, and the reason is the honesty note below — **not** evidence that E43
-is wrong. Botnet remains the family where the network pillar has nothing to say.
-
-## Honesty note — my `repfuse` is not E43's `repfuse`
-
-`run_family` returns `rep_b` and `rep_a`; E43's `evaluate` reads a `rep_fuse` column
-that `main()` must build before calling it. I could not see that step, so I
-reconstructed it as `(rep_b + rep_a) / 2`. **That is my construction, not E43's**, and
-it is why my Botnet `repfuse` (0.526) differs from E43's reported 0.709.
-
-Therefore:
-
-- **Valid:** every row built from `m5b` and `m5a` only — the max/mean comparison,
-  `noisyor`, both singles. These are E43's own scores.
-- **Valid but weakened:** rows including my reconstructed `rep_fuse`. The
-  mean-vs-max direction is consistent on both sides of that comparison, so the
-  operator conclusion survives, but the *magnitudes* should not be quoted as E43's.
-- **Not a reproduction of E43:** the absolute `repfuse` row.
+The only defensible Botnet route is a rule chosen on *cross-family* grounds and then
+checked on Botnet. `mean3` is such a rule — it wins on 4 of 5 families — and on
+Botnet it **loses**. That is the measurement, not a reason to keep searching for a
+setting that happens to favour Friday.
 
 ## Limitations
 
-- **Botnet's reputation input is not the shipped one**, so this cannot yet confirm or
-  refute E43's 0.709.
-- Absolute numbers still differ from E43's band for the reason above; the operator
-  comparison is the transferable result.
-- 4 seeds but no confidence interval on the operator deltas; per-family positives
-  remain single-digit hosts.
-- No leave-one-family-out here — E43's pipeline is fixed and the operator was chosen
-  by comparison on all 5 families, so a selection check is still owed.
+- Botnet's reward is concentrated in one host group on one day; SDs across 4 seeds
+  are ±0.018–0.028 and do not cover seed-to-seed capture variation.
+- **No leave-one-family-out on the operator** — it was compared on all 5 families,
+  so a selection check is still owed. This is the main methodological gap.
+- Per-family positives remain single-digit hosts, so all per-family numbers are
+  wide regardless of seed banding.
+- PortScan and DDoS return identical numbers on every row — same day, same host
+  group, so they are close to one measurement rather than two.
 
 ## Files
 
