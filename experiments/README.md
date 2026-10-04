@@ -158,7 +158,8 @@ is worth more than a missing one.
 | [E65](E65_graph_cache/) | Per-day CIC-IDS2017 graph cache (271,795 nodes) | INFRA | 2026-10-04 | script, cache | — |
 | [E66](E66_arm_bakeoff/) | Five arms to their optima — **VAE β=0.1 wins 0.9482**, β curve is the overfitting evidence | PASS | 2026-10-04 | script, 66-row JSON | — |
 | [E67](E67_all_arms_crossday/) | Every arm + fusion, same-day → all days; fusion by rank-max loses 4/4 | PASS | 2026-10-05 | script, 30-cell summary | `d2d366b` |
-| [E68](E68_fusion_rules/) | Fusion-rule sweep — **`max` is worst, `mean` beats best single arm 8/8 held-out** | **PASS** | 2026-10-05 | 2 scripts, 2 JSON | — |
+| [E68](E68_fusion_rules/) | Fusion-rule sweep — **`max` is worst, `mean` beats best single arm 8/8 held-out** | **PASS** | 2026-10-05 | 2 scripts, 2 JSON | `fbd6495` |
+| [E69](E69_three_arm_fusion/) | 3-arm fusion — `mean` 0.9296 beats shipped noisy-or 0.9251; **reputation arm hurts** | PASS | 2026-10-05 | script, 2 JSON | — |
 
 ### Historic IDs
 
