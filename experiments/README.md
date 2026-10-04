@@ -157,7 +157,8 @@ is worth more than a missing one.
 | [E64](E64_supervised_protocol/) | Supervised same-day vs cross-day — the protocol is worth **+0.119** | PASS | 2026-10-04 | script, checkpoint JSON | — |
 | [E65](E65_graph_cache/) | Per-day CIC-IDS2017 graph cache (271,795 nodes) | INFRA | 2026-10-04 | script, cache | — |
 | [E66](E66_arm_bakeoff/) | Five arms to their optima — **VAE β=0.1 wins 0.9482**, β curve is the overfitting evidence | PASS | 2026-10-04 | script, 66-row JSON | — |
-| [E67](E67_all_arms_crossday/) | Every arm + fusion, same-day → all days; **fusion loses 4/4**, VAE beats shipped 6/8 families | PASS | 2026-10-05 | script, 30-cell JSON | `8d8f8ed` |
+| [E67](E67_all_arms_crossday/) | Every arm + fusion, same-day → all days; fusion by rank-max loses 4/4 | PASS | 2026-10-05 | script, 30-cell summary | `d2d366b` |
+| [E68](E68_fusion_rules/) | Fusion-rule sweep — **`max` is worst, `mean` beats best single arm 8/8 held-out** | **PASS** | 2026-10-05 | 2 scripts, 2 JSON | — |
 
 ### Historic IDs
 
