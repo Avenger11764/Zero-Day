@@ -34,3 +34,12 @@ docs/report/ch2_v3/out/
 # KEEP THIS ANCHORED. Re-adding a bare `README.md` here silently un-tracks the
 # whole experiment archive, and `git status` will show nothing to indicate it.
 /README.md
+
+# --- derived experiment artefacts (regenerable, not source) ---
+# E67's checkpoint stored per-node scores for every day x seed x arm: 370 MB and
+# 16.6M lines of JSON, which GitHub rejects outright. Every number in it is
+# recomputable from the cache plus the arms, so the cache and the raw checkpoints
+# stay out of git and a slim summary is committed instead.
+experiments/E65_graph_cache/cache/
+experiments/**/exp_e6*_*.json
+!experiments/**/exp_e6*_SUMMARY.json

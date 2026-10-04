@@ -1,0 +1,874 @@
+{
+ "_note": "Slim summary distilled from exp_e67_crossday.json, which is gitignored for size (370 MB of per-node scores). Regenerate with make_summary.py.",
+ "meta": {
+  "updated": "2026-10-04 23:58:15",
+  "n_cells": 30,
+  "days": [
+   "monday",
+   "tuesday",
+   "wednesday",
+   "thursday",
+   "friday"
+  ],
+  "seeds": [
+   0,
+   1,
+   2
+  ],
+  "unsup_train_days": [
+   "monday"
+  ],
+  "sup_train_days": [
+   "tuesday",
+   "wednesday",
+   "thursday",
+   "friday"
+  ],
+  "params": {
+   "rf": {
+    "n_estimators": 300,
+    "max_depth": null,
+    "min_samples_leaf": 1,
+    "seed": 0
+   },
+   "gnn_sup": {
+    "hidden": 32,
+    "epochs": 200,
+    "lr": 0.01,
+    "weight_decay": 0.0001,
+    "seed": 0
+   },
+   "gnn_ae": {
+    "epochs": 200,
+    "lr": 0.01,
+    "seed": 0
+   },
+   "vae": {
+    "hidden": 64,
+    "latent": 16,
+    "beta": 0.01,
+    "epochs": 600,
+    "lr": 0.01,
+    "seed": 0
+   }
+  }
+ },
+ "per_day": {
+  "gnn_ae": {
+   "tuesday": {
+    "mean": 0.9579,
+    "sd": 0.0099,
+    "n_seeds": 3
+   },
+   "wednesday": {
+    "mean": 0.8823,
+    "sd": 0.009,
+    "n_seeds": 3
+   },
+   "thursday": {
+    "mean": 0.9123,
+    "sd": 0.0411,
+    "n_seeds": 3
+   },
+   "friday": {
+    "mean": 0.8837,
+    "sd": 0.0551,
+    "n_seeds": 3
+   },
+   "_train_days": [
+    "monday"
+   ]
+  },
+  "gnn_sup": {
+   "tuesday": {
+    "mean": 0.9771,
+    "sd": 0.0252,
+    "n_seeds": 12
+   },
+   "wednesday": {
+    "mean": 0.9224,
+    "sd": 0.084,
+    "n_seeds": 12
+   },
+   "thursday": {
+    "mean": 0.7629,
+    "sd": 0.1304,
+    "n_seeds": 12
+   },
+   "friday": {
+    "mean": 0.8097,
+    "sd": 0.1258,
+    "n_seeds": 12
+   },
+   "_train_days": [
+    "friday",
+    "thursday",
+    "tuesday",
+    "wednesday"
+   ]
+  },
+  "rf": {
+   "tuesday": {
+    "mean": 0.956,
+    "sd": 0.0405,
+    "n_seeds": 12
+   },
+   "wednesday": {
+    "mean": 0.8005,
+    "sd": 0.1481,
+    "n_seeds": 12
+   },
+   "thursday": {
+    "mean": 0.6697,
+    "sd": 0.2685,
+    "n_seeds": 12
+   },
+   "friday": {
+    "mean": 0.6822,
+    "sd": 0.3118,
+    "n_seeds": 12
+   },
+   "_train_days": [
+    "friday",
+    "thursday",
+    "tuesday",
+    "wednesday"
+   ]
+  },
+  "vae": {
+   "tuesday": {
+    "mean": 0.9747,
+    "sd": 0.0071,
+    "n_seeds": 3
+   },
+   "wednesday": {
+    "mean": 0.8533,
+    "sd": 0.0134,
+    "n_seeds": 3
+   },
+   "thursday": {
+    "mean": 0.9319,
+    "sd": 0.0081,
+    "n_seeds": 3
+   },
+   "friday": {
+    "mean": 0.9213,
+    "sd": 0.0101,
+    "n_seeds": 3
+   },
+   "_train_days": [
+    "monday"
+   ]
+  }
+ },
+ "per_family": {
+  "gnn_ae": {
+   "Patator": {
+    "day": "tuesday",
+    "mean": 0.958,
+    "n": 3,
+    "sd": 0.0099
+   },
+   "DoS": {
+    "day": "wednesday",
+    "mean": 0.8829,
+    "n": 3,
+    "sd": 0.0097
+   },
+   "Heartbleed": {
+    "day": "wednesday",
+    "mean": 0.8829,
+    "n": 3,
+    "sd": 0.0097
+   },
+   "Infiltration": {
+    "day": "thursday",
+    "mean": 0.9123,
+    "n": 3,
+    "sd": 0.0411
+   },
+   "WebAttacks": {
+    "day": "thursday",
+    "mean": 0.9363,
+    "n": 3,
+    "sd": 0.0346
+   },
+   "Botnet": {
+    "day": "friday",
+    "mean": 0.8804,
+    "n": 3,
+    "sd": 0.0571
+   },
+   "DDoS": {
+    "day": "friday",
+    "mean": 0.9634,
+    "n": 3,
+    "sd": 0.0165
+   },
+   "PortScan": {
+    "day": "friday",
+    "mean": 0.9634,
+    "n": 3,
+    "sd": 0.0165
+   }
+  },
+  "vae": {
+   "Patator": {
+    "day": "tuesday",
+    "mean": 0.9747,
+    "n": 3,
+    "sd": 0.0071
+   },
+   "DoS": {
+    "day": "wednesday",
+    "mean": 0.8533,
+    "n": 3,
+    "sd": 0.0134
+   },
+   "Heartbleed": {
+    "day": "wednesday",
+    "mean": 0.8533,
+    "n": 3,
+    "sd": 0.0134
+   },
+   "Infiltration": {
+    "day": "thursday",
+    "mean": 0.9319,
+    "n": 3,
+    "sd": 0.008
+   },
+   "WebAttacks": {
+    "day": "thursday",
+    "mean": 0.9421,
+    "n": 3,
+    "sd": 0.0055
+   },
+   "Botnet": {
+    "day": "friday",
+    "mean": 0.919,
+    "n": 3,
+    "sd": 0.0105
+   },
+   "DDoS": {
+    "day": "friday",
+    "mean": 0.9758,
+    "n": 3,
+    "sd": 0.0038
+   },
+   "PortScan": {
+    "day": "friday",
+    "mean": 0.9758,
+    "n": 3,
+    "sd": 0.0038
+   }
+  }
+ },
+ "fused": {
+  "0": {
+   "monday": null,
+   "tuesday": 0.9686,
+   "wednesday": 0.8692,
+   "thursday": 0.9158,
+   "friday": 0.8699
+  },
+  "1": {
+   "monday": null,
+   "tuesday": 0.9666,
+   "wednesday": 0.8687,
+   "thursday": 0.9336,
+   "friday": 0.9132
+  },
+  "2": {
+   "monday": null,
+   "tuesday": 0.9623,
+   "wednesday": 0.859,
+   "thursday": 0.8811,
+   "friday": 0.8549
+  }
+ },
+ "gaps": {
+  "n_triples": 72,
+  "mean": 0.2198,
+  "min": -0.0259,
+  "max": 0.7201,
+  "pairs_where_cross_day_won": 6,
+  "detail": [
+   {
+    "arm": "rf",
+    "train_day": "tuesday",
+    "eval_day": "wednesday",
+    "same_day": 0.9994,
+    "cross_day": 0.8434,
+    "gap": 0.156
+   },
+   {
+    "arm": "rf",
+    "train_day": "tuesday",
+    "eval_day": "thursday",
+    "same_day": 0.9994,
+    "cross_day": 0.5325,
+    "gap": 0.4669
+   },
+   {
+    "arm": "rf",
+    "train_day": "tuesday",
+    "eval_day": "friday",
+    "same_day": 0.9994,
+    "cross_day": 0.5173,
+    "gap": 0.4821
+   },
+   {
+    "arm": "rf",
+    "train_day": "tuesday",
+    "eval_day": "wednesday",
+    "same_day": 0.9994,
+    "cross_day": 0.8424,
+    "gap": 0.157
+   },
+   {
+    "arm": "rf",
+    "train_day": "tuesday",
+    "eval_day": "thursday",
+    "same_day": 0.9994,
+    "cross_day": 0.5313,
+    "gap": 0.4681
+   },
+   {
+    "arm": "rf",
+    "train_day": "tuesday",
+    "eval_day": "friday",
+    "same_day": 0.9994,
+    "cross_day": 0.5165,
+    "gap": 0.4829
+   },
+   {
+    "arm": "rf",
+    "train_day": "tuesday",
+    "eval_day": "wednesday",
+    "same_day": 0.9995,
+    "cross_day": 0.8438,
+    "gap": 0.1557
+   },
+   {
+    "arm": "rf",
+    "train_day": "tuesday",
+    "eval_day": "thursday",
+    "same_day": 0.9995,
+    "cross_day": 0.5008,
+    "gap": 0.4987
+   },
+   {
+    "arm": "rf",
+    "train_day": "tuesday",
+    "eval_day": "friday",
+    "same_day": 0.9995,
+    "cross_day": 0.517,
+    "gap": 0.4825
+   },
+   {
+    "arm": "rf",
+    "train_day": "wednesday",
+    "eval_day": "tuesday",
+    "same_day": 0.9942,
+    "cross_day": 0.9513,
+    "gap": 0.0429
+   },
+   {
+    "arm": "rf",
+    "train_day": "wednesday",
+    "eval_day": "thursday",
+    "same_day": 0.9942,
+    "cross_day": 0.3409,
+    "gap": 0.6533
+   },
+   {
+    "arm": "rf",
+    "train_day": "wednesday",
+    "eval_day": "friday",
+    "same_day": 0.9942,
+    "cross_day": 0.2741,
+    "gap": 0.7201
+   },
+   {
+    "arm": "rf",
+    "train_day": "wednesday",
+    "eval_day": "tuesday",
+    "same_day": 0.9941,
+    "cross_day": 0.9515,
+    "gap": 0.0426
+   },
+   {
+    "arm": "rf",
+    "train_day": "wednesday",
+    "eval_day": "thursday",
+    "same_day": 0.9941,
+    "cross_day": 0.3348,
+    "gap": 0.6593
+   },
+   {
+    "arm": "rf",
+    "train_day": "wednesday",
+    "eval_day": "friday",
+    "same_day": 0.9941,
+    "cross_day": 0.2785,
+    "gap": 0.7156
+   },
+   {
+    "arm": "rf",
+    "train_day": "wednesday",
+    "eval_day": "tuesday",
+    "same_day": 0.9943,
+    "cross_day": 0.9512,
+    "gap": 0.0431
+   },
+   {
+    "arm": "rf",
+    "train_day": "wednesday",
+    "eval_day": "thursday",
+    "same_day": 0.9943,
+    "cross_day": 0.3361,
+    "gap": 0.6582
+   },
+   {
+    "arm": "rf",
+    "train_day": "wednesday",
+    "eval_day": "friday",
+    "same_day": 0.9943,
+    "cross_day": 0.2769,
+    "gap": 0.7174
+   },
+   {
+    "arm": "rf",
+    "train_day": "thursday",
+    "eval_day": "tuesday",
+    "same_day": 0.9999,
+    "cross_day": 0.9775,
+    "gap": 0.0224
+   },
+   {
+    "arm": "rf",
+    "train_day": "thursday",
+    "eval_day": "wednesday",
+    "same_day": 0.9999,
+    "cross_day": 0.7606,
+    "gap": 0.2393
+   },
+   {
+    "arm": "rf",
+    "train_day": "thursday",
+    "eval_day": "friday",
+    "same_day": 0.9999,
+    "cross_day": 0.9383,
+    "gap": 0.0616
+   },
+   {
+    "arm": "rf",
+    "train_day": "thursday",
+    "eval_day": "tuesday",
+    "same_day": 0.9999,
+    "cross_day": 0.9775,
+    "gap": 0.0224
+   },
+   {
+    "arm": "rf",
+    "train_day": "thursday",
+    "eval_day": "wednesday",
+    "same_day": 0.9999,
+    "cross_day": 0.7648,
+    "gap": 0.2351
+   },
+   {
+    "arm": "rf",
+    "train_day": "thursday",
+    "eval_day": "friday",
+    "same_day": 0.9999,
+    "cross_day": 0.9407,
+    "gap": 0.0592
+   },
+   {
+    "arm": "rf",
+    "train_day": "thursday",
+    "eval_day": "tuesday",
+    "same_day": 0.9999,
+    "cross_day": 0.9776,
+    "gap": 0.0223
+   },
+   {
+    "arm": "rf",
+    "train_day": "thursday",
+    "eval_day": "wednesday",
+    "same_day": 0.9999,
+    "cross_day": 0.7645,
+    "gap": 0.2354
+   },
+   {
+    "arm": "rf",
+    "train_day": "thursday",
+    "eval_day": "friday",
+    "same_day": 0.9999,
+    "cross_day": 0.9397,
+    "gap": 0.0602
+   },
+   {
+    "arm": "rf",
+    "train_day": "friday",
+    "eval_day": "tuesday",
+    "same_day": 0.9959,
+    "cross_day": 0.8951,
+    "gap": 0.1008
+   },
+   {
+    "arm": "rf",
+    "train_day": "friday",
+    "eval_day": "wednesday",
+    "same_day": 0.9959,
+    "cross_day": 0.6026,
+    "gap": 0.3933
+   },
+   {
+    "arm": "rf",
+    "train_day": "friday",
+    "eval_day": "thursday",
+    "same_day": 0.9959,
+    "cross_day": 0.8233,
+    "gap": 0.1726
+   },
+   {
+    "arm": "rf",
+    "train_day": "friday",
+    "eval_day": "tuesday",
+    "same_day": 0.9959,
+    "cross_day": 0.8983,
+    "gap": 0.0976
+   },
+   {
+    "arm": "rf",
+    "train_day": "friday",
+    "eval_day": "wednesday",
+    "same_day": 0.9959,
+    "cross_day": 0.6007,
+    "gap": 0.3952
+   },
+   {
+    "arm": "rf",
+    "train_day": "friday",
+    "eval_day": "thursday",
+    "same_day": 0.9959,
+    "cross_day": 0.8099,
+    "gap": 0.186
+   },
+   {
+    "arm": "rf",
+    "train_day": "friday",
+    "eval_day": "tuesday",
+    "same_day": 0.9959,
+    "cross_day": 0.8936,
+    "gap": 0.1023
+   },
+   {
+    "arm": "rf",
+    "train_day": "friday",
+    "eval_day": "wednesday",
+    "same_day": 0.9959,
+    "cross_day": 0.6005,
+    "gap": 0.3954
+   },
+   {
+    "arm": "rf",
+    "train_day": "friday",
+    "eval_day": "thursday",
+    "same_day": 0.9959,
+    "cross_day": 0.8275,
+    "gap": 0.1684
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "tuesday",
+    "eval_day": "wednesday",
+    "same_day": 0.9993,
+    "cross_day": 0.9866,
+    "gap": 0.0127
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "tuesday",
+    "eval_day": "thursday",
+    "same_day": 0.9993,
+    "cross_day": 0.7073,
+    "gap": 0.292
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "tuesday",
+    "eval_day": "friday",
+    "same_day": 0.9993,
+    "cross_day": 0.7117,
+    "gap": 0.2876
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "tuesday",
+    "eval_day": "wednesday",
+    "same_day": 0.9995,
+    "cross_day": 0.9877,
+    "gap": 0.0118
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "tuesday",
+    "eval_day": "thursday",
+    "same_day": 0.9995,
+    "cross_day": 0.6921,
+    "gap": 0.3074
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "tuesday",
+    "eval_day": "friday",
+    "same_day": 0.9995,
+    "cross_day": 0.6826,
+    "gap": 0.3169
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "tuesday",
+    "eval_day": "wednesday",
+    "same_day": 0.9994,
+    "cross_day": 0.9867,
+    "gap": 0.0127
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "tuesday",
+    "eval_day": "thursday",
+    "same_day": 0.9994,
+    "cross_day": 0.6932,
+    "gap": 0.3062
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "tuesday",
+    "eval_day": "friday",
+    "same_day": 0.9994,
+    "cross_day": 0.709,
+    "gap": 0.2904
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "wednesday",
+    "eval_day": "tuesday",
+    "same_day": 0.9946,
+    "cross_day": 0.9984,
+    "gap": -0.0038
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "wednesday",
+    "eval_day": "thursday",
+    "same_day": 0.9946,
+    "cross_day": 0.6094,
+    "gap": 0.3852
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "wednesday",
+    "eval_day": "friday",
+    "same_day": 0.9946,
+    "cross_day": 0.6925,
+    "gap": 0.3021
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "wednesday",
+    "eval_day": "tuesday",
+    "same_day": 0.9937,
+    "cross_day": 0.9984,
+    "gap": -0.0047
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "wednesday",
+    "eval_day": "thursday",
+    "same_day": 0.9937,
+    "cross_day": 0.6138,
+    "gap": 0.3799
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "wednesday",
+    "eval_day": "friday",
+    "same_day": 0.9937,
+    "cross_day": 0.6841,
+    "gap": 0.3096
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "wednesday",
+    "eval_day": "tuesday",
+    "same_day": 0.9929,
+    "cross_day": 0.9981,
+    "gap": -0.0052
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "wednesday",
+    "eval_day": "thursday",
+    "same_day": 0.9929,
+    "cross_day": 0.6125,
+    "gap": 0.3804
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "wednesday",
+    "eval_day": "friday",
+    "same_day": 0.9929,
+    "cross_day": 0.681,
+    "gap": 0.3119
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "thursday",
+    "eval_day": "tuesday",
+    "same_day": 0.9516,
+    "cross_day": 0.9634,
+    "gap": -0.0118
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "thursday",
+    "eval_day": "wednesday",
+    "same_day": 0.9516,
+    "cross_day": 0.7768,
+    "gap": 0.1748
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "thursday",
+    "eval_day": "friday",
+    "same_day": 0.9516,
+    "cross_day": 0.8865,
+    "gap": 0.0651
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "thursday",
+    "eval_day": "tuesday",
+    "same_day": 0.9423,
+    "cross_day": 0.9682,
+    "gap": -0.0259
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "thursday",
+    "eval_day": "wednesday",
+    "same_day": 0.9423,
+    "cross_day": 0.8179,
+    "gap": 0.1244
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "thursday",
+    "eval_day": "friday",
+    "same_day": 0.9423,
+    "cross_day": 0.8773,
+    "gap": 0.065
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "thursday",
+    "eval_day": "tuesday",
+    "same_day": 0.9501,
+    "cross_day": 0.9674,
+    "gap": -0.0173
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "thursday",
+    "eval_day": "wednesday",
+    "same_day": 0.9501,
+    "cross_day": 0.7905,
+    "gap": 0.1596
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "thursday",
+    "eval_day": "friday",
+    "same_day": 0.9501,
+    "cross_day": 0.8842,
+    "gap": 0.0659
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "friday",
+    "eval_day": "tuesday",
+    "same_day": 0.97,
+    "cross_day": 0.9542,
+    "gap": 0.0158
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "friday",
+    "eval_day": "wednesday",
+    "same_day": 0.97,
+    "cross_day": 0.9148,
+    "gap": 0.0552
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "friday",
+    "eval_day": "thursday",
+    "same_day": 0.97,
+    "cross_day": 0.7934,
+    "gap": 0.1766
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "friday",
+    "eval_day": "tuesday",
+    "same_day": 0.9661,
+    "cross_day": 0.9248,
+    "gap": 0.0413
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "friday",
+    "eval_day": "wednesday",
+    "same_day": 0.9661,
+    "cross_day": 0.9123,
+    "gap": 0.0538
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "friday",
+    "eval_day": "thursday",
+    "same_day": 0.9661,
+    "cross_day": 0.792,
+    "gap": 0.1741
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "friday",
+    "eval_day": "tuesday",
+    "same_day": 0.971,
+    "cross_day": 0.9544,
+    "gap": 0.0166
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "friday",
+    "eval_day": "wednesday",
+    "same_day": 0.971,
+    "cross_day": 0.9142,
+    "gap": 0.0568
+   },
+   {
+    "arm": "gnn_sup",
+    "train_day": "friday",
+    "eval_day": "thursday",
+    "same_day": 0.971,
+    "cross_day": 0.7973,
+    "gap": 0.1737
+   }
+  ]
+ }
+}

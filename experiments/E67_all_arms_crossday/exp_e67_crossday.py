@@ -100,6 +100,29 @@ def load_state():
     return {"cells": []}
 
 
+def cell_key(c: dict) -> str:
+    return f"{c['arm']}|{c['kind']}|{c['train_day']}|{c['seed']}"
+
+
+def dedupe(cells: list) -> list:
+    """Drop duplicate (arm, kind, train day, seed) cells, keeping the first.
+
+    The original resume check was `if ck in state["cells"]` against a LIST OF
+    DICTS, so it never matched and every cell re-ran and re-appended on each
+    launch -- 60 entries for 30 unique cells. Values are seeded and therefore
+    identical, so no number was wrong, but the compute was doubled and any
+    count taken from len(cells) was inflated 2x.
+    """
+    seen, out = set(), []
+    for c in cells:
+        k = cell_key(c)
+        if k in seen:
+            continue
+        seen.add(k)
+        out.append(c)
+    return out
+
+
 def save_state(s):
     s["meta"] = {"updated": time.strftime("%Y-%m-%d %H:%M:%S"),
                  "n_cells": len(s["cells"]), "days": DAYS, "seeds": SEEDS,
@@ -148,6 +171,12 @@ def main():
               f"{data[d][2]['malicious_nodes']:5d} malicious  {fams[d]}")
 
     state = load_state()
+    before = len(state["cells"])
+    state["cells"] = dedupe(state["cells"])
+    if len(state["cells"]) != before:
+        print(f"  deduped {before} -> {len(state['cells'])} cells")
+        save_state(state)
+    done = {cell_key(c) for c in state["cells"]}
     print(f"  {len(state['cells'])} cell(s) cached")
 
     todo = []
@@ -162,7 +191,7 @@ def main():
 
     for arm, kind, td, seed in todo:
         ck = f"{arm}|{kind}|{td}|{seed}"
-        if ck in state["cells"]:
+        if ck in done:
             continue
         t0 = time.time()
         g, l, _ = data[td]
@@ -240,8 +269,16 @@ def main():
                                  for x in el])
             sa = [np.asarray(v, dtype=float) for v in a["scores"][ed]]
             sb = [np.asarray(v, dtype=float) for v in b["scores"][ed]]
-            fused_s = np.concatenate([zrank(np.concatenate(
-                [zrank(x), zrank(y)])) for x, y in zip(sa, sb)])
+            # OPT2 rank-max: rank-normalise EACH arm WITHIN the window, then take
+            # the elementwise max. The first version concatenated the two ranked
+            # vectors per window, which DOUBLES the node count (107116 scores
+            # against 53558 labels) and crashed on the boolean index. Concatenating
+            # is also not fusion at all -- it interleaves two independent rankings
+            # instead of combining them.
+            fused_s = np.concatenate(
+                [np.maximum(zrank(x), zrank(y)) for x, y in zip(sa, sb)])
+            assert len(fused_s) == len(ye), (
+                f"fusion length {len(fused_s)} != labels {len(ye)}")
             au = roc_auc(fused_s, ye)
             per_day[ed] = None if np.isnan(au) else round(au, 4)
         fused[s] = per_day
