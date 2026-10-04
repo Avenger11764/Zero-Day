@@ -1,0 +1,123 @@
+{
+ "per_day_family": {
+  "v2": {
+   "tuesday": {
+    "Patator": {
+     "mean": 0.9755,
+     "sd": 0.001
+    }
+   },
+   "wednesday": {
+    "DoS": {
+     "mean": 0.9169,
+     "sd": 0.0079
+    },
+    "Heartbleed": {
+     "mean": 0.9169,
+     "sd": 0.0079
+    }
+   },
+   "thursday": {
+    "Infiltration": {
+     "mean": 0.9289,
+     "sd": 0.0029
+    },
+    "WebAttacks": {
+     "mean": 0.942,
+     "sd": 0.0025
+    }
+   },
+   "friday": {
+    "Botnet": {
+     "mean": 0.9067,
+     "sd": 0.0002
+    },
+    "DDoS": {
+     "mean": 0.9663,
+     "sd": 0.0015
+    },
+    "PortScan": {
+     "mean": 0.9663,
+     "sd": 0.0015
+    }
+   }
+  },
+  "v3": {
+   "tuesday": {
+    "Patator": {
+     "mean": 0.9709,
+     "sd": 0.0021
+    }
+   },
+   "wednesday": {
+    "DoS": {
+     "mean": 0.9096,
+     "sd": 0.0016
+    },
+    "Heartbleed": {
+     "mean": 0.9096,
+     "sd": 0.0016
+    }
+   },
+   "thursday": {
+    "Infiltration": {
+     "mean": 0.9496,
+     "sd": 0.0041
+    },
+    "WebAttacks": {
+     "mean": 0.9918,
+     "sd": 0.0027
+    }
+   },
+   "friday": {
+    "Botnet": {
+     "mean": 0.9126,
+     "sd": 0.0019
+    },
+    "DDoS": {
+     "mean": 0.9712,
+     "sd": 0.0031
+    },
+    "PortScan": {
+     "mean": 0.9712,
+     "sd": 0.0031
+    }
+   }
+  }
+ },
+ "v2_features": [
+  "out_degree",
+  "in_degree",
+  "out_flows",
+  "in_flows",
+  "bytes_sent",
+  "bytes_recv",
+  "unique_dst_ports",
+  "mean_duration",
+  "bytes_ratio",
+  "flows_per_out_peer",
+  "flows_per_in_peer",
+  "bytes_sent_per_flow",
+  "bytes_recv_per_flow",
+  "unique_src_ports",
+  "dst_port_entropy",
+  "protocol_entropy",
+  "tcp_frac",
+  "udp_frac",
+  "duration_std"
+ ],
+ "v3_extras": [
+  "pkt_len_cv",
+  "pkt_len_max",
+  "avg_packet_size",
+  "down_up_ratio",
+  "ack_flag_frac",
+  "active_frac",
+  "active_std_ratio",
+  "idle_mean",
+  "active_mean",
+  "init_win_fwd",
+  "init_win_bwd",
+  "subflow_fwd_ratio"
+ ]
+}
