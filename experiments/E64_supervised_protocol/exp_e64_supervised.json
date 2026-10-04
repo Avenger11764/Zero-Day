@@ -1,8 +1,613 @@
 {
- "cells": {},
+ "cells": {
+  "data|monday": {
+   "flows_before_attempted_filter": 371624,
+   "flows_after": 371624,
+   "graphs": 486,
+   "malicious_hosts": 0,
+   "families": [],
+   "load_secs": 16.1
+  },
+  "data|tuesday": {
+   "flows_before_attempted_filter": 322078,
+   "flows_after": 322039,
+   "graphs": 487,
+   "malicious_hosts": 1,
+   "families": [
+    "Patator"
+   ],
+   "load_secs": 14.2
+  },
+  "data|wednesday": {
+   "flows_before_attempted_filter": 496641,
+   "flows_after": 490765,
+   "graphs": 508,
+   "malicious_hosts": 1,
+   "families": [
+    "DoS",
+    "Heartbleed"
+   ],
+   "load_secs": 17.3
+  },
+  "data|thursday": {
+   "flows_before_attempted_filter": 362076,
+   "flows_after": 360079,
+   "graphs": 486,
+   "malicious_hosts": 3,
+   "families": [
+    "Infiltration",
+    "WebAttacks"
+   ],
+   "load_secs": 14.2
+  },
+  "data|friday": {
+   "flows_before_attempted_filter": 547557,
+   "flows_after": 543490,
+   "graphs": 483,
+   "malicious_hosts": 6,
+   "families": [
+    "Botnet",
+    "DDoS",
+    "PortScan"
+   ],
+   "load_secs": 19.1
+  },
+  "run|tuesday|0": {
+   "train_day": "tuesday",
+   "seed": 0,
+   "eval": {
+    "monday": {
+     "ALL": null,
+     "_benign_mean_score": -7.065,
+     "_n_pos": 0
+    },
+    "tuesday": {
+     "Patator": 0.9983,
+     "ALL": 0.9983,
+     "_benign_mean_score": -6.1879,
+     "_n_pos": 138
+    },
+    "wednesday": {
+     "DoS": 0.9761,
+     "Heartbleed": 0.9761,
+     "ALL": 0.9761,
+     "_benign_mean_score": -6.2452,
+     "_n_pos": 185
+    },
+    "thursday": {
+     "Infiltration": 0.8112,
+     "WebAttacks": 0.9608,
+     "ALL": 0.8112,
+     "_benign_mean_score": -6.1061,
+     "_n_pos": 843
+    },
+    "friday": {
+     "Botnet": 0.8155,
+     "DDoS": 0.9549,
+     "PortScan": 0.9549,
+     "ALL": 0.8212,
+     "_benign_mean_score": -6.3024,
+     "_n_pos": 2203
+    }
+   },
+   "same_day": {
+    "Patator": 0.9983,
+    "ALL": 0.9983,
+    "_benign_mean_score": -6.1879,
+    "_n_pos": 138
+   }
+  },
+  "run|tuesday|1": {
+   "train_day": "tuesday",
+   "seed": 1,
+   "eval": {
+    "monday": {
+     "ALL": null,
+     "_benign_mean_score": -7.3174,
+     "_n_pos": 0
+    },
+    "tuesday": {
+     "Patator": 0.9977,
+     "ALL": 0.9977,
+     "_benign_mean_score": -6.3094,
+     "_n_pos": 138
+    },
+    "wednesday": {
+     "DoS": 0.977,
+     "Heartbleed": 0.977,
+     "ALL": 0.977,
+     "_benign_mean_score": -6.3837,
+     "_n_pos": 185
+    },
+    "thursday": {
+     "Infiltration": 0.8015,
+     "WebAttacks": 0.9577,
+     "ALL": 0.8015,
+     "_benign_mean_score": -6.2673,
+     "_n_pos": 843
+    },
+    "friday": {
+     "Botnet": 0.8227,
+     "DDoS": 0.9513,
+     "PortScan": 0.9513,
+     "ALL": 0.8278,
+     "_benign_mean_score": -6.4626,
+     "_n_pos": 2203
+    }
+   },
+   "same_day": {
+    "Patator": 0.9977,
+    "ALL": 0.9977,
+    "_benign_mean_score": -6.3094,
+    "_n_pos": 138
+   }
+  },
+  "run|tuesday|2": {
+   "train_day": "tuesday",
+   "seed": 2,
+   "eval": {
+    "monday": {
+     "ALL": null,
+     "_benign_mean_score": -7.0674,
+     "_n_pos": 0
+    },
+    "tuesday": {
+     "Patator": 0.9983,
+     "ALL": 0.9983,
+     "_benign_mean_score": -6.1898,
+     "_n_pos": 138
+    },
+    "wednesday": {
+     "DoS": 0.9776,
+     "Heartbleed": 0.9776,
+     "ALL": 0.9776,
+     "_benign_mean_score": -6.2289,
+     "_n_pos": 185
+    },
+    "thursday": {
+     "Infiltration": 0.8092,
+     "WebAttacks": 0.9608,
+     "ALL": 0.8092,
+     "_benign_mean_score": -6.0914,
+     "_n_pos": 843
+    },
+    "friday": {
+     "Botnet": 0.8155,
+     "DDoS": 0.9504,
+     "PortScan": 0.9504,
+     "ALL": 0.821,
+     "_benign_mean_score": -6.2724,
+     "_n_pos": 2203
+    }
+   },
+   "same_day": {
+    "Patator": 0.9983,
+    "ALL": 0.9983,
+    "_benign_mean_score": -6.1898,
+    "_n_pos": 138
+   }
+  },
+  "run|wednesday|0": {
+   "train_day": "wednesday",
+   "seed": 0,
+   "eval": {
+    "monday": {
+     "ALL": null,
+     "_benign_mean_score": -4.9126,
+     "_n_pos": 0
+    },
+    "tuesday": {
+     "Patator": 0.9961,
+     "ALL": 0.9961,
+     "_benign_mean_score": -4.2647,
+     "_n_pos": 138
+    },
+    "wednesday": {
+     "DoS": 0.9877,
+     "Heartbleed": 0.9877,
+     "ALL": 0.9877,
+     "_benign_mean_score": -4.1526,
+     "_n_pos": 185
+    },
+    "thursday": {
+     "Infiltration": 0.7189,
+     "WebAttacks": 0.9451,
+     "ALL": 0.7189,
+     "_benign_mean_score": -3.9744,
+     "_n_pos": 843
+    },
+    "friday": {
+     "Botnet": 0.8709,
+     "DDoS": 0.9591,
+     "PortScan": 0.9591,
+     "ALL": 0.8744,
+     "_benign_mean_score": -4.3535,
+     "_n_pos": 2203
+    }
+   },
+   "same_day": {
+    "DoS": 0.9877,
+    "Heartbleed": 0.9877,
+    "ALL": 0.9877,
+    "_benign_mean_score": -4.1526,
+    "_n_pos": 185
+   }
+  },
+  "run|wednesday|1": {
+   "train_day": "wednesday",
+   "seed": 1,
+   "eval": {
+    "monday": {
+     "ALL": null,
+     "_benign_mean_score": -4.3367,
+     "_n_pos": 0
+    },
+    "tuesday": {
+     "Patator": 0.996,
+     "ALL": 0.996,
+     "_benign_mean_score": -3.6345,
+     "_n_pos": 138
+    },
+    "wednesday": {
+     "DoS": 0.9873,
+     "Heartbleed": 0.9873,
+     "ALL": 0.9873,
+     "_benign_mean_score": -3.5215,
+     "_n_pos": 185
+    },
+    "thursday": {
+     "Infiltration": 0.7156,
+     "WebAttacks": 0.9444,
+     "ALL": 0.7156,
+     "_benign_mean_score": -3.3535,
+     "_n_pos": 843
+    },
+    "friday": {
+     "Botnet": 0.8655,
+     "DDoS": 0.9592,
+     "PortScan": 0.9592,
+     "ALL": 0.8693,
+     "_benign_mean_score": -3.7318,
+     "_n_pos": 2203
+    }
+   },
+   "same_day": {
+    "DoS": 0.9873,
+    "Heartbleed": 0.9873,
+    "ALL": 0.9873,
+    "_benign_mean_score": -3.5215,
+    "_n_pos": 185
+   }
+  },
+  "run|wednesday|2": {
+   "train_day": "wednesday",
+   "seed": 2,
+   "eval": {
+    "monday": {
+     "ALL": null,
+     "_benign_mean_score": -4.8235,
+     "_n_pos": 0
+    },
+    "tuesday": {
+     "Patator": 0.996,
+     "ALL": 0.996,
+     "_benign_mean_score": -4.206,
+     "_n_pos": 138
+    },
+    "wednesday": {
+     "DoS": 0.9874,
+     "Heartbleed": 0.9874,
+     "ALL": 0.9874,
+     "_benign_mean_score": -4.1074,
+     "_n_pos": 185
+    },
+    "thursday": {
+     "Infiltration": 0.7161,
+     "WebAttacks": 0.943,
+     "ALL": 0.7161,
+     "_benign_mean_score": -3.9307,
+     "_n_pos": 843
+    },
+    "friday": {
+     "Botnet": 0.8673,
+     "DDoS": 0.9589,
+     "PortScan": 0.9589,
+     "ALL": 0.871,
+     "_benign_mean_score": -4.2954,
+     "_n_pos": 2203
+    }
+   },
+   "same_day": {
+    "DoS": 0.9874,
+    "Heartbleed": 0.9874,
+    "ALL": 0.9874,
+    "_benign_mean_score": -4.1074,
+    "_n_pos": 185
+   }
+  },
+  "run|thursday|0": {
+   "train_day": "thursday",
+   "seed": 0,
+   "eval": {
+    "monday": {
+     "ALL": null,
+     "_benign_mean_score": -2.5919,
+     "_n_pos": 0
+    },
+    "tuesday": {
+     "Patator": 0.8836,
+     "ALL": 0.8836,
+     "_benign_mean_score": -2.3153,
+     "_n_pos": 138
+    },
+    "wednesday": {
+     "DoS": 0.5679,
+     "Heartbleed": 0.5679,
+     "ALL": 0.5679,
+     "_benign_mean_score": -2.4775,
+     "_n_pos": 185
+    },
+    "thursday": {
+     "Infiltration": 0.9521,
+     "WebAttacks": 0.9844,
+     "ALL": 0.9521,
+     "_benign_mean_score": -2.4312,
+     "_n_pos": 843
+    },
+    "friday": {
+     "Botnet": 0.9441,
+     "DDoS": 0.9458,
+     "PortScan": 0.9458,
+     "ALL": 0.9442,
+     "_benign_mean_score": -2.5365,
+     "_n_pos": 2203
+    }
+   },
+   "same_day": {
+    "Infiltration": 0.9521,
+    "WebAttacks": 0.9844,
+    "ALL": 0.9521,
+    "_benign_mean_score": -2.4312,
+    "_n_pos": 843
+   }
+  },
+  "run|thursday|1": {
+   "train_day": "thursday",
+   "seed": 1,
+   "eval": {
+    "monday": {
+     "ALL": null,
+     "_benign_mean_score": -2.6159,
+     "_n_pos": 0
+    },
+    "tuesday": {
+     "Patator": 0.8997,
+     "ALL": 0.8997,
+     "_benign_mean_score": -2.3424,
+     "_n_pos": 138
+    },
+    "wednesday": {
+     "DoS": 0.5774,
+     "Heartbleed": 0.5774,
+     "ALL": 0.5774,
+     "_benign_mean_score": -2.4903,
+     "_n_pos": 185
+    },
+    "thursday": {
+     "Infiltration": 0.956,
+     "WebAttacks": 0.9861,
+     "ALL": 0.956,
+     "_benign_mean_score": -2.5015,
+     "_n_pos": 843
+    },
+    "friday": {
+     "Botnet": 0.9461,
+     "DDoS": 0.9561,
+     "PortScan": 0.9561,
+     "ALL": 0.9465,
+     "_benign_mean_score": -2.5495,
+     "_n_pos": 2203
+    }
+   },
+   "same_day": {
+    "Infiltration": 0.956,
+    "WebAttacks": 0.9861,
+    "ALL": 0.956,
+    "_benign_mean_score": -2.5015,
+    "_n_pos": 843
+   }
+  },
+  "run|thursday|2": {
+   "train_day": "thursday",
+   "seed": 2,
+   "eval": {
+    "monday": {
+     "ALL": null,
+     "_benign_mean_score": -2.4348,
+     "_n_pos": 0
+    },
+    "tuesday": {
+     "Patator": 0.9025,
+     "ALL": 0.9025,
+     "_benign_mean_score": -2.145,
+     "_n_pos": 138
+    },
+    "wednesday": {
+     "DoS": 0.608,
+     "Heartbleed": 0.608,
+     "ALL": 0.608,
+     "_benign_mean_score": -2.2862,
+     "_n_pos": 185
+    },
+    "thursday": {
+     "Infiltration": 0.952,
+     "WebAttacks": 0.9852,
+     "ALL": 0.952,
+     "_benign_mean_score": -2.2583,
+     "_n_pos": 843
+    },
+    "friday": {
+     "Botnet": 0.9455,
+     "DDoS": 0.9553,
+     "PortScan": 0.9553,
+     "ALL": 0.9459,
+     "_benign_mean_score": -2.3418,
+     "_n_pos": 2203
+    }
+   },
+   "same_day": {
+    "Infiltration": 0.952,
+    "WebAttacks": 0.9852,
+    "ALL": 0.952,
+    "_benign_mean_score": -2.2583,
+    "_n_pos": 843
+   }
+  },
+  "run|friday|0": {
+   "train_day": "friday",
+   "seed": 0,
+   "eval": {
+    "monday": {
+     "ALL": null,
+     "_benign_mean_score": -3.5542,
+     "_n_pos": 0
+    },
+    "tuesday": {
+     "Patator": 0.9671,
+     "ALL": 0.9671,
+     "_benign_mean_score": -3.0262,
+     "_n_pos": 138
+    },
+    "wednesday": {
+     "DoS": 0.8935,
+     "Heartbleed": 0.8935,
+     "ALL": 0.8935,
+     "_benign_mean_score": -2.8851,
+     "_n_pos": 185
+    },
+    "thursday": {
+     "Infiltration": 0.805,
+     "WebAttacks": 0.9735,
+     "ALL": 0.805,
+     "_benign_mean_score": -2.8381,
+     "_n_pos": 843
+    },
+    "friday": {
+     "Botnet": 0.9686,
+     "DDoS": 0.9706,
+     "PortScan": 0.9706,
+     "ALL": 0.9687,
+     "_benign_mean_score": -3.2523,
+     "_n_pos": 2203
+    }
+   },
+   "same_day": {
+    "Botnet": 0.9686,
+    "DDoS": 0.9706,
+    "PortScan": 0.9706,
+    "ALL": 0.9687,
+    "_benign_mean_score": -3.2523,
+    "_n_pos": 2203
+   }
+  },
+  "run|friday|1": {
+   "train_day": "friday",
+   "seed": 1,
+   "eval": {
+    "monday": {
+     "ALL": null,
+     "_benign_mean_score": -4.0437,
+     "_n_pos": 0
+    },
+    "tuesday": {
+     "Patator": 0.9778,
+     "ALL": 0.9778,
+     "_benign_mean_score": -3.4652,
+     "_n_pos": 138
+    },
+    "wednesday": {
+     "DoS": 0.9007,
+     "Heartbleed": 0.9007,
+     "ALL": 0.9007,
+     "_benign_mean_score": -3.3347,
+     "_n_pos": 185
+    },
+    "thursday": {
+     "Infiltration": 0.8118,
+     "WebAttacks": 0.9774,
+     "ALL": 0.8118,
+     "_benign_mean_score": -3.3076,
+     "_n_pos": 843
+    },
+    "friday": {
+     "Botnet": 0.9708,
+     "DDoS": 0.9759,
+     "PortScan": 0.9759,
+     "ALL": 0.971,
+     "_benign_mean_score": -3.6869,
+     "_n_pos": 2203
+    }
+   },
+   "same_day": {
+    "Botnet": 0.9708,
+    "DDoS": 0.9759,
+    "PortScan": 0.9759,
+    "ALL": 0.971,
+    "_benign_mean_score": -3.6869,
+    "_n_pos": 2203
+   }
+  },
+  "run|friday|2": {
+   "train_day": "friday",
+   "seed": 2,
+   "eval": {
+    "monday": {
+     "ALL": null,
+     "_benign_mean_score": -3.792,
+     "_n_pos": 0
+    },
+    "tuesday": {
+     "Patator": 0.9763,
+     "ALL": 0.9763,
+     "_benign_mean_score": -3.2178,
+     "_n_pos": 138
+    },
+    "wednesday": {
+     "DoS": 0.8971,
+     "Heartbleed": 0.8971,
+     "ALL": 0.8971,
+     "_benign_mean_score": -3.0588,
+     "_n_pos": 185
+    },
+    "thursday": {
+     "Infiltration": 0.8114,
+     "WebAttacks": 0.9779,
+     "ALL": 0.8114,
+     "_benign_mean_score": -2.9948,
+     "_n_pos": 843
+    },
+    "friday": {
+     "Botnet": 0.9708,
+     "DDoS": 0.9739,
+     "PortScan": 0.9739,
+     "ALL": 0.9709,
+     "_benign_mean_score": -3.4167,
+     "_n_pos": 2203
+    }
+   },
+   "same_day": {
+    "Botnet": 0.9708,
+    "DDoS": 0.9739,
+    "PortScan": 0.9739,
+    "ALL": 0.9709,
+    "_benign_mean_score": -3.4167,
+    "_n_pos": 2203
+   }
+  }
+ },
  "meta": {
-  "updated": "2026-10-04 16:33:00",
-  "n_cells": 0,
+  "updated": "2026-10-04 16:35:44",
+  "n_cells": 17,
   "days": [
    "monday",
    "tuesday",
@@ -23,5 +628,166 @@
    1,
    2
   ]
+ },
+ "summary": {
+  "tuesday": {
+   "same_day_ALL": [
+    0.9981,
+    0.0003
+   ],
+   "same_day_n": 3,
+   "cross_day": {
+    "monday": {
+     "ALL": null,
+     "benign_mean_score": -7.1499
+    },
+    "wednesday": {
+     "ALL": [
+      0.9769,
+      0.0008,
+      3
+     ],
+     "benign_mean_score": -6.2859
+    },
+    "thursday": {
+     "ALL": [
+      0.8073,
+      0.0051,
+      3
+     ],
+     "benign_mean_score": -6.1549
+    },
+    "friday": {
+     "ALL": [
+      0.8233,
+      0.0039,
+      3
+     ],
+     "benign_mean_score": -6.3458
+    }
+   },
+   "same_day_benign_mean": -6.229
+  },
+  "wednesday": {
+   "same_day_ALL": [
+    0.9875,
+    0.0002
+   ],
+   "same_day_n": 3,
+   "cross_day": {
+    "monday": {
+     "ALL": null,
+     "benign_mean_score": -4.6909
+    },
+    "tuesday": {
+     "ALL": [
+      0.996,
+      0.0001,
+      3
+     ],
+     "benign_mean_score": -4.0351
+    },
+    "thursday": {
+     "ALL": [
+      0.7169,
+      0.0018,
+      3
+     ],
+     "benign_mean_score": -3.7529
+    },
+    "friday": {
+     "ALL": [
+      0.8716,
+      0.0026,
+      3
+     ],
+     "benign_mean_score": -4.1269
+    }
+   },
+   "same_day_benign_mean": -3.9272
+  },
+  "thursday": {
+   "same_day_ALL": [
+    0.9534,
+    0.0023
+   ],
+   "same_day_n": 3,
+   "cross_day": {
+    "monday": {
+     "ALL": null,
+     "benign_mean_score": -2.5475
+    },
+    "tuesday": {
+     "ALL": [
+      0.8953,
+      0.0102,
+      3
+     ],
+     "benign_mean_score": -2.2676
+    },
+    "wednesday": {
+     "ALL": [
+      0.5844,
+      0.021,
+      3
+     ],
+     "benign_mean_score": -2.418
+    },
+    "friday": {
+     "ALL": [
+      0.9455,
+      0.0012,
+      3
+     ],
+     "benign_mean_score": -2.4759
+    }
+   },
+   "same_day_benign_mean": -2.397
+  },
+  "friday": {
+   "same_day_ALL": [
+    0.9702,
+    0.0013
+   ],
+   "same_day_n": 3,
+   "cross_day": {
+    "monday": {
+     "ALL": null,
+     "benign_mean_score": -3.7966
+    },
+    "tuesday": {
+     "ALL": [
+      0.9737,
+      0.0058,
+      3
+     ],
+     "benign_mean_score": -3.2364
+    },
+    "wednesday": {
+     "ALL": [
+      0.8971,
+      0.0036,
+      3
+     ],
+     "benign_mean_score": -3.0929
+    },
+    "thursday": {
+     "ALL": [
+      0.8094,
+      0.0038,
+      3
+     ],
+     "benign_mean_score": -3.0468
+    }
+   },
+   "same_day_benign_mean": -3.452
+  }
+ },
+ "attack_host_census": {
+  "monday": 0,
+  "tuesday": 1,
+  "wednesday": 1,
+  "thursday": 3,
+  "friday": 6
  }
 }

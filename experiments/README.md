@@ -154,6 +154,7 @@ is worth more than a missing one.
 | [E60](E60_lidds_lengthblind/) | Length-blind host detection, 2 LID-DS families | **PARTLY RETRACTED** by E61 | 2026-10-01 | script, JSON | — |
 | [E61](E61_lidds_grid_ext/) | Extend E60's grid — memcached gap was a truncated-grid artefact | **RETRACT + PARTIAL** | 2026-10-01 | script, partial JSON | — |
 | [E62](E62_lidds_rerun/) | Epoch-selection audit, LID-DS — heartbleed confirmed selection-free | PASS (E62 retracted, E63 supersedes) | 2026-10-03 | script, 2 checkpoint JSON, curves | `3a231b9` |
+| [E64](E64_supervised_protocol/) | Supervised same-day vs cross-day — the protocol is worth **+0.119** | PASS | 2026-10-04 | script, checkpoint JSON | — |
 
 ### Historic IDs
 
