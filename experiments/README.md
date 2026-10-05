@@ -176,6 +176,7 @@ second botnet capture. The limit is one capture, not tuning; CI is ~0.22 wide an
 | [E79](E79_ctu13_transfer/) | CTU-13 cross-capture transfer (Neris→Rbot) — **98.6% retention**, the representation generalises | **PASS** | 2026-10-05 | script, JSON | — |
 | [E80](E80_verify_purity/) | Independent verification — Botnet's positive class is **99.43% benign**, perfect flow detector scores **0.5169** | **PASS** | 2026-10-05 | script | — |
 | [E81→E82](E82_leak_audit/) | 0.9 attempt on clean labels — **0.9973 retracted** (`n_flows` alone = 0.9998); clean edge-level is **0.6264** | **FAIL / RETRACTED** | 2026-10-05 | scripts, JSON | — |
+| [E83](E83_window_seed_sweep/) | 5 windows × 3 seeds — **noise floor 0.0165**, timescale hypothesis dead, botnet = **0.64 ± 0.02** invariant to seed and window | **PASS (null)** | 2026-10-05 | script, JSON | — |
 | [E84](E84_edge_baselines/) | Within-window rank **amplifies** volume — `n_flows` alone = **0.9018** on the sound target, beating the graph arm's 0.6264 | **FAIL (metric)** | 2026-10-05 | script, JSON | — |
 | [E85](E85_feature_ablation/) | Per-feature ablation — arm beats volume by **+0.153** but the best sign-corrected feature by only **+0.011**; untrained aggregates score **below chance** | **PARTIAL** | 2026-10-05 | script, JSON | — |
 
