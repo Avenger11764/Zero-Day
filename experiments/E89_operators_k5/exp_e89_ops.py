@@ -87,6 +87,21 @@ def main():
     d = d[d["src_ip"].map(lambda v: isinstance(v, str))
           & d["dst_ip"].map(lambda v: isinstance(v, str))]
 
+    import exp_e43_fusion_rules as E43
+    # E43.M5A only registers seeds 0-3, so `--seeds 4 5` previously died on a KeyError.
+    # Checkpoints s4/s5 were trained with E18's recipe (60 epochs, improved Monday
+    # canonical) and now live beside s1-s3 in the E21_band folder. Registering them
+    # here rather than editing E43 keeps the shipped module untouched.
+    band = ROOT / "experiments" / "E21_band"
+    for s in range(0, 8):
+        p = band / f"m5a_revived_improved_s{s}.pt"
+        if s not in E43.M5A and p.exists():
+            E43.M5A[s] = p
+    missing = [s for s in a.seeds if s not in E43.M5A]
+    if missing:
+        raise SystemExit(f"no m5a checkpoint for seed(s) {missing}; train them with "
+                         f"exp_e18_retrain_m5a_improved.main(60, seed, out)")
+
     res: dict = {"cells": {}}
     if OUT.exists():
         try:

@@ -48,29 +48,35 @@ test was never run.
 
 ## Open issues, ranked
 
-### 1. The production operator is genuinely undecided (needs more seeds)
+### 1. RESOLVED — the production operator should be `mean_m5a_rep`
 
-At k=5, paired difference vs `repfuse`, per seed:
+*Closed at n=6 seeds, after training the missing `m5a_revived_improved_s4/s5.pt`
+checkpoints (E18's recipe, 60 epochs, improved-Monday canonical). Paired per seed,
+k=5:*
 
-| operator | Botnet Δ ± sd | 4 non-Botnet Δ ± sd |
-|---|---|---|
-| **mean3** | −0.0031±0.0028 | **+0.0141±0.0020** |
-| **mean_m5a_rep** | **+0.0089±0.0008** | +0.0103±0.0019 |
-| mean_m5b_rep | −0.0126±0.0037 | +0.0094±0.0023 |
-| max2_rep | −0.0075±0.0032 | +0.0085±0.0008 |
-| max2 | −0.0242±0.0044 | −0.0018±0.0053 |
-| single_m5b | −0.0405±0.0071 | −0.0046±0.0031 |
+| operator | Botnet Δ ± sd (t) | 4 non-Botnet Δ ± sd | 5-family mean |
+|---|---|---|---|
+| **`mean_m5a_rep`** | **+0.0089±0.0010 (t=22.8)** | +0.0116±0.0019 | **+0.0111** |
+| `mean3` | −0.0038±0.0032 (t=−2.9) | **+0.0144±0.0020** | +0.0108 |
+| `max2_rep` | −0.0081±0.0031 | +0.0083±0.0008 | +0.0050 |
+| `mean_m5b_rep` | −0.0133±0.0041 | +0.0091±0.0026 | +0.0046 |
+| `max2` | −0.0244±0.0048 | −0.0007±0.0042 | −0.0055 |
+| `single_m5b` | −0.0417±0.0074 | −0.0061±0.0038 | −0.0132 |
 
-Two defensible choices point different ways:
+Botnet absolute: `repfuse` 0.9219±0.0032 → **`mean_m5a_rep` 0.9309±0.0028**.
 
-- **E87's own rule** — maximise the mean over the four *non-Botnet* families — picks
-  **`mean3`**, which is +0.0141 there and **−0.0031 on Botnet**.
-- **`mean_m5a_rep`** is the only operator that improves **both**, and it is the only one
-  positive on Botnet (+0.0089, 19 SE).
+`mean_m5a_rep` is the only operator that improves **both** Botnet and the four
+non-Botnet families, and it ranks **first on the 5-family mean**. `mean3` edges it on
+the non-Botnet families alone (+0.0144 vs +0.0116) but pays −0.0038 on Botnet at
+t=−2.9, so under a no-regression rule it loses.
 
-Keeping `repfuse` is the zero-risk option. I previously justified it with a floor that
-was not applicable, so that justification is withdrawn. This needs more seeds before it
-is decided — n=3 with sds of 0.0008–0.0028 is suggestive, not settled.
+Note the honest tension: E87's strict criterion — maximise the **non-Botnet** mean
+alone — still selects `mean3`. `mean_m5a_rep` wins on the combined 5-family mean and
+on the no-regression rule. Both readings are defensible; `mean_m5a_rep` is
+recommended because it is the only choice that does not sacrifice a family.
+
+**Not yet shipped.** `detection/` remains untouched; adopting `mean_m5a_rep` and `k=5`
+together is still a deliberate decision.
 
 ### 2. `k` is the wrong knob if density is the driver
 
