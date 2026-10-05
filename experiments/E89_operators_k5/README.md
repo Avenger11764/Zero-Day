@@ -52,13 +52,28 @@ families rises from 0.80–0.88 to 0.93–0.96.
 stable across seeds — which matters more than usual given E83's finding that
 single-seed deltas below 0.0165 are unreadable.
 
-## The production rule does not change
+## The production operator is NOT settled — earlier claim withdrawn
 
-`mean_m5a_rep` tops Botnet at 0.9292, but its **+0.0089 over `repfuse` is below
-E83's 0.0165 noise floor** — a tie. `repfuse` stays. Switching rules to chase a
-sub-floor difference is precisely the overfitting this project has refused all
-session, and there is no reason to churn a rule that the stronger arm already lifts
-by +0.200 on its own.
+> **CORRECTION ([CHECKPOINT.md](../CHECKPOINT.md)).** This section previously read:
+> "`mean_m5a_rep` tops Botnet at 0.9292, but its **+0.0089 over `repfuse` is below
+> E83's 0.0165 noise floor** — a tie. `repfuse` stays."
+>
+> **That justification is withdrawn.** E83's floor was measured on **CTU-13** with
+> `gnn_model.train(epochs=60)`; E89 measures **CICIDS** with E17's
+> `train_e17(epochs=400)`. It is not the right instrument for these numbers.
+>
+> Paired **within** E89, `mean_m5a_rep` − `repfuse` is **+0.0095 / +0.0092 / +0.0080**
+> across the three seeds: mean **+0.0089**, sd **0.0008**, **19.2 SE from zero**. Not
+> a tie.
+>
+> Corrected sds (this file printed `±0.00` through a truncating format): k=5 `repfuse`
+> **0.0037**, `mean_m5a_rep` 0.0031, `single_m5b` 0.0055; k=0 `repfuse` 0.0100,
+> `mean_m5a_rep` 0.0066, `single_m5b` 0.0440.
+>
+> Two defensible choices point different ways: E87's own non-Botnet rule picks
+> **`mean3`** (+0.0141 non-Botnet, **−0.0031 Botnet**); **`mean_m5a_rep`** is the only
+> operator improving both. More seeds required before deciding. `repfuse` remains the
+> zero-risk default simply because nothing has yet justified a change.
 
 ## `k` was not chosen on Botnet (E87)
 
