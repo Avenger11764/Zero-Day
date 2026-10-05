@@ -166,7 +166,14 @@ is worth more than a missing one.
 | [E73](E73_v3_validate_and_refuse/) | v3 fails leave-one-day-out; fusion becomes **redundant** once the VAE is strong | NEGATIVE | 2026-10-05 | script, JSON | `52a1ec4` |
 | [E74](E74_edge_level_rule/) | **max→mean replicates in E43's own pipeline** (+0.0115/+0.0218); reputation DOES help here | **PASS** | 2026-10-05 | script, JSON | `3e0bb5a` |
 | [E75](E75_presence_memory/) | Presence-memory arms for Botnet — **0.387, below chance**; C2 periodicity absent | NEGATIVE | 2026-10-05 | script, JSON | — |
-| [E76](E76_botnet_why/) | Why Botnet is 0.709: same-day set exists but harness measured the wrong task | NEGATIVE | 2026-10-05 | script, JSON | — |
+| [E76](E76_botnet_why/) | Why Botnet is 0.709: same-day set exists but harness measured the wrong task | NEGATIVE | 2026-10-05 | script, JSON | `58aeba8` |
+| [E77](E77_botnet_sameday_edge/) | Same-day question at **edge level** — refuted, Botnet gets **worse** (−0.0256) | NEGATIVE | 2026-10-05 | script, JSON | — |
+
+**Blocking data request for Botnet:** [`DATA_REQUEST.md`](DATA_REQUEST.md) — a
+second botnet capture. The limit is one capture, not tuning; CI is ~0.22 wide and
+0.709 vs 0.900 is not decidable from CICIDS2017 alone.
+
+| [E79](E79_ctu13_transfer/) | CTU-13 cross-capture transfer (Neris→Rbot) — **98.6% retention**, the representation generalises | **PASS** | 2026-10-05 | script, JSON | — |
 
 ### Historic IDs
 

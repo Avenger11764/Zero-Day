@@ -43,3 +43,6 @@ docs/report/ch2_v3/out/
 experiments/E65_graph_cache/cache/
 experiments/**/exp_e6*_*.json
 !experiments/**/exp_e6*_SUMMARY.json
+# E78 subagent caches raw captures as pickles (600MB+). Derived data.
+
+experiments/E78_0p9_blocker/_cache/
