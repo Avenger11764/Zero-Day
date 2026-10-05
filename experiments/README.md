@@ -179,6 +179,10 @@ second botnet capture. The limit is one capture, not tuning; CI is ~0.22 wide an
 | [E83](E83_window_seed_sweep/) | 5 windows × 3 seeds — **noise floor 0.0165**, timescale hypothesis dead, botnet = **0.64 ± 0.02** invariant to seed and window | **PASS (null)** | 2026-10-05 | script, JSON | — |
 | [E84](E84_edge_baselines/) | Within-window rank **amplifies** volume — `n_flows` alone = **0.9018** on the sound target, beating the graph arm's 0.6264 | **FAIL (metric)** | 2026-10-05 | script, JSON | — |
 | [E85](E85_feature_ablation/) | Per-feature ablation — arm beats volume by **+0.153** but the best sign-corrected feature by only **+0.011**; untrained aggregates score **below chance** | **PARTIAL** | 2026-10-05 | script, JSON | — |
+| [E86](E86_similarity_edges/) | Similarity edges were **never run** (`k=0` default). k sweep on the graph arm: 0.4663 → **0.8929** | **PASS** | 2026-10-05 | script, JSON | — |
+| [E87](E87_k_family_matrix/) | k=5 improves **all five families**; k chosen on the four **non-Botnet** families (0.7287 → 0.9026) | **PASS** | 2026-10-05 | script, JSON | — |
+| [E88](E88_fused_k/) | Harness validated against E43 on 3 arms; E88's "graph-free" claim corrected to "never reads m5b, but edge-structure dependent" | **PASS (validation)** | 2026-10-05 | script, JSON | — |
+| [E89](E89_operators_k5/) | 12-operator sweep at k=5 — **Botnet `repfuse` 0.7200 → 0.9203 (+0.200)**, all 12 operators improve, no family regresses, rule unchanged | **PASS** | 2026-10-05 | script, JSON | — |
 
 ### Historic IDs
 
