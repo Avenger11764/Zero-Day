@@ -2,6 +2,15 @@
 
 **Verdict: PASS, and it is the first real gain of the session. One parameter, never previously exercised, improving all five families with no rule change.** · 2026-10-05
 
+> **MECHANISM CORRECTION — see [E90](../E90_random_edge_control/).** Every "why"
+> below attributes the gain to *cosine similarity* of neighbours. **That is not
+> supported.** A random-edge control at matched `k` does as well (k=5: cosine 0.8929 vs
+> **random 0.9081**; k=15: 0.9143 vs 0.9096). The effect tracks auxiliary-edge
+> **density**, not neighbour selection.
+>
+> **The measured result is unaffected.** Botnet 0.7200 → 0.9203 at k=5 stands, because
+> it does not depend on the mechanism being similarity.
+
 ## The gap
 
 `build_graph(window_df, k=0, ...)` and `build_graphs(df, window_seconds=60, k=0, ...)`

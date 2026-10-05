@@ -183,6 +183,7 @@ second botnet capture. The limit is one capture, not tuning; CI is ~0.22 wide an
 | [E87](E87_k_family_matrix/) | k=5 improves **all five families**; k chosen on the four **non-Botnet** families (0.7287 → 0.9026) | **PASS** | 2026-10-05 | script, JSON | — |
 | [E88](E88_fused_k/) | Harness validated against E43 on 3 arms; E88's "graph-free" claim corrected to "never reads m5b, but edge-structure dependent" | **PASS (validation)** | 2026-10-05 | script, JSON | — |
 | [E89](E89_operators_k5/) | 12-operator sweep at k=5 — **Botnet `repfuse` 0.7200 → 0.9203 (+0.200)**, all 12 operators improve, no family regresses, rule unchanged | **PASS** | 2026-10-05 | script, JSON | — |
+| [E90](E90_random_edge_control/) | Random-edge control — **density, not similarity.** Random does as well as cosine, so every mechanism claim in E86–E89 is unsupported (results stand) | **CONTROL FAIL** | 2026-10-05 | script, JSON | — |
 
 ### Historic IDs
 
