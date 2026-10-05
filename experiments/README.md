@@ -174,6 +174,8 @@ second botnet capture. The limit is one capture, not tuning; CI is ~0.22 wide an
 0.709 vs 0.900 is not decidable from CICIDS2017 alone.
 
 | [E79](E79_ctu13_transfer/) | CTU-13 cross-capture transfer (Neris→Rbot) — **98.6% retention**, the representation generalises | **PASS** | 2026-10-05 | script, JSON | — |
+| [E80](E80_verify_purity/) | Independent verification — Botnet's positive class is **99.43% benign**, perfect flow detector scores **0.5169** | **PASS** | 2026-10-05 | script | — |
+| [E81→E82](E82_leak_audit/) | 0.9 attempt on clean labels — **0.9973 retracted** (`n_flows` alone = 0.9998); clean edge-level is **0.6264** | **FAIL / RETRACTED** | 2026-10-05 | scripts, JSON | — |
 
 ### Historic IDs
 

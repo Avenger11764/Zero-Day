@@ -1,0 +1,14 @@
+{
+ "host_level": {
+  "hosts": 186244,
+  "pos_hosts": 1,
+  "auc_graph": 0.9973,
+  "auc_n_flows_alone": 0.9998,
+  "spearman_graph_vs_nflows": 0.7429
+ },
+ "edge_level": {
+  "auc_graph": 0.6264,
+  "pos_edges": 966
+ },
+ "verdict": "VOLUME"
+}
