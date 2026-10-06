@@ -1,0 +1,46 @@
+{
+ "cells": {
+  "Neris2Rbot_k0": {
+   "by_seed": {
+    "0": 0.6264,
+    "1": 0.6371
+   },
+   "pos_edges": 966
+  },
+  "Rbot2Neris_k0": {
+   "by_seed": {
+    "0": 0.7856,
+    "1": 0.8029
+   },
+   "pos_edges": 7085
+  },
+  "Neris2Rbot_k5": {
+   "by_seed": {
+    "0": 0.8625,
+    "1": 0.8699
+   },
+   "pos_edges": 1491
+  },
+  "Rbot2Neris_k5": {
+   "by_seed": {
+    "0": 0.9349,
+    "1": 0.928
+   },
+   "pos_edges": 8105
+  },
+  "Neris2Rbot_k30": {
+   "by_seed": {
+    "0": 0.8038,
+    "1": 0.8511
+   },
+   "pos_edges": 4116
+  },
+  "Rbot2Neris_k30": {
+   "by_seed": {
+    "0": 0.945,
+    "1": 0.969
+   },
+   "pos_edges": 13205
+  }
+ }
+}
