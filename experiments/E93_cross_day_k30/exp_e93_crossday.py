@@ -145,7 +145,10 @@ def main():
             ck = res["cells"].get(f"{day}_k{k}", {})
             if not ck:
                 continue
-            S = [s for s in a.seeds if str(s) in ck]
+            # Seeds come from argparse as ints but JSON keys are strings; the first
+            # version of this block tested `str(s) in ck` and then indexed `ck[s]`,
+            # so it raised KeyError: 0 after every cell was already computed.
+            S = [str(s) for s in a.seeds if str(s) in ck]
             if not S:
                 continue
             db = [ck[s]["Botnet"]["mean_m5a_rep"] - ck[s]["Botnet"]["repfuse"]

@@ -186,6 +186,7 @@ second botnet capture. The limit is one capture, not tuning; CI is ~0.22 wide an
 | [E90](E90_random_edge_control/) | Random-edge control — random does as well as cosine, so every mechanism claim in E86–E89 is unsupported (results stand) | **CONTROL FAIL** | 2026-10-05 | script, JSON | — |
 | [E91](E91_edge_count_sweep/) | Edge-count-matched sweep — **the effect reverses sign**: random wins below ~1600 edges (up to +0.14), cosine above (+0.02). Supersedes E90's conclusion | **PASS (crossover)** | 2026-10-06 | script, JSON | — |
 | [E92](E92_final_k30/) | **FINAL: Botnet 0.7200 → 0.9645** at k=30 + `mean_m5a_rep`, 3 seeds, t=18.8, sd 0.0004, control reproduces E74 | **PASS** | 2026-10-06 | — | — |
+| [E93](E93_cross_day_k30/) | Cross-day validation — Botnet replicates on **all 4 benign training days** (+0.0156…+0.0168). Not a Monday artefact | **PASS** | 2026-10-06 | script, JSON | — |
 
 ### Historic IDs
 
