@@ -1,0 +1,38 @@
+Neris  1,808,122 flows  botnet 20,941  normal   9,120  infected hosts 1
+B44    4,710,638 flows  botnet 26,822  normal 116,887  infected hosts 2
+Rbot   1,121,076 flows  botnet  2,580  normal  25,268  infected hosts 1
+B47      558,919 flows  botnet  4,630  normal   7,494  infected hosts 1
+resuming -- 19 cell(s) cached
+k=0 train Neris: 9,120 benign -> 252 graphs, mean edges 8
+k=0 train B44: 116,887 benign -> 4010 graphs, mean edges 7
+k=0 train Rbot: 25,268 benign -> 252 graphs, mean edges 15
+k=0 train B47: 7,494 benign -> 130 graphs, mean edges 10
+    Rbot -> B44    k=0   s=0  arm 0.8443   n_flows CONTROL 0.9251
+    Rbot -> B47    k=0   s=0  arm 0.6527   n_flows CONTROL 0.9844
+     B47 -> Neris  k=0   s=0  arm 0.8014   n_flows CONTROL 0.9948
+     B47 -> B44    k=0   s=0  arm 0.8490   n_flows CONTROL 0.9251
+     B47 -> Rbot   k=0   s=0  arm 0.6586   n_flows CONTROL 0.9018
+
+==========================================================================
+CTU-13 all scenarios, k=[0], arm vs n_flows control
+==========================================================================
+direction            arm k=0     ctrl k=0   arm-ctrl
+Neris->B44            0.8241       0.9251    -0.1010
+Neris->Rbot           0.6264       0.9018    -0.2754
+Neris->B47            0.6464       0.9844    -0.3380
+B44->Neris            0.7979       0.9948    -0.1969
+B44->Rbot             0.6323       0.9018    -0.2695
+B44->B47              0.6430       0.9844    -0.3414
+Rbot->Neris           0.7856       0.9948    -0.2092
+Rbot->B44             0.8443       0.9251    -0.0808
+Rbot->B47             0.6527       0.9844    -0.3317
+B47->Neris            0.8014       0.9948    -0.1934
+B47->B44              0.8490       0.9251    -0.0761
+B47->Rbot             0.6586       0.9018    -0.2432
+
+READING: where arm and n_flows CONTROL are close, the cell is measuring
+volume and the k comparison on that capture does not mean what it looks
+like. Where the arm sits well above the control, it is doing something the
+per-window flow count cannot, which is the claim worth making.
+
+-> exp_e95_all.json

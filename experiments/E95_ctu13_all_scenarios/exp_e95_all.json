@@ -1,0 +1,174 @@
+{
+ "cells": {
+  "Neris2B44_k0_s0": {
+   "arm": 0.8241,
+   "nflows": 0.9251,
+   "pos_edges": 26796,
+   "pos_ctrl_rows": 933
+  },
+  "Neris2Rbot_k0_s0": {
+   "arm": 0.6264,
+   "nflows": 0.9018,
+   "pos_edges": 966,
+   "pos_ctrl_rows": 90
+  },
+  "Neris2B47_k0_s0": {
+   "arm": 0.6464,
+   "nflows": 0.9844,
+   "pos_edges": 3405,
+   "pos_ctrl_rows": 122
+  },
+  "B442Neris_k0_s0": {
+   "arm": 0.7979,
+   "nflows": 0.9948,
+   "pos_edges": 7085,
+   "pos_ctrl_rows": 204
+  },
+  "B442Rbot_k0_s0": {
+   "arm": 0.6323,
+   "nflows": 0.9018,
+   "pos_edges": 966,
+   "pos_ctrl_rows": 90
+  },
+  "B442B47_k0_s0": {
+   "arm": 0.643,
+   "nflows": 0.9844,
+   "pos_edges": 3405,
+   "pos_ctrl_rows": 122
+  },
+  "Rbot2Neris_k0_s0": {
+   "arm": 0.7856,
+   "nflows": 0.9948,
+   "pos_edges": 7085,
+   "pos_ctrl_rows": 204
+  },
+  "Neris2B44_k30_s0": {
+   "arm": 0.8039,
+   "nflows": 0.9251,
+   "pos_edges": 72546,
+   "pos_ctrl_rows": 933
+  },
+  "Neris2Rbot_k30_s0": {
+   "arm": 0.8038,
+   "nflows": 0.9018,
+   "pos_edges": 4116,
+   "pos_ctrl_rows": 90
+  },
+  "Neris2B47_k30_s0": {
+   "arm": 0.9625,
+   "nflows": 0.9844,
+   "pos_edges": 7095,
+   "pos_ctrl_rows": 122
+  },
+  "B442Neris_k30_s0": {
+   "arm": 0.981,
+   "nflows": 0.9948,
+   "pos_edges": 13205,
+   "pos_ctrl_rows": 204
+  },
+  "B442Rbot_k30_s0": {
+   "arm": 0.8345,
+   "nflows": 0.9018,
+   "pos_edges": 4116,
+   "pos_ctrl_rows": 90
+  },
+  "B442B47_k30_s0": {
+   "arm": 0.9655,
+   "nflows": 0.9844,
+   "pos_edges": 7095,
+   "pos_ctrl_rows": 122
+  },
+  "Rbot2Neris_k30_s0": {
+   "arm": 0.945,
+   "nflows": 0.9948,
+   "pos_edges": 13205,
+   "pos_ctrl_rows": 204
+  },
+  "Rbot2B44_k30_s0": {
+   "arm": 0.8028,
+   "nflows": 0.9251,
+   "pos_edges": 72546,
+   "pos_ctrl_rows": 933
+  },
+  "Rbot2B47_k30_s0": {
+   "arm": 0.9718,
+   "nflows": 0.9844,
+   "pos_edges": 7095,
+   "pos_ctrl_rows": 122
+  },
+  "B472Neris_k30_s0": {
+   "arm": 0.97,
+   "nflows": 0.9948,
+   "pos_edges": 13205,
+   "pos_ctrl_rows": 204
+  },
+  "B472B44_k30_s0": {
+   "arm": 0.8043,
+   "nflows": 0.9251,
+   "pos_edges": 72546,
+   "pos_ctrl_rows": 933
+  },
+  "B472Rbot_k30_s0": {
+   "arm": 0.7701,
+   "nflows": 0.9018,
+   "pos_edges": 4116,
+   "pos_ctrl_rows": 90
+  },
+  "Rbot2B44_k0_s0": {
+   "arm": 0.8443,
+   "nflows": 0.9251,
+   "pos_edges": 26796,
+   "pos_ctrl_rows": 933
+  },
+  "Rbot2B47_k0_s0": {
+   "arm": 0.6527,
+   "nflows": 0.9844,
+   "pos_edges": 3405,
+   "pos_ctrl_rows": 122
+  },
+  "B472Neris_k0_s0": {
+   "arm": 0.8014,
+   "nflows": 0.9948,
+   "pos_edges": 7085,
+   "pos_ctrl_rows": 204
+  },
+  "B472B44_k0_s0": {
+   "arm": 0.849,
+   "nflows": 0.9251,
+   "pos_edges": 26796,
+   "pos_ctrl_rows": 933
+  },
+  "B472Rbot_k0_s0": {
+   "arm": 0.6586,
+   "nflows": 0.9018,
+   "pos_edges": 966,
+   "pos_ctrl_rows": 90
+  }
+ },
+ "meta": {
+  "Neris": {
+   "flows": 1808122,
+   "botnet": 20941,
+   "normal": 9120,
+   "infected_hosts": 1
+  },
+  "B44": {
+   "flows": 4710638,
+   "botnet": 26822,
+   "normal": 116887,
+   "infected_hosts": 2
+  },
+  "Rbot": {
+   "flows": 1121076,
+   "botnet": 2580,
+   "normal": 25268,
+   "infected_hosts": 1
+  },
+  "B47": {
+   "flows": 558919,
+   "botnet": 4630,
+   "normal": 7494,
+   "infected_hosts": 1
+  }
+ }
+}

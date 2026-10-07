@@ -41,6 +41,30 @@
     "1": 0.969
    },
    "pos_edges": 13205
+  },
+  "Neris2B44_k0": {
+   "by_seed": {
+    "0": 0.8241
+   },
+   "pos_edges": 26796
+  },
+  "B442Neris_k0": {
+   "by_seed": {
+    "0": 0.7979
+   },
+   "pos_edges": 7085
+  },
+  "B472Neris_k0": {
+   "by_seed": {
+    "0": 0.8014
+   },
+   "pos_edges": 7085
+  },
+  "Neris2B44_k30": {
+   "by_seed": {
+    "0": 0.8039
+   },
+   "pos_edges": 72546
   }
  }
 }

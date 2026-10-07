@@ -75,14 +75,18 @@ learn from.
 ## Limitations
 
 - **2 seeds.** Enough for direction and rough size; the individual cells are not precise.
-- **n_flows baseline not yet run alongside.** E84 found `n_flows` alone reaches 0.9998 at
-  host level on these captures, so if B-44 scores strongly the first question is whether
-  that is the arm or a chattier infected host. That control is queued and not yet in this
-  table — and until it is, the B-44 cells should not be read as evidence of anything.
+- **`n_flows` baseline — RESOLVED in [E95](../E95_ctu13_all_scenarios/).** This limitation
+  originally read that the baseline had not been run and that "until it is, the B-44 cells
+  should not be read as evidence of anything." It has now been run on identical records for
+  all 12 directions: the arm is **below** `n_flows` in **12/12**, and E95's finding 3 is
+  that the B-44 cells here are precisely the 3 that *regress* under k=30. Read this
+  directory's B-44 rows alongside E95, not on their own.
 - **B-44's extra infected host cuts both ways.** It strengthens host-level evidence, but
   with 2 positives the within-window rank must separate the two infected hosts from each
   other as well as from 116k benign flows. A *lower* score there would be information
-  rather than a failure — the first hint that single-host results were partly luck.
+  rather than a failure — the first hint that single-host results were partly luck. E95
+  found precisely that: B-44 is the one capture where k=30 hurt (−0.0355 mean over 3
+  directions vs +0.2178 on the sparse captures).
 - Scenario numbers, not malware family names, for the reason above.
 - PortScan/DDoS in the CICIDS results share a file and label set and are not
   independent evidence.
