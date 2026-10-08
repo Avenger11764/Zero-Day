@@ -319,6 +319,44 @@ ok("t24 E44's mispairing is now caught by the dataset guard",
 ok("t23 raw extraction is the home testbed, not a transfer",
    t_raw_extraction_is_not_a_transfer)
 
+# ---- 7. k=30 / add_sim_edges is live ----------------------------------
+def t_k30_adds_sim_edges():
+    """E92/E95 finding: k=30 auxiliary edges must actually be added.
+    This catches a regression where the default k was changed but the
+    add_sim_edges logic was broken or silently skipped.
+    """
+    import pandas as pd
+    from graph_builder import build_graphs
+    import numpy as np
+    
+    # Minimal synthetic benign flow dataframe (needs 85 cols for v2)
+    n = 200
+    rng = np.random.default_rng(42)
+    df = pd.DataFrame({
+        "src_ip": [f"10.0.0.{i%5}" for i in range(n)],
+        "dst_ip": [f"10.0.0.{(i+7)%5}" for i in range(n)],
+        "src_port": rng.integers(1024, 65535, n),
+        "dst_port": rng.integers(1024, 65535, n),
+        "protocol": rng.integers(1, 255, n),
+        "timestamp": pd.date_range("2026-01-01", periods=n, freq="1s"),
+        "label": "BENIGN",
+    })
+    # Add the remaining ~79 columns with noise so v2 feature extraction works
+    for i in range(85 - len(df.columns)):
+        df[f"feat_{i}"] = rng.normal(0, 1, n)
+    
+    g0 = build_graphs(df, window_seconds=60, k=0, feature_set="v2")
+    g30 = build_graphs(df, window_seconds=60, k=30, feature_set="v2")
+    
+    assert g0 and g30, "graph build failed"
+    e0 = sum(g.edge_index.shape[1] for g in g0)
+    e30 = sum(g.edge_index.shape[1] for g in g30)
+    
+    # k=30 MUST add edges; at least 1.5x more (typical is 10-100x on real data)
+    assert e30 > e0 * 1.5, f"k=30 edges {e30} not > 1.5 * k=0 edges {e0}"
+
+ok("t25 k=30 adds auxiliary edges", t_k30_adds_sim_edges)
+
 # ---- report -----------------------------------------------------------
 print(f"\n{len(PASS)} passed, {len(FAIL)} failed\n")
 for n in PASS:

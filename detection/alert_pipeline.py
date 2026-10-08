@@ -165,7 +165,7 @@ def init_drift_monitors(baseline_rel_scores: list[float], baseline_flow_scores: 
 
 
 def score_window(df: pd.DataFrame, feature_columns: list[str] | None = None,
-                 threshold: float | None = None, window_seconds: int = 60, k: int = 0,
+                 threshold: float | None = None, window_seconds: int = 60, k: int = 30,
                  feature_set: str = "v2", drift: DetectorDriftMonitors | None = None,
                  use_revived: bool = True, top_k: int | None = None) -> list[dict]:
     """Score a window of flows with both detectors and emit ScoredAlerts.
