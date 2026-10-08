@@ -1,49 +1,80 @@
-import json, glob, html, os, re, sys
+import json, glob, html, os, re
 
-# Paths are relative to THIS file, so the generator keeps working from wherever
-# the archive is checked out.
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(ROOT, "data")
-OUT  = ROOT
-os.makedirs(DATA, exist_ok=True)
-
-# ---------- load + normalise ----------
 EXPS = []
 for f in sorted(glob.glob(os.path.join(DATA, "part*.json"))):
     EXPS += json.load(open(f, encoding="utf-8"))
+EXPS.sort(key=lambda e: int(re.sub(r"\D", "", e["id"])))
 
-VMAP = {"NEGATIVE CONTROL": "CONTROL", "CONTROL EXPERIMENT": "CONTROL"}
-def norm(v):
-    return VMAP.get(v.upper(), v.upper())
-
-PHASES = [
- (1, "Building it &mdash; and a self-inflicted wound", "E01&ndash;E14",
-  "Both halves of the detector get built. Then a bug in our own method is found (E11) and fixed (E13), and three verified risks are turned into real code (E14)."),
- (2, "The test was rigged", "E15&ndash;E18",
-  "The same unchanged model is re-scored on differently-packaged data and four of seven families collapse (E16). The old scores described the packaging, not the detector."),
- (3, "Mostly things that did not work", "E19&ndash;E42",
-  "Around twenty experiments closing doors: drift detection, adversarial training, per-family thresholds, sequence models. Each rules out a plausible-sounding idea so nobody retries it."),
- (4, "Getting honest about precision", "E43&ndash;E52",
-  "Everything re-run at four seeds instead of one &mdash; and the error bars overturn single-seed claims. Then guards are written so the old mistakes cannot recur."),
- (5, "Beating nobody", "E53&ndash;E73",
-  "Baselines checked honestly. The verdict is 'competitive, not leading'. Fourteen architectures tried: zero gain. The design was already as good as that family gets."),
- (6, "The switch", "E74&ndash;E95",
-  "A core feature is found to have never been exercised. It is switched on: Botnet 0.7200 &rarr; 0.9645. Then its own explanation is killed twice before a smaller claim survives."),
-]
 VCOL = {"PASS":"#34d399","NEGATIVE":"#fb7185","CONTROL":"#60a5fa","PARTIAL":"#fbbf24",
         "BUG":"#c084fc","WITHDRAWN":"#f43f5e","AUDIT":"#94a3b8","INFRA":"#64748b"}
 
-def num(e):
-    return int(re.sub(r"\D", "", e["id"]))
-EXPS.sort(key=num)
-
-for e in EXPS:
-    e["verdict"] = norm(e["verdict"])
+def esc(s): return html.escape(str(s), quote=False)
+def num(e): return int(re.sub(r"\D", "", e["id"]))
+def norm(v): return {"NEGATIVE CONTROL":"CONTROL"}.get(v.upper(), v.upper())
+for e in EXPS: e["verdict"] = norm(e["verdict"])
 BY = {e["id"]: e for e in EXPS}
 
-# ---------- helpers ----------
-def esc(s):
-    return html.escape(str(s), quote=False)
+def tease(t, n=2):
+    """Keep it uncluttered: show only the first n sentences, hide the rest."""
+    parts = re.split(r"(?<=[.!?])\s+", str(t).strip())
+    if len(parts) <= n: return str(t).strip(), ""
+    return " ".join(parts[:n]), " ".join(parts[n:])
+
+# ---------------------------------------------------------------- hero visual
+def axis_svg(e, big=False):
+    """One dominant visual: where this experiment's score sits on 0->1,
+    against chance (0.50) and against a perfect flow detector (0.5169)."""
+    ba = e.get("before_after")
+    botnet = "botnet" in json.dumps(e).lower()
+    W, H = (900, 250) if big else (760, 210)
+    L, R, T, B = 54, 26, 34, 40
+    iw = W - L - R
+    lo, hi = 0.30, 1.00
+    X = lambda v: L + (v - lo) / (hi - lo) * iw
+    o = [f'<svg class="axisvg" viewBox="0 0 {W} {H}" role="img" aria-label="score scale">',
+         f'<defs><linearGradient id="gbar" x1="0" y1="0" x2="1" y2="0">'
+         f'<stop offset="0%" stop-color="#1b2434"/><stop offset="100%" stop-color="#25344a"/>'
+         f'</linearGradient></defs>']
+    # track
+    o.append(f'<rect x="{L}" y="{T+38}" width="{iw}" height="16" rx="8" fill="url(#gbar)"/>')
+    # chance line
+    o.append(f'<line x1="{X(0.5):.1f}" y1="{T+22}" x2="{X(0.5):.1f}" y2="{T+70}" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4"/>')
+    o.append(f'<text x="{X(0.5):.1f}" y="{T+16}" class="ax" text-anchor="middle" fill="#94a3b8">coin flip 0.50</text>')
+    if botnet:
+        o.append(f'<line x1="{X(0.5169):.1f}" y1="{T+26}" x2="{X(0.5169):.1f}" y2="{T+66}" stroke="#f43f5e" stroke-width="2" stroke-dasharray="4 4"/>')
+        o.append(f'<text x="{X(0.5169):.1f}" y="{T+86}" class="ax" text-anchor="middle" fill="#f43f5e">a PERFECT detector = 0.5169</text>')
+    # markers
+    marks = []
+    if ba:
+        marks = [("BEFORE", float(ba["before"]), "#fb7185"), ("AFTER", float(ba["after"]), "#34d399")]
+    else:
+        best = None
+        for lab, v in (e.get("nums") or []):
+            if isinstance(v, (int, float)) and 0.2 <= float(v) <= 1.0:
+                if best is None or float(v) > float(best[1]): best = (lab, v)
+        if best: marks = [(best[0][:18], float(best[1]), "#38bdf8")]
+    # No numbers to plot -> return nothing. An empty axis is worse than no visual.
+    if not marks:
+        return ""
+    for lab, v, c in marks:
+        x = X(max(lo, min(hi, v)))
+        o.append(f'<circle cx="{x:.1f}" cy="{T+46}" r="9" fill="{c}" stroke="#080b12" stroke-width="3"/>')
+    # value labels
+    for i, (lab, v, c) in enumerate(marks):
+        x = X(max(lo, min(hi, v)))
+        dy = -26 if i == 0 else 30
+        o.append(f'<text x="{x:.1f}" y="{T+46+dy}" class="axv" text-anchor="middle" fill="{c}">{v:.4f}</text>')
+        o.append(f'<text x="{x:.1f}" y="{T+46+dy+14}" class="axl" text-anchor="middle">{lab}</text>')
+    if len(marks) == 2:
+        x1, x2 = X(max(lo,min(hi,marks[0][1]))), X(max(lo,min(hi,marks[1][1])))
+        d = marks[1][1] - marks[0][1]
+        o.append(f'<text x="{(x1+x2)/2:.1f}" y="{T+120}" class="axd" text-anchor="middle" fill="{"#34d399" if d>=0 else "#fb7185"}">{"+" if d>=0 else ""}{d:.4f}</text>')
+    for g in (0.3, 0.5, 0.7, 0.9, 1.0):
+        o.append(f'<text x="{X(g):.1f}" y="{T+86 if not botnet else T+104}" class="axt" text-anchor="middle">{g:.1f}</text>')
+    o.append("</svg>")
+    return "".join(o)
 
 def codehl(src):
     out = []
@@ -53,312 +84,303 @@ def codehl(src):
             line = f'{c}<span class="c">{esc("#" + cm)}</span>'
         else:
             line = esc(line)
-        line = re.sub(r"\b(def|return|if|elif|else|for|in|not|and|or|None|True|False|"
-                      r"import|from|class|with|as|while|try|except|lambda|pass)\b",
+        line = re.sub(r"\b(def|return|if|elif|else|for|in|not|and|or|None|True|False|import|from|class|with|as|while|try|except|lambda|pass)\b",
                       r'<span class="k">\1</span>', line)
         line = re.sub(r"(\b\d+\.?\d*\b)", r'<span class="n">\1</span>', line)
-        out.append("  " + line)
+        out.append(line)
     return "\n".join(out)
 
-def verdict_badge(v):
-    c = VCOL.get(v, "#94a3b8")
-    return f'<span class="badge" style="color:{c};border-color:{c}55;background:{c}18">{esc(v)}</span>'
-
-def ba_strip(ba):
-    if not ba:
-        return ('<p class="none">Not a before/after experiment &mdash; this one measured something '
-                'rather than improving a number.</p>')
-    b, a = float(ba["before"]), float(ba["after"])
-    d = a - b
-    good = d >= 0
-    col = "#34d399" if good else "#fb7185"
-    arrow = "&#9650;" if good else "&#9660;"
-    mx = max(abs(b), abs(a), 1e-9)
-    return f"""<div class="ba">
-  <div class="ba-row"><div class="ba-nm">BEFORE</div>
-    <div class="track"><div class="fill" style="width:{abs(b)/mx*100:.1f}%;background:#fb7185"></div></div>
-    <div class="ba-v" style="color:#fb7185">{b:.4f}</div></div>
-  <div class="ba-row"><div class="ba-nm">AFTER</div>
-    <div class="track"><div class="fill" style="width:{abs(a)/mx*100:.1f}%;background:#34d399"></div></div>
-    <div class="ba-v" style="color:#34d399">{a:.4f}</div></div>
-  <div class="ba-delta" style="color:{col}">{arrow} {abs(d):.4f} &nbsp;<span>{esc(ba.get("note",""))}</span></div>
-</div>"""
-
-def path_block(p):
-    rej = p.get("rejected") or []
-    r = ""
-    for x in rej:
-        r += f"""<div class="rj">
-  <div class="rj-x">&#10007;</div>
-  <div><div class="rj-c">{esc(x.get("claim",""))}</div>
-  <div class="rj-t">TEST &mdash; {esc(x.get("test",""))}</div>
-  <div class="rj-r">{esc(x.get("result",""))}</div></div></div>"""
-    if not r:
-        r = '<p class="none">No competing explanation was tested here &mdash; this was a direct measurement.</p>'
-    return f"""<div class="pathbox">
-  <div class="pc"><div class="pc-l">THE PATH WE CHOSE</div><div class="pc-b">{esc(p.get("chosen",""))}</div></div>
-  <div class="pc"><div class="pc-l">WHY</div><div class="pc-b">{esc(p.get("why",""))}</div></div>
-</div>
-<div class="rej-t">WHAT ELSE WE COULD HAVE BELIEVED</div>{r}"""
-
-def code_block(c, note):
-    if not c.get("changed"):
-        return f"""<div class="nonote">
-  <div class="nn-h">&#8709;&nbsp; NO SHIPPED CODE CHANGED</div>
-  <div class="nn-b">{esc(note)}</div>
-</div>"""
-    return f"""<div class="code2">
-  <div class="cbox"><div class="ch"><span class="dot" style="background:#fb7185"></span>BEFORE &mdash; {esc(c.get("file",""))}</div>
-    <pre>{codehl(c.get("before",""))}</pre></div>
-  <div class="cbox"><div class="ch"><span class="dot" style="background:#34d399"></span>AFTER</div>
-    <pre>{codehl(c.get("after",""))}</pre></div>
-</div>
-<div class="cwhy"><b>WHY:</b> {esc(c.get("why",""))}</div>"""
-
-# ---------- shared assets ----------
+# ---------------------------------------------------------------- css
 CSS = """
-:root{--bg:#080b12;--card:#121a27;--card2:#18212f;--line:#243146;--line2:#35455f;
---tx:#eaf1fb;--tx2:#a4b6cf;--tx3:#6d809c;--accent:#38bdf8;--good:#34d399;--bad:#fb7185}
+:root{--bg:#080b12;--bg2:#0b1019;--tx:#f2f7ff;--tx2:#b6c6dd;--tx3:#7286a3;--accent:#38bdf8;--good:#34d399;--bad:#fb7185}
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--tx);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
-background:radial-gradient(900px 520px at 10% -6%,rgba(56,189,248,.14),transparent 60%),
-radial-gradient(760px 480px at 92% 8%,rgba(249,115,22,.08),transparent 60%)}
-.wrap{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:0 20px 70px}
+body{background:var(--bg);color:var(--tx);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+-webkit-font-smoothing:antialiased}
 a{color:var(--accent);text-decoration:none}
-header{padding:52px 0 26px}
-.kick{font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--tx3);margin-bottom:16px}
-h1{font-size:clamp(24px,4.2vw,40px);font-weight:750;letter-spacing:-.028em;line-height:1.1;margin-bottom:14px;
-background:linear-gradient(180deg,#fff,#8fb3d9);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.hook{font-size:16px;color:var(--tx2);max-width:720px;margin-bottom:20px}
-.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
-.badge{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;padding:6px 10px;border-radius:999px;border:1px solid}
-.pill{font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.1em;padding:6px 10px;border-radius:999px;
-background:var(--card2);border:1px solid var(--line);color:var(--tx3)}
-.sec{margin-top:44px}
-h2{font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--tx3);margin-bottom:12px;
-display:flex;align-items:center;gap:12px}
-h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;font-size:14.6px;color:var(--tx2)}
-.panel b{color:var(--tx)}
-.qbox{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);
-border-left:3px solid var(--accent);border-radius:13px;padding:19px 21px;font-size:16px;color:#fff}
-.pathbox{display:grid;gap:10px;margin-bottom:16px}
-.pc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 17px}
-.pc-l{font:700 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--accent);margin-bottom:7px}
-.pc-b{font-size:14.2px;color:var(--tx2)}
-.rej-t{font:700 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--tx3);margin:18px 0 10px}
-.rj{display:grid;grid-template-columns:34px 1fr;gap:14px;align-items:start;background:var(--card);
-border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:8px}
-.rj-x{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--bad);
-border:1px solid rgba(251,113,133,.4);background:rgba(251,113,133,.1);font-size:13px}
-.rj-c{font-size:14px;color:var(--tx);margin-bottom:5px}
-.rj-t{font:600 10.5px/1.5 ui-monospace,Menlo,monospace;color:var(--tx3);margin-bottom:5px}
-.rj-r{font-size:13.2px;color:var(--tx2)}
-.code2{display:grid;grid-template-columns:1fr 1fr;gap:13px}
-.cbox{background:#0a1018;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.ch{padding:9px 13px;font:600 10.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;
-border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;color:var(--tx2)}
-.dot{width:8px;height:8px;border-radius:50%;flex:none}
-pre{margin:0;padding:14px 15px;font:11.6px/1.75 ui-monospace,Menlo,monospace;overflow-x:auto;color:#cfe0f5;white-space:pre}
-.k{color:#c084fc}.n{color:#fbbf24}.c{color:#556b8a;font-style:italic}
-.cwhy{margin-top:10px;font-size:13.2px;color:var(--tx2);background:var(--card);border:1px solid var(--line);
-border-radius:11px;padding:13px 16px}
-.cwhy b{color:#fff}
-.nonote{background:rgba(148,163,184,.07);border:1px solid rgba(148,163,184,.3);border-radius:12px;padding:16px 18px}
-.nn-h{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:#94a3b8;margin-bottom:8px}
-.nn-b{font-size:13.6px;color:var(--tx2)}
-.ba{display:grid;gap:11px}
-.ba-row{display:grid;grid-template-columns:74px 1fr 76px;gap:13px;align-items:center}
-.ba-nm{font:700 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:var(--tx3);text-align:right}
-.track{height:28px;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.fill{height:100%;width:0;border-radius:7px 0 0 7px;animation:gw 1.4s cubic-bezier(.2,.8,.2,1) forwards}
-@keyframes gw{to{width:var(--w)}}
-.ba-v{font:700 15px/1 ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;text-align:right}
-.ba-delta{font:700 13.5px/1.6 ui-monospace,Menlo,monospace;margin-top:6px}
-.ba-delta span{font:400 13px/1.6 inherit;color:var(--tx2)}
-.none{color:var(--tx3);font-size:13.4px;background:var(--card);border:1px dashed var(--line2);border-radius:11px;padding:14px 16px}
-.simple{background:linear-gradient(150deg,rgba(249,115,22,.10),var(--card));border:1px solid rgba(249,115,22,.32);
-border-radius:15px;padding:22px 24px;font-size:15.4px;color:#fff}
-.simple .sh{font:700 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:#fb923c;margin-bottom:11px}
-.xref{display:grid;gap:8px}
-.xr{display:flex;gap:11px;align-items:baseline;background:var(--card);border:1px solid var(--line);
-border-radius:10px;padding:12px 15px;font-size:13.2px;color:var(--tx2)}
-.xr .id{font:700 11.5px/1 ui-monospace,Menlo,monospace}
-.nav{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;margin-top:52px;
-padding-top:22px;border-top:1px solid var(--line)}
-.nav a{font:600 12.5px/1.4 ui-monospace,Menlo,monospace;color:var(--tx2);transition:color .2s}
+.narrow{max-width:820px;margin:0 auto;padding:0 24px}
+
+/* one idea per screen */
+.slide{min-height:100vh;display:flex;flex-direction:column;justify-content:center;
+padding:90px 0;border-bottom:1px solid #141c29}
+.slide.tint{background:var(--bg2)}
+.slide.hot{background:linear-gradient(170deg,#1a1207,#0b1019)}
+.kick{font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--tx3);margin-bottom:26px}
+.kick a{color:var(--tx3)}
+.kick a:hover{color:var(--accent)}
+.step{font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--accent);margin-bottom:22px}
+h2.big{font-size:clamp(28px,5.4vw,54px);font-weight:750;letter-spacing:-.032em;line-height:1.06;margin-bottom:26px}
+p.lead{font-size:clamp(17px,2.1vw,22px);line-height:1.62;color:var(--tx2);max-width:680px}
+p.lead b{color:var(--tx);font-weight:600}
+.giant{font-size:clamp(88px,20vw,190px);font-weight:800;letter-spacing:-.06em;line-height:.82;
+background:linear-gradient(180deg,#fff,#7d9ec4);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.badge{font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;padding:9px 15px;border-radius:999px;
+border:1px solid;display:inline-block;margin-bottom:24px}
+h1{font-size:clamp(26px,4.6vw,46px);font-weight:750;letter-spacing:-.03em;line-height:1.1;margin-bottom:22px}
+.hint{margin-top:56px;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--tx3)}
+.hint::after{content:"\\2193";display:block;margin-top:12px;font-size:18px}
+
+/* the one visual */
+.viz{margin-top:44px}
+.axisvg{width:100%;height:auto;max-width:860px;overflow:visible}
+.ax{font:600 12px/1 ui-monospace,Menlo,monospace}
+.axv{font:800 26px/1 ui-monospace,Menlo,monospace}
+.axl{font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;fill:#7286a3}
+.axd{font:800 20px/1 ui-monospace,Menlo,monospace}
+.axt{font:500 11px/1 ui-monospace,Menlo,monospace;fill:#4d5f7a}
+
+/* collapsible detail */
+.more{display:inline-block;margin-top:22px;font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;
+color:var(--tx3);background:none;border:1px solid #243146;border-radius:999px;padding:11px 18px;cursor:pointer;transition:all .2s}
+.more:hover{border-color:var(--accent);color:var(--accent)}
+.detail{margin-top:22px;padding-top:22px;border-top:1px solid #1c2634;font-size:15.5px;color:var(--tx3);max-width:680px}
+.detail[hidden]{display:none}
+
+/* path */
+.pc{margin-bottom:34px}
+.pc-l{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:var(--accent);margin-bottom:12px}
+.pc-b{font-size:clamp(17px,2vw,21px);line-height:1.6;color:var(--tx)}
+.rj{display:flex;gap:16px;align-items:flex-start;padding:20px 0;border-top:1px solid #1c2634}
+.rj-x{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid rgba(251,113,133,.45);
+color:var(--bad);display:grid;place-items:center;font-size:12px;margin-top:3px}
+.rj-c{font-size:17px;color:var(--tx3);text-decoration:line-through;margin-bottom:7px}
+.rj-t{font:600 11px/1.5 ui-monospace,Menlo,monospace;color:#4d5f7a;margin-bottom:6px;letter-spacing:.08em}
+.rj-r{font-size:15.5px;color:var(--tx2)}
+
+/* code */
+.code2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:8px}
+.cbox{background:#0a1018;border:1px solid #1c2634;border-radius:14px;overflow:hidden}
+.ch{padding:12px 15px;font:600 10.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--tx3);
+border-bottom:1px solid #1c2634}
+pre{margin:0;padding:17px 16px;font:12.5px/1.85 ui-monospace,Menlo,monospace;overflow-x:auto;color:#d3e2f7;white-space:pre}
+.k{color:#c084fc}.n{color:#fbbf24}.cc{color:#5b7a9c;font-style:italic}
+.cwhy{margin-top:26px;font-size:15px;color:var(--tx2)}
+.cwhy b{color:var(--tx)}
+.quiet{font-size:clamp(17px,2vw,21px);color:var(--tx2);line-height:1.6}
+.quiet b{color:var(--tx)}
+
+/* links */
+.xr{display:flex;gap:14px;align-items:baseline;padding:18px 0;border-top:1px solid #1c2634;font-size:16px;color:var(--tx2)}
+.xr .id{font:700 12px/1 ui-monospace,Menlo,monospace;flex:none}
+.nav{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;padding:44px 24px 60px;
+border-top:1px solid #141c29;font:600 13px/1 ui-monospace,Menlo,monospace}
+.nav a{color:var(--tx3)}
 .nav a:hover{color:var(--accent)}
-.nav .mid{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--tx3)}
+.nav .mid{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:#3f5068}
 .nav a.r{text-align:right}
-.rv{opacity:0;transform:translateY(20px);transition:opacity .65s cubic-bezier(.2,.8,.2,1),transform .65s cubic-bezier(.2,.8,.2,1)}
-.rv.in{opacity:1;transform:none}
-@media(max-width:820px){.code2{grid-template-columns:1fr}.nav{grid-template-columns:1fr;text-align:center}
-.nav a.r{text-align:left}}
+@media(max-width:760px){.code2{grid-template-columns:1fr}.nav{grid-template-columns:1fr;text-align:center}.nav a.r{text-align:left}}
 """
 
 JS = """
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.05});
-document.querySelectorAll('.rv').forEach(e=>io.observe(e));
-document.querySelectorAll('.fill').forEach((f,i)=>{const w=f.style.width;f.style.width='0';
-  requestAnimationFrame(()=>setTimeout(()=>{f.style.transition='width 1.4s cubic-bezier(.2,.8,.2,1)';f.style.width=w;},120*i));});
+document.querySelectorAll('.more').forEach(b=>b.onclick=()=>{
+  const d=document.getElementById(b.dataset.t);
+  const open=d.hasAttribute('hidden');
+  if(open){d.removeAttribute('hidden');b.textContent='SHOW LESS';}
+  else{d.setAttribute('hidden','');b.textContent='READ MORE';}
+});
 """
 
-# ---------- experiment page ----------
+# ---------------------------------------------------------------- page
 def page(e, idx):
     n = num(e)
-    prev_e = EXPS[idx-1] if idx > 0 else None
-    next_e = EXPS[idx+1] if idx+1 < len(EXPS) else None
-    ph = next((p for p in PHASES if p[0] == e["phase"]), PHASES[0])
+    col = VCOL.get(e["verdict"], "#94a3b8")
+    pv = EXPS[idx-1] if idx > 0 else None
+    nx = EXPS[idx+1] if idx+1 < len(EXPS) else None
+
+    w_head, w_tail = tease(e["what"], 2)
+    x_head, x_tail = tease(e["example"], 3)
+    s_head, s_tail = tease(e["simple"], 2)
+
+    def more(tail, tag):
+        if not tail: return ""
+        return (f'<button class="more" data-t="d{tag}">READ MORE</button>'
+                f'<div class="detail" id="d{tag}" hidden>{esc(tail)}</div>')
+
+    p = e["path"]
+    rej = p.get("rejected") or []
+    rej_html = "".join(
+        f'<div class="rj"><div class="rj-x">&#10007;</div><div>'
+        f'<div class="rj-c">{esc(x.get("claim",""))}</div>'
+        f'<div class="rj-t">{esc(x.get("test",""))}</div>'
+        f'<div class="rj-r">{esc(x.get("result",""))}</div></div></div>' for x in rej)
+    if not rej_html:
+        rej_html = '<p class="quiet" style="color:var(--tx3)">No rival explanation was tested &mdash; this was a straight measurement.</p>'
+
+    c = e["code"]
+    if c.get("changed"):
+        code_html = (f'<div class="code2">'
+          f'<div class="cbox"><div class="ch">{esc(c.get("file",""))} &mdash; BEFORE</div><pre>{codehl(c.get("before",""))}</pre></div>'
+          f'<div class="cbox"><div class="ch">AFTER</div><pre>{codehl(c.get("after",""))}</pre></div></div>'
+          f'<p class="cwhy"><b>Why:</b> {esc(c.get("why",""))}</p>')
+    else:
+        code_html = (f'<p class="quiet">{esc(e.get("code_note",""))}</p>')
+
     xref = ""
     if e.get("killed_by") or e.get("kills"):
         rows = ""
         if e.get("killed_by"):
             for k in re.split(r"[,\s]+", e["killed_by"]):
                 if k in BY:
-                    rows += (f'<div class="xr"><span class="id" style="color:#f43f5e">WITHDRAWN BY {esc(k)}</span>'
-                             f'<span>&rarr; <a href="{k}.html">{esc(BY[k]["name"])}</a></span></div>')
+                    rows += f'<div class="xr"><span class="id" style="color:var(--bad)">KILLED BY {k}</span><span>&rarr; <a href="{k}.html">{esc(BY[k]["name"])}</a></span></div>'
         if e.get("kills"):
             for k in re.split(r"[,\s]+", e["kills"]):
                 if k in BY:
-                    rows += (f'<div class="xr"><span class="id" style="color:#34d399">KILLED {esc(k)}</span>'
-                             f'<span>&rarr; <a href="{k}.html">{esc(BY[k]["name"])}</a></span></div>')
-        xref = f'<section class="sec rv"><h2>Its place in the chain</h2><div class="xref">{rows}</div></section>'
+                    rows += f'<div class="xr"><span class="id" style="color:var(--good)">KILLED {k}</span><span>&rarr; <a href="{k}.html">{esc(BY[k]["name"])}</a></span></div>'
+        xref = (f'<section class="slide rv"><div class="narrow">'
+                f'<div class="step">WHERE IT SITS</div><h2 class="big">Its place<br>in the chain</h2>'
+                f'<div style="margin-top:20px">{rows}</div></div></section>')
 
-    nav_l = f'<a href="{prev_e["id"]}.html" class="l">&larr; {esc(prev_e["id"])}</a>' if prev_e else '<span></span>'
-    nav_r = f'<a href="{next_e["id"]}.html" class="r">{esc(next_e["id"])} &rarr;</a>' if next_e else '<span></span>'
+    ba = e.get("before_after")
+    ba_delta = ""
+    if ba:
+        d = float(ba["after"]) - float(ba["before"])
+        ba_delta = (f'<p class="lead" style="margin-top:34px;color:{"var(--good)" if d>=0 else "var(--bad)"}">'
+                    f'{"+" if d>=0 else ""}{d:.4f} &nbsp;<span style="color:var(--tx3)">{esc(ba.get("note",""))}</span></p>')
+    else:
+        ba_delta = '<p class="lead" style="margin-top:34px;color:var(--tx3)">This one measured something rather than moving a number.</p>'
 
-    return f"""<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+    nav_l = f'<a href="{pv["id"]}.html">&larr; {pv["id"]}</a>' if pv else "<span></span>"
+    nav_r = f'<a href="{nx["id"]}.html" class="r">{nx["id"]} &rarr;</a>' if nx else "<span></span>"
+
+    return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{esc(e['id'])} &mdash; {esc(e['name'])}</title>
-<style>{CSS}</style></head><body><div class="wrap">
-<header class="rv">
-  <div class="kick"><a href="index.html">&larr; all 95 experiments</a></div>
-  <h1>{esc(e['id'])} &middot; {esc(e['name'])}</h1>
-  <p class="hook">{esc(e['one_line'])}</p>
-  <div class="meta">{verdict_badge(e['verdict'])}
-    <span class="pill">PHASE {ph[0]} &middot; {ph[1]}</span></div>
-</header>
+<title>{esc(e['id'])} &mdash; {esc(e['name'])}</title><style>{CSS}</style></head><body>
 
-<section class="sec rv"><h2>1 &middot; What this experiment is, in plain words</h2>
-  <div class="qbox">{esc(e['qbox'] if 'qbox' in e else e['what'])}</div></section>
+<section class="slide rv"><div class="narrow">
+  <div class="kick"><a href="index.html">&larr; all 95</a></div>
+  <div class="giant">{esc(e['id'])}</div>
+  <div style="height:34px"></div>
+  <span class="badge" style="color:{col};border-color:{col}55;background:{col}18">{esc(e['verdict'])}</span>
+  <h1>{esc(e['name'])}</h1>
+  <p class="lead">{esc(e['one_line'])}</p>
+  <div class="viz">{axis_svg(e)}</div>
+  <div class="hint">SCROLL</div>
+</div></section>
 
-<section class="sec rv"><h2>2 &middot; The situation, with an example</h2>
-  <div class="panel">{esc(e['example'])}</div></section>
+<section class="slide tint rv"><div class="narrow">
+  <div class="step">1 &middot; THE IDEA</div>
+  <h2 class="big">What this is,<br>simply</h2>
+  <p class="lead">{esc(w_head)}</p>{more(w_tail,"a")}
+</div></section>
 
-<section class="sec rv"><h2>3 &middot; The path we chose, and why</h2>{path_block(e['path'])}</section>
+<section class="slide rv"><div class="narrow">
+  <div class="step">2 &middot; EVERYDAY</div>
+  <h2 class="big">A picture<br>you already know</h2>
+  <p class="lead">{esc(x_head)}</p>{more(x_tail,"b")}
+</div></section>
 
-<section class="sec rv"><h2>4 &middot; What changed in the code, and why</h2>
-  {code_block(e['code'], e.get('code_note',''))}</section>
+<section class="slide tint rv"><div class="narrow">
+  <div class="step">3 &middot; THE DECISION</div>
+  <h2 class="big">What we believed,<br>and what we threw away</h2>
+  <div class="pc"><div class="pc-l">WE CHOSE</div><div class="pc-b">{esc(p.get("chosen",""))}</div></div>
+  <div class="pc"><div class="pc-l">BECAUSE</div><div class="pc-b">{esc(p.get("why",""))}</div></div>
+  <div class="pc-l" style="margin-top:48px">WHAT ELSE COULD HAVE BEEN TRUE</div>
+  {rej_html}
+</div></section>
 
-<section class="sec rv"><h2>5 &middot; Before, and now</h2>{ba_strip(e.get('before_after'))}</section>
+<section class="slide rv"><div class="narrow">
+  <div class="step">4 &middot; THE CODE</div>
+  <h2 class="big">What changed</h2>
+  {code_html}
+</div></section>
+
+<section class="slide tint rv"><div class="narrow">
+  <div class="step">5 &middot; THE SCORE</div>
+  <h2 class="big">Before, and now</h2>
+  <div class="viz">{axis_svg(e)}</div>
+  {ba_delta}
+</div></section>
 
 {xref}
 
-<section class="sec rv"><h2>6 &middot; The same thing, in the simplest possible words</h2>
-  <div class="simple"><div class="sh">THE SHORT VERSION</div>{esc(e['simple'])}</div></section>
+<section class="slide hot rv"><div class="narrow">
+  <div class="step">6 &middot; THE SHORT VERSION</div>
+  <h2 class="big">If you remember<br>one thing</h2>
+  <p class="lead" style="color:#fff;font-size:clamp(18px,2.3vw,24px)">{esc(s_head)}</p>{more(s_tail,"c")}
+  <div class="hint">END</div>
+</div></section>
 
 <div class="nav">{nav_l}<a href="index.html" class="mid">INDEX</a>{nav_r}</div>
-</div><script>{JS}</script></body></html>"""
+<script>{JS}</script></body></html>"""
 
-# ---------- index page ----------
+# ---------------------------------------------------------------- index
 def index():
     counts = {}
-    for e in EXPS:
-        counts[e["verdict"]] = counts.get(e["verdict"], 0) + 1
+    for e in EXPS: counts[e["verdict"]] = counts.get(e["verdict"], 0) + 1
     lanes = ""
-    for pid, title, rng, desc in PHASES:
+    for pid, title, rng, desc in [
+        (1,"Building it","E01&ndash;E14","Built both halves. Found a bug in our own method and fixed it."),
+        (2,"The test was rigged","E15&ndash;E18","Same model, different packaging. Four of seven families collapsed."),
+        (3,"Mostly negative","E19&ndash;E42","Around twenty experiments closing doors."),
+        (4,"Honest precision","E43&ndash;E52","Four seeds instead of one. The error bars overturned the claims."),
+        (5,"Beating nobody","E53&ndash;E73","Baselines checked honestly. Competitive, not leading."),
+        (6,"The switch","E74&ndash;E95","A feature nobody had switched on. Then its own explanation died twice.")]:
         items = [e for e in EXPS if e["phase"] == pid]
         chips = "".join(
-            f'<a class="chip" style="color:{VCOL.get(e["verdict"],"#94a3b8")};'
-            f'border-color:{VCOL.get(e["verdict"],"#94a3b8")}44;background:{VCOL.get(e["verdict"],"#94a3b8")}12" '
-            f'data-v="{e["verdict"]}" href="{e["id"]}.html" '
-            f'onmouseenter="tip(event,\'{esc(e["one_line"]).replace(chr(39), chr(92)+chr(39))}\',\'{e["verdict"]}\')" '
-            f'onmouseleave="untip()">{e["id"]}</a>' for e in items)
+            f'<a class="chip" href="{e["id"]}.html" data-v="{e["verdict"]}" '
+            f'style="color:{VCOL.get(e["verdict"],"#94a3b8")};border-color:{VCOL.get(e["verdict"],"#94a3b8")}40;background:{VCOL.get(e["verdict"],"#94a3b8")}12" '
+            f'title="{esc(e["one_line"])}">{e["id"]}</a>' for e in items)
         lanes += (f'<div class="lane"><div class="lane-m"><h3>{title}</h3>'
-                  f'<div class="rng">{rng} &middot; {len(items)} experiments</div>'
-                  f'<div class="ld">{desc}</div></div><div class="chips">{chips}</div></div>')
-
-    fb = ""
-    for v, c in sorted(counts.items(), key=lambda x: -x[1]):
-        fb += f'<button class="fbtn" data-v="{v}" style="--c:{VCOL.get(v,"#94a3b8")}">{v} &middot; {c}</button>'
-
-    return f"""<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+                  f'<div class="rng">{rng}</div><div class="ld">{desc}</div></div>'
+                  f'<div class="chips">{chips}</div></div>')
+    fb = "".join(f'<button class="fbtn" data-v="{v}" style="--c:{VCOL.get(v,"#94a3b8")}">{v} &middot; {c}</button>'
+                 for v, c in sorted(counts.items(), key=lambda x: -x[1]))
+    stats = "".join(f'<div class="st"><div class="n" style="color:{VCOL.get(v,"#38bdf8")}">{c}</div><div class="l">{v}</div></div>'
+                    for v, c in sorted(counts.items(), key=lambda x: -x[1]))
+    return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Zero-Day &mdash; 95 experiments</title>
-<style>{CSS}
-.lane{{display:grid;grid-template-columns:250px 1fr;gap:18px;align-items:start;padding:16px 0;border-bottom:1px solid var(--line)}}
+<title>Zero-Day &mdash; 95 experiments</title><style>{CSS}
+.lane{{display:grid;grid-template-columns:210px 1fr;gap:22px;align-items:start;padding:22px 0;border-bottom:1px solid #141c29}}
 .lane:last-child{{border:0}}
-.lane-m h3{{font-size:15px;margin-bottom:4px}}
+.lane-m h3{{font-size:16px;margin-bottom:4px}}
 .rng{{font:10.5px/1 ui-monospace,Menlo,monospace;color:var(--tx3)}}
-.ld{{font-size:12.4px;color:var(--tx2);margin-top:7px;line-height:1.5}}
-.chips{{display:flex;flex-wrap:wrap;gap:6px}}
-.chip{{font:700 10.5px/1 ui-monospace,Menlo,monospace;padding:6px 8px;border-radius:6px;border:1px solid;
-transition:transform .2s cubic-bezier(.2,.8,.2,1),filter .2s}}
-.chip:hover{{transform:translateY(-2px) scale(1.08);filter:brightness(1.35)}}
-.chip.dim{{opacity:.12;filter:grayscale(.8)}}
-.filters{{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px}}
-.fbtn{{font:600 11.5px/1 inherit;padding:8px 13px;border-radius:999px;cursor:pointer;color:var(--tx2);
-background:var(--card2);border:1px solid var(--line2);transition:all .2s}}
+.ld{{font-size:13px;color:var(--tx3);margin-top:8px;line-height:1.55}}
+.chips{{display:flex;flex-wrap:wrap;gap:7px}}
+.chip{{font:700 11px/1 ui-monospace,Menlo,monospace;padding:9px 10px;border-radius:8px;border:1px solid;
+transition:transform .18s cubic-bezier(.2,.8,.2,1),filter .18s}}
+.chip:hover{{transform:translateY(-3px) scale(1.09);filter:brightness(1.4)}}
+.chip.dim{{opacity:.11;filter:grayscale(.85)}}
+.fbtn{{font:600 12px/1 inherit;padding:10px 15px;border-radius:999px;cursor:pointer;color:var(--tx2);
+background:#0f1622;border:1px solid #243146;transition:all .2s}}
 .fbtn:hover{{border-color:var(--c);color:#fff}}
 .fbtn.on{{background:var(--c);border-color:var(--c);color:#04121e}}
-.hero-stats{{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin:26px 0 8px}}
-.st{{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 10px;text-align:center}}
-.st .n{{font-size:26px;font-weight:750;font-variant-numeric:tabular-nums}}
-.st .l{{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--tx3);margin-top:4px}}
-#tip{{position:fixed;z-index:99;max-width:300px;pointer-events:none;background:#0a0f19f2;border:1px solid var(--line2);
-border-radius:11px;padding:12px 14px;font-size:12.5px;line-height:1.5;box-shadow:0 18px 50px #000b;opacity:0;
-transition:opacity .16s;backdrop-filter:blur(9px)}}
-#tip.on{{opacity:1}}
-#tip .tv{{font:700 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;margin-bottom:7px}}
-@media(max-width:820px){{.lane{{grid-template-columns:1fr;gap:11px}}}}
-</style></head><body>
-<div id="tip"></div><div class="wrap">
-<header class="rv">
-  <div class="kick">Zero-Day &middot; experiment archive</div>
-  <h1>95 experiments, one page each</h1>
-  <p class="hook">Every experiment is written for someone outside the field: what it is, a concrete example,
-  the path we chose and what we rejected, what changed in the code, before and after, and a plain-language recap.
-  Click any chip to open its page.</p>
-  <div class="hero-stats">{''.join(
-      f'<div class="st"><div class="n" style="color:{VCOL.get(v,"#38bdf8")}">{c}</div>'
-      f'<div class="l">{esc(v.lower())}</div></div>' for v,c in sorted(counts.items(), key=lambda x:-x[1]))}
-    <div class="st"><div class="n" style="color:#38bdf8">95</div><div class="l">experiments</div></div></div>
-</header>
-<section class="sec rv"><h2>Filter by verdict</h2><div class="filters" id="fl">{fb}
-  <button class="fbtn" id="rst" style="--c:#64748b">reset</button></div></section>
-<section class="sec rv"><h2>The archive</h2>{lanes}</section>
-<div class="nav"><span></span><span class="mid">95 PAGES</span><span></span></div>
-</div><script>
-{JS}
-const tip=document.getElementById('tip');
-function tip_(e,t,v){{}}
-window.tip=function(ev,t,v){{
-  const c={{PASS:'#34d399',NEGATIVE:'#fb7185',CONTROL:'#60a5fa',PARTIAL:'#fbbf24',BUG:'#c084fc',
-            WITHDRAWN:'#f43f5e',AUDIT:'#94a3b8',INFRA:'#64748b'}}[v]||'#eaf1fb';
-  tip.innerHTML='<div class="tv" style="color:'+c+'">'+v+'</div>'+t;tip.classList.add('on');move(ev);}};
-window.untip=function(){{tip.classList.remove('on')}};
-function move(ev){{const r=tip.getBoundingClientRect();let x=ev.clientX+16,y=ev.clientY+16;
-  if(x+r.width>innerWidth-12)x=ev.clientX-r.width-16;if(y+r.height>innerHeight-12)y=ev.clientY-r.height-16;
-  tip.style.left=x+'px';tip.style.top=y+'px';}}
-let act=null;
-function ap(v){{act=v;document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('dim',v!==null&&c.dataset.v!==v));
-  document.querySelectorAll('.fbtn[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));}}
-document.querySelectorAll('.fbtn[data-v]').forEach(b=>b.onclick=()=>ap(act===b.dataset.v?null:b.dataset.v));
-document.getElementById('rst').onclick=()=>ap(null);
+.filters{{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}}
+.strow{{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px;margin:36px 0 10px}}
+.st{{background:#0f1622;border:1px solid #1c2634;border-radius:14px;padding:16px 8px;text-align:center}}
+.st .n{{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}}
+.st .l{{font:600 9px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--tx3);margin-top:6px;text-transform:uppercase}}
+@media(max-width:760px){{.lane{{grid-template-columns:1fr;gap:12px}}}}
+</style></head><body><div class="narrow">
+
+<section class="slide" style="min-height:auto;padding:90px 0 30px">
+  <div class="kick">ZERO-DAY &middot; EVIDENCE ARCHIVE</div>
+  <h1 style="font-size:clamp(32px,7vw,68px)">95 experiments.<br>One page each.</h1>
+  <p class="lead">Every experiment written as: what it is, an everyday example, the call we made,
+  what changed in the code, before and now &mdash; and one sentence to remember.</p>
+  <div class="strow">{stats}</div>
+</section>
+
+<section class="slide tint" style="min-height:auto;padding:40px 0">
+  <div class="filters">{fb}<button class="fbtn" id="rst" style="--c:#64748b">reset</button></div>
+  {lanes}
+  <p class="lead" style="margin-top:44px;color:var(--tx3);font-size:14px">
+    Also: <a href="story.html">why the Botnet score went 0.44 &rarr; 0.96</a> &mdash; a standalone explainer with an interactive switch.</p>
+</section>
+
+<div class="nav"><span></span><a href="../README.md" class="mid">EXPERIMENTS INDEX</a><span></span></div>
+<script>
+document.querySelectorAll('.fbtn[data-v]').forEach(b=>b.onclick=()=>{{
+  const v=b.dataset.v, dim=document.querySelector('.fbtn.on')?.dataset.v;
+  const nv = dim===v ? null : v;
+  document.querySelectorAll('.fbtn[data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===nv));
+  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('dim',nv!==null&&c.dataset.v!==nv));
+}});
+document.getElementById('rst').onclick=()=>{{
+  document.querySelectorAll('.fbtn[data-v]').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('dim'));
+}};
 </script></body></html>"""
 
-# ---------- emit ----------
 for i, e in enumerate(EXPS):
-    open(os.path.join(OUT, f"{e['id']}.html"), "w", encoding="utf-8").write(page(e, i))
-open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(index())
-
-print(f"wrote {len(EXPS)} experiment pages + index -> {OUT}")
-from collections import Counter
-print("verdicts:", dict(Counter(e["verdict"] for e in EXPS)))
-print("with code change:", sum(1 for e in EXPS if e["code"].get("changed")))
-print("with before/after:", sum(1 for e in EXPS if e.get("before_after")))
-print("with xrefs:", sum(1 for e in EXPS if e.get("killed_by") or e.get("kills")))
+    open(os.path.join(ROOT, f"{e['id']}.html"), "w", encoding="utf-8").write(page(e, i))
+open(os.path.join(ROOT, "index.html"), "w", encoding="utf-8").write(index())
+print(f"regenerated {len(EXPS)} pages + index")

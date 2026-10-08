@@ -1,1097 +1,1203 @@
 [
-  {
-    "id": "E01",
-    "name": "Reading syscall order, not just counting",
-    "phase": 1,
-    "verdict": "PASS",
-    "one_line": "A model that reads the order of system calls beats one that only counts them.",
-    "what": "Our host-side detector originally scored a suspicious program by counting how many times it made each kind of system call, and throwing the order away. This experiment built a second model that reads the whole sequence, so it can tell two programs apart even when they use the same calls in the same numbers. The question was whether paying for that extra ability was worth it, because the counting version is roughly fourteen times cheaper to run.",
-    "example": "On clean attack traces the sequence model scored 0.8340 AUC and the counting version 0.7756, a gap of about twelve times the seed-to-seed noise. The interesting case was an attacker who chops its activity into blocks and shuffles the block order: same calls, same counts, only the order destroyed. The counting model recalled 0.545 of those (barely better than a coin flip); the sequence model recalled 0.832. Padding attacks with 30 percent benign calls were caught 1.000 by the sequence model and 0.032 by the counting one.",
-    "path": {
-      "chosen": "Build a sequence-reading model (word embeddings, a recurrent layer, attention pooling, a recurrent decoder) and train it on a much longer epoch grid, keeping the counting model as a co-pillar rather than replacing it.",
-      "why": "The counting model is order-blind by construction, so there was a known blind spot to close. The earlier null result was an artefact of a truncated epoch grid, so the fix was to train long enough that the best stopping point sat inside the grid rather than on its edge.",
-      "rejected": [
-        {
-          "claim": "The count vector is sufficient and order-blinding is a disclosed limitation",
-          "test": "Four seeds on the shallow epoch grid {10, 20, 40}, scored against the counting model",
-          "result": "Reported 0.7799 vs 0.7768, inside noise, and a tie on the shuffle probe. Wrong: all four seeds picked the largest epoch offered."
-        },
-        {
-          "claim": "Replace the counting model with the sequence model",
-          "test": "Cost and clean-set accuracy comparison",
-          "result": "Not adopted. Counting is about 14x cheaper and near-equal on clean traffic, so the two ship side by side."
-        }
-      ]
+ {
+  "id": "E01",
+  "name": "Reading syscall order, not just counting",
+  "phase": 1,
+  "verdict": "PASS",
+  "one_line": "A model that reads the order of system calls beats one that only counts them.",
+  "what": "Our host-side detector originally scored a suspicious program by counting how many times it made each kind of system call, and throwing the order away. This experiment built a second model that reads the whole sequence, so it can tell two programs apart even when they use the same calls in the same numbers. The question was whether paying for that extra ability was worth it, because the counting version is roughly fourteen times cheaper to run.",
+  "example": "On clean attack traces the sequence model scored 0.8340 AUC and the counting version 0.7756, a gap of about twelve times the seed-to-seed noise. The interesting case was an attacker who chops its activity into blocks and shuffles the block order: same calls, same counts, only the order destroyed. The counting model recalled 0.545 of those (barely better than a coin flip); the sequence model recalled 0.832. Padding attacks with 30 percent benign calls were caught 1.000 by the sequence model and 0.032 by the counting one.",
+  "path": {
+   "chosen": "Build a sequence-reading model (word embeddings, a recurrent layer, attention pooling, a recurrent decoder) and train it on a much longer epoch grid, keeping the counting model as a co-pillar rather than replacing it.",
+   "why": "The counting model is order-blind by construction, so there was a known blind spot to close. The earlier null result was an artefact of a truncated epoch grid, so the fix was to train long enough that the best stopping point sat inside the grid rather than on its edge.",
+   "rejected": [
+    {
+     "claim": "The count vector is sufficient and order-blinding is a disclosed limitation",
+     "test": "Four seeds on the shallow epoch grid {10, 20, 40}, scored against the counting model",
+     "result": "Reported 0.7799 vs 0.7768, inside noise, and a tie on the shuffle probe. Wrong: all four seeds picked the largest epoch offered."
     },
-    "code": {
-      "changed": true,
-      "file": "experiments/E01_host_seqae/exp_host_seqae.py",
-      "before": "python experiments\\E01_host_seqae\\exp_host_seqae.py\n# single process, CPU-only venv312 forced by hmmlearn\n# multi-hour single-threaded job, killed 3x",
-      "after": "python experiments\\E01_host_seqae\\exp_host_seqae.py --arm torch\nvenv312\\Scripts\\python.exe ...\\exp_host_seqae.py --arm hmm",
-      "why": "A missing Python 3.14 wheel for the sequence-model library forced the whole job onto one CPU core. Splitting the runner into a GPU half and a CPU half, with the CPU half reading the GPU half's results, turned a multi-hour job into about 12 minutes plus 4.5 minutes."
-    },
-    "code_note": "",
-    "before_after": {
-      "before": 0.7756,
-      "after": 0.834,
-      "note": "Clean-set AUC of the count-based host model versus the new sequence model, four seeds. The gap is about twelve times the pooled seed noise, so it is a real effect and not a lucky draw."
-    },
-    "simple": "Two people can use exactly the same words in the same amounts and mean opposite things: 'the dog bit the man' and 'the man bit the dog'. Our old detector only counted the words, so it could not tell those apart. The new detector also listens to the order, so it can. When an attacker shuffled their activity into a different order, the old one scored 0.545 and the new one 0.832."
+    {
+     "claim": "Replace the counting model with the sequence model",
+     "test": "Cost and clean-set accuracy comparison",
+     "result": "Not adopted. Counting is about 14x cheaper and near-equal on clean traffic, so the two ship side by side."
+    }
+   ]
   },
-  {
-    "id": "E02",
-    "name": "Reproducing the claim that time-sequence modelling adds nothing",
-    "phase": 1,
-    "verdict": "NEGATIVE CONTROL",
-    "one_line": "Re-running an old negative on new seeds confirmed it, and produced the seeding harness.",
-    "what": "The project carried a load-bearing claim from an earlier review cycle: that adding a time-sequence model to the network detector bought nothing. That claim had originally been measured with a throwaway script that was not saved anywhere. This experiment re-ran the comparison under committed code, twice, using two different pairings of random seeds.",
-    "example": "Splitting the four seeds into pairs (seeds 0 and 1, then seeds 2 and 3) gave the same answer both times: the time-sequence arm did not rescue the result. The experiment's real output was a shared seeding helper, born here, which also records a project fact: before August 2026 nothing was seeded, and two identical unseeded sweeps once produced mean scores of 0.8997 and 0.9251 - a 2.5 point swing from randomness alone.",
-    "path": {
-      "chosen": "Re-run the edge-level comparison at two seed groupings and keep the procedure and results as committed code, so the negative is anchored to something reproducible.",
-      "why": "A negative result that nobody can re-run is not usable in a report. Anchoring it in the repository means any later claim about it can be checked, and it frees the time-sequence arm for ablation-only use.",
-      "rejected": []
-    },
-    "code": {
-      "changed": true,
-      "file": "experiments/seed_protocol.py",
-      "before": "# ad-hoc seeding, per-script\ntorch.manual_seed(0)  # not everywhere, not always",
-      "after": "from seed_protocol import set_seed\nset_seed(seed=0, deterministic=True)",
-      "why": "The project needed one canonical four-seed, CUDA-deterministic harness instead of per-script ad-hoc seeding, plus a fast screening mode that skips the determinism cost without changing the recorded protocol."
-    },
-    "code_note": "",
-    "before_after": null,
-    "simple": "Someone once said 'adding memory to the brain does not help', but they proved it with a scratchpad that got thrown away. This experiment redid the test properly, twice, and got the same answer. The most useful thing it produced was the shared rule for how to run experiments so that numbers mean something."
+  "code": {
+   "changed": true,
+   "file": "experiments/E01_host_seqae/exp_host_seqae.py",
+   "before": "python experiments\\E01_host_seqae\\exp_host_seqae.py\n# single process, CPU-only venv312 forced by hmmlearn\n# multi-hour single-threaded job, killed 3x",
+   "after": "python experiments\\E01_host_seqae\\exp_host_seqae.py --arm torch\nvenv312\\Scripts\\python.exe ...\\exp_host_seqae.py --arm hmm",
+   "why": "A missing Python 3.14 wheel for the sequence-model library forced the whole job onto one CPU core. Splitting the runner into a GPU half and a CPU half, with the CPU half reading the GPU half's results, turned a multi-hour job into about 12 minutes plus 4.5 minutes."
   },
-  {
-    "id": "E03",
-    "name": "Can a drift alarm spot a drifting environment?",
-    "phase": 1,
-    "verdict": "NEGATIVE",
-    "one_line": "A statistical test for distribution change fails badly here, sometimes scoring worse than chance.",
-    "what": "The system ships a monitor that watches its own scores for signs that normal traffic has changed. Nobody had ever checked whether that monitor can tell a change in the environment from an attack. This experiment used the standard statistical test for distribution shift, comparing one day's score distribution against another, and asked whether it could rank attack days above a quiet day and raise an alarm early.",
-    "example": "Across seven attack families, the test's ability to say 'this block came from an attack day' scored 1.00 for one family but 0.05, 0.00, 0.00, 0.00, 0.00 and 0.00 for six others. A score of 0.00 is worse than guessing: the test was confidently backwards.",
-    "path": {
-      "chosen": "Score every 60-second window, group ten windows into ten-minute blocks, compute the distribution-shift statistic on both the learned embedding and the raw score, calibrate the threshold on Monday at a matched false-alarm rate, and report per-family detection delay and ranking ability.",
-      "why": "This is the standard textbook statistic, so if it failed it would be a strong bound on what kinds of drift alarm are worth building. Keeping the full per-family result makes the bound reusable.",
-      "rejected": [
-        {
-          "claim": "The distribution-shift statistic on scores can be the drift alarm",
-          "test": "Per-family ranking of attack-day blocks against Monday blocks, threshold calibrated on Monday",
-          "result": "Three families below 0.5 AUC, four at or near 0.00. Rejected as the alarm mechanism."
-        },
-        {
-          "claim": "The statistic is measuring unusual traffic volume, which is close enough",
-          "test": "Look at the one family that scored 1.00",
-          "result": "Rejected. The single success was the family whose attack traffic is genuinely statistically distinct, which exposed the mechanism as volume detection rather than environment change."
-        }
-      ]
-    },
-    "code": {
-      "changed": false,
-      "file": "",
-      "before": "",
-      "after": "",
-      "why": ""
-    },
-    "code_note": "Nothing was changed - this was a measurement only. The shipped drift monitor was deliberately left in place; the finding was recorded as a bound saying any future drift alarm must be causal and per-host rather than global and distributional.",
-    "before_after": null,
-    "simple": "Imagine trying to notice that the school has changed by comparing today's students to Monday's students as whole groups. If a fire drill happened, the groups look wildly different - but so does any ordinary busy Tuesday. This test was that idea. It could not tell a real change from a busy day, and on most days it guessed backwards. So we learned the alarm has to watch individual hosts over time instead."
+  "code_note": "",
+  "before_after": {
+   "before": 0.7756,
+   "after": 0.834,
+   "note": "Clean-set AUC of the count-based host model versus the new sequence model, four seeds. The gap is about twelve times the pooled seed noise, so it is a real effect and not a lucky draw."
   },
-  {
-    "id": "E04",
-    "name": "Does published adversarial training actually work here?",
-    "phase": 1,
-    "verdict": "NEGATIVE",
-    "one_line": "A published free-robustness trick gave no robustness and cost accuracy.",
-    "what": "A recent paper claims you can make a graph-based detector robust to fake connections at zero cost to clean accuracy, by training it on graphs that contain a few deliberately incoherent edges. If true, that would blunt the edge-injection attack the project had already measured. This experiment tested the claim on our own detector rather than citing it.",
-    "example": "Over four seeds, the hardened arm's clean scores on the port-scan family were 0.714, 0.864, 0.814, 0.830 against the unaugmented 0.891, 0.847, 0.753, 0.744 - seed 0 lost 0.177 outright. Meanwhile the robustness it was supposed to buy moved from 0.0057 to 0.0054 per injected edge, a 5 percent change, well inside seed noise.",
-    "path": {
-      "chosen": "Train two arms for 100 epochs across four seeds - standard benign-only training versus the same plus a random number of spurious degree-biased edges each epoch - and measure both clean accuracy and the per-edge injection slope.",
-      "why": "The paper's mechanism depends on the defender not being able to see the attacker's edges. Our attacker can inject arbitrary edges that feed the very feature the model reads, so the mechanism may not transfer. Testing it locally was the only way to know.",
-      "rejected": [
-        {
-          "claim": "Low-degree structural augmentation gives robustness with no clean-accuracy cost",
-          "test": "4 seeds x 100 epochs, clean AUC plus injection slope per edge at k = 0, 5, 20",
-          "result": "Rejected. Robustness flat (0.0057 to 0.0054), and one seed lost 0.177 clean AUC."
-        }
-      ]
-    },
-    "code": {
-      "changed": false,
-      "file": "",
-      "before": "",
-      "after": "",
-      "why": ""
-    },
-    "code_note": "Nothing shipped changed. The augmentation was ported only inside the experiment script, and the verdict is a bound: on this feature set, structural augmentation trades clean accuracy for nothing measurable.",
-    "before_after": {
-      "before": 0.0057,
-      "after": 0.0054,
-      "note": "Drop in AUC per injected edge, the robustness currency defined by E30. A 5 percent change, i.e. no measurable robustness at all, while clean accuracy on one seed fell 0.177."
-    },
-    "simple": "A paper said you can teach a guard to ignore random nonsense connections for free. We tried it. The guard did not get any better at ignoring nonsense, and on one of four attempts it also got noticeably worse at spotting real trouble. We did not find out why it failed here, only that the paper's promise does not hold on our data."
+  "simple": "Two people can use exactly the same words in the same amounts and mean opposite things: 'the dog bit the man' and 'the man bit the dog'. Our old detector only counted the words, so it could not tell those apart. The new detector also listens to the order, so it can. When an attacker shuffled their activity into a different order, the old one scored 0.545 and the new one 0.832."
+ },
+ {
+  "id": "E02",
+  "name": "Reproducing the claim that time-sequence modelling adds nothing",
+  "phase": 1,
+  "verdict": "NEGATIVE CONTROL",
+  "one_line": "Re-running an old negative on new seeds confirmed it, and produced the seeding harness.",
+  "what": "The project carried a load-bearing claim from an earlier review cycle: that adding a time-sequence model to the network detector bought nothing. That claim had originally been measured with a throwaway script that was not saved anywhere. This experiment re-ran the comparison under committed code, twice, using two different pairings of random seeds.",
+  "example": "Splitting the four seeds into pairs (seeds 0 and 1, then seeds 2 and 3) gave the same answer both times: the time-sequence arm did not rescue the result. The experiment's real output was a shared seeding helper, born here, which also records a project fact: before August 2026 nothing was seeded, and two identical unseeded sweeps once produced mean scores of 0.8997 and 0.9251 - a 2.5 point swing from randomness alone.",
+  "path": {
+   "chosen": "Re-run the edge-level comparison at two seed groupings and keep the procedure and results as committed code, so the negative is anchored to something reproducible.",
+   "why": "A negative result that nobody can re-run is not usable in a report. Anchoring it in the repository means any later claim about it can be checked, and it frees the time-sequence arm for ablation-only use.",
+   "rejected": []
   },
-  {
-    "id": "E05",
-    "name": "Pretraining the graph encoder without labels",
-    "phase": 1,
-    "verdict": "NEGATIVE",
-    "one_line": "Label-free pretraining made the detector steadier but slightly worse, which is not what we wanted.",
-    "what": "There is a standard way to pretrain a graph encoder without any attack labels: corrupt the graph, then train the encoder to tell real from corrupted. The hope was that this richer learning signal would beat the high seed-to-seed variance we were seeing. This experiment compared random initialisation against that pretraining, with everything else held identical.",
-    "example": "Clean scores on the port-scan family were 0.838, 0.813, 0.807, 0.883 from scratch versus 0.816, 0.798, 0.799, 0.807 pretrained. The spread shrank from 0.033 to 0.009 - the variance did fall - but the average fell too, from 0.835 to 0.805.",
-    "path": {
-      "chosen": "100 epochs of reconstruction in both arms so the only difference is the starting point, four seeds each, comparing mean and spread on the port-scan family.",
-      "why": "The project had just measured a variance problem on that family, and pretraining costs no labels, so it sat naturally next to a benign-only autoencoder.",
-      "rejected": [
-        {
-          "claim": "Contrastive pretraining lowers seed variance and improves the starting point",
-          "test": "4 seeds, scratch versus 50 epochs of pretraining then 100 epochs of reconstruction",
-          "result": "Rejected as an improvement. Variance fell 0.033 to 0.009 but the mean also fell 0.030; pretraining pulled every seed toward the same mediocre answer."
-        }
-      ]
-    },
-    "code": {
-      "changed": false,
-      "file": "",
-      "before": "",
-      "after": "",
-      "why": ""
-    },
-    "code_note": "Nothing shipped changed - this was a measurement only. The pretraining existed only inside the experiment script, and the result was kept as a bound.",
-    "before_after": {
-      "before": 0.835,
-      "after": 0.805,
-      "note": "Mean clean AUC on the port-scan family: random start versus contrastive pretraining. Pretraining bought consistency at the cost of accuracy."
-    },
-    "simple": "Pretraining is like doing easy practice exercises before the real exam. Here the practice was too easy - telling a real graph from a mangled one on small tidy graphs is nearly trivial - so it taught almost nothing about what normal actually looks like. Every student then turned up to the exam having done the same mediocre warm-up, so they all scored alike and all scored a bit lower."
+  "code": {
+   "changed": true,
+   "file": "experiments/seed_protocol.py",
+   "before": "# ad-hoc seeding, per-script\ntorch.manual_seed(0)  # not everywhere, not always",
+   "after": "from seed_protocol import set_seed\nset_seed(seed=0, deterministic=True)",
+   "why": "The project needed one canonical four-seed, CUDA-deterministic harness instead of per-script ad-hoc seeding, plus a fast screening mode that skips the determinism cost without changing the recorded protocol."
   },
-  {
-    "id": "E06",
-    "name": "Can an attacker fool the explanation rather than the detector?",
-    "phase": 1,
-    "verdict": "NEGATIVE",
-    "one_line": "Camouflaged attacks do move the explanation, except for the one trick our detector cannot see.",
-    "what": "The system shows an analyst which features caused an alert to fire. That creates a second attack surface: an attacker who cannot change the alert score might still change which feature gets blamed. This experiment attacked already-detected attacks three ways and measured how far the feature ranking moved, against a noise floor measured on clean repeats.",
-    "example": "Padding an attack with 30 percent extra benign calls dropped the feature-ranking agreement to 0.762 and swapping 20 percent of calls to 0.797, against a 0.740 noise floor - a real signal. But shuffling the order of the attack's activity blocks gave 0.9998: essentially no movement at all, and the shuffled attack also went undetected.",
-    "path": {
-      "chosen": "Apply three mimicry probes to test attacks we synthesised ourselves, measure the correlation between the original and the disguised feature rankings, and establish the noise floor with a split-half bootstrap over clean true positives.",
-      "why": "Without a noise floor, any movement could be blamed on the attack rather than on measurement jitter. The floor is what makes a 0.76 meaningfully different from a 1.00.",
-      "rejected": [
-        {
-          "claim": "A shift in the feature ranking is a usable independent evasion detector",
-          "test": "Order-shuffling probe, which leaves the count histogram bit-identical",
-          "result": "Rejected for this architecture. Correlation 0.9998 - no fingerprint exists, because the detector counts calls and never reads their order."
-        }
-      ]
+  "code_note": "",
+  "before_after": null,
+  "simple": "Someone once said 'adding memory to the brain does not help', but they proved it with a scratchpad that got thrown away. This experiment redid the test properly, twice, and got the same answer. The most useful thing it produced was the shared rule for how to run experiments so that numbers mean something.",
+  "nums": [
+   [
+    "Seeded run A",
+    0.9
+   ],
+   [
+    "Seeded run B",
+    0.899
+   ],
+   [
+    "Unseeded run A",
+    0.8997
+   ],
+   [
+    "Unseeded run B",
+    0.9251
+   ]
+  ]
+ },
+ {
+  "id": "E03",
+  "name": "Can a drift alarm spot a drifting environment?",
+  "phase": 1,
+  "verdict": "NEGATIVE",
+  "one_line": "A statistical test for distribution change fails badly here, sometimes scoring worse than chance.",
+  "what": "The system ships a monitor that watches its own scores for signs that normal traffic has changed. Nobody had ever checked whether that monitor can tell a change in the environment from an attack. This experiment used the standard statistical test for distribution shift, comparing one day's score distribution against another, and asked whether it could rank attack days above a quiet day and raise an alarm early.",
+  "example": "Across seven attack families, the test's ability to say 'this block came from an attack day' scored 1.00 for one family but 0.05, 0.00, 0.00, 0.00, 0.00 and 0.00 for six others. A score of 0.00 is worse than guessing: the test was confidently backwards.",
+  "path": {
+   "chosen": "Score every 60-second window, group ten windows into ten-minute blocks, compute the distribution-shift statistic on both the learned embedding and the raw score, calibrate the threshold on Monday at a matched false-alarm rate, and report per-family detection delay and ranking ability.",
+   "why": "This is the standard textbook statistic, so if it failed it would be a strong bound on what kinds of drift alarm are worth building. Keeping the full per-family result makes the bound reusable.",
+   "rejected": [
+    {
+     "claim": "The distribution-shift statistic on scores can be the drift alarm",
+     "test": "Per-family ranking of attack-day blocks against Monday blocks, threshold calibrated on Monday",
+     "result": "Three families below 0.5 AUC, four at or near 0.00. Rejected as the alarm mechanism."
     },
-    "code": {
-      "changed": false,
-      "file": "",
-      "before": "",
-      "after": "",
-      "why": ""
-    },
-    "code_note": "Nothing shipped changed - this was a measurement only, though the probe-synthesis code became the reusable `graph_techniques.py` primitives later used by E12.",
-    "before_after": null,
-    "simple": "The dashboard tells you why it raised an alarm. Could a thief arrange for the wrong reason to be shown? Partly yes: if the thief pads their steps with harmless ones, the top reasons move measurably. But if they just do the same steps in a different order, nothing moves - because our detector only ever counted the steps, so the order was never part of the story it tells."
+    {
+     "claim": "The statistic is measuring unusual traffic volume, which is close enough",
+     "test": "Look at the one family that scored 1.00",
+     "result": "Rejected. The single success was the family whose attack traffic is genuinely statistically distinct, which exposed the mechanism as volume detection rather than environment change."
+    }
+   ]
   },
-  {
-    "id": "E07",
-    "name": "Cleaning up the alert queue with clustering",
-    "phase": 1,
-    "verdict": "NEGATIVE",
-    "one_line": "Clustering the alert list gave a beautiful number that was an artefact.",
-    "example": "The untouched baseline scored 0.8714. Replacing each host's features with its cluster's average dropped it to 0.5951 and 0.6833. Dropping the smallest cluster instead raised it to 0.9763 - but the number of edges scored fell from 30,613 to 1,729, and only 29 of those belonged to the attacker. The model had deleted 94 percent of the graph, mostly the ordinary hosts it needed as examples of normal.",
-    "what": "The alert queue is noisy, and an earlier attempt to filter out bad time windows had already failed. This experiment tried cleaning the queue instead: group the top-scoring hosts into clusters and either average each cluster together or delete the smallest one. If a scanner's victims form a tight group, cleaning should help; if the noise is spread out, it should not.",
-    "path": {
-      "chosen": "Cluster hosts inside each time window with k = 2 and k = 3, score both strategies, and report the AUC together with the number of edges actually scored.",
-      "why": "The project had already established that host-level precision is structurally capped because most days contain only one to eight attackers among thousands of hosts, so the queue needed cleaning - but only if the noise were structured.",
-      "rejected": [
-        {
-          "claim": "Averaging features inside a cluster cleans the queue",
-          "test": "Centroid replacement at k = 2 and k = 3",
-          "result": "Rejected. 0.8714 fell to 0.5951 and 0.6833, because the attacker's unusual degree is exactly the signal that averaging destroys."
-        },
-        {
-          "claim": "Deleting the smallest cluster improves detection",
-          "test": "Drop-small at k = 2 and k = 3",
-          "result": "Rejected as an artefact. The AUC gain came from shrinking the evaluation population from 30,613 edges to 1,729, not from detecting better."
-        }
-      ]
-    },
-    "code": {
-      "changed": false,
-      "file": "",
-      "before": "",
-      "after": "",
-      "why": ""
-    },
-    "code_note": "Nothing shipped changed - this was a measurement only. The lasting output is a rule: any future claim that a filter improves AUC must report the edge count next to the number.",
-    "before_after": {
-      "before": 0.8714,
-      "after": 0.9763,
-      "note": "The tempting number: dropping the smallest cluster appeared to beat the baseline by 0.105 AUC. It is meaningless, because 94 percent of the scored edges - including nearly all the normal-host negatives - had been deleted."
-    },
-    "simple": "Suppose you want to find the odd one out in a class photo. Averaging everyone into a smooth blob destroys the very thing you were looking for. And if you delete most of the class and then score the rest, of course your odd-one-out detector looks brilliant - the exam got easier, not your detector smarter."
+  "code": {
+   "changed": false,
+   "file": "",
+   "before": "",
+   "after": "",
+   "why": ""
   },
-  {
-    "id": "E08",
-    "name": "Fusing four different kinds of model over the same input",
-    "phase": 1,
-    "verdict": "NEGATIVE",
-    "one_line": "Four models with different personalities all failed the same way, so combining them added nothing.",
-    "what": "The network detector already combines two models successfully, because they fail in different ways. The obvious extension was to add more model families and let that diversity do the work. This experiment fused four detectors - an autoencoder, an isolation-based one, a linear-subspace one, and a sequence model - over identical inputs.",
-    "example": "Individually: autoencoder 0.7852 AUC, sequence model 0.7217, linear model 0.7538, isolation forest 0.4916 - the last one worse than a coin flip, which is the tell. Fused together: 0.7943 AUC, a gain of 0.009 against a noise band of about 0.005, while F1 dropped by 0.049, ten times the noise.",
-    "path": {
-      "chosen": "Train all four arms benign-only with validation-tuned thresholds on identical splits, fuse by averaging ranks, and compare against the best single arm.",
-      "why": "If diversity were the mechanism behind the existing two-model fusion, more model families should help. Testing that directly distinguishes 'diversity helps' from 'we got lucky with two models'.",
-      "rejected": [
-        {
-          "claim": "Swapping in more algorithm families over one representation improves fusion",
-          "test": "Four arms plus rank fusion against the incumbent autoencoder",
-          "result": "Rejected. AUC gain marginal, F1 loss ten times the noise, and one arm scoring below chance proved the arms were not independent."
-        }
-      ]
-    },
-    "code": {
-      "changed": false,
-      "file": "",
-      "before": "",
-      "after": "",
-      "why": ""
-    },
-    "code_note": "Nothing shipped changed - this was a measurement only.",
-    "before_after": {
-      "before": 0.7852,
-      "after": 0.7943,
-      "note": "Best single arm versus the four-arm rank fusion on AUC. The 0.009 gain sits inside the plus-or-minus 0.005 noise band, while F1 moved the other way by ten times that amount."
-    },
-    "simple": "Four examiners with four different marking styles all grade the same essay, and we average their marks. That sounds like a panel. But if they are all really marking the same thing in the same way, the panel adds nothing - and if one of them marks backwards, averaging drags you toward nonsense. The fix is not more examiners on the same reading; it is a second reading."
+  "code_note": "Nothing was changed - this was a measurement only. The shipped drift monitor was deliberately left in place; the finding was recorded as a bound saying any future drift alarm must be causal and per-host rather than global and distributional.",
+  "before_after": null,
+  "simple": "Imagine trying to notice that the school has changed by comparing today's students to Monday's students as whole groups. If a fire drill happened, the groups look wildly different - but so does any ordinary busy Tuesday. This test was that idea. It could not tell a real change from a busy day, and on most days it guessed backwards. So we learned the alarm has to watch individual hosts over time instead.",
+  "nums": [
+   [
+    "Patator",
+    1.0
+   ],
+   [
+    "DoS",
+    0.05
+   ],
+   [
+    "WebAttacks",
+    0.0
+   ],
+   [
+    "Botnet",
+    0.0
+   ],
+   [
+    "PortScan",
+    0.0
+   ]
+  ]
+ },
+ {
+  "id": "E04",
+  "name": "Does published adversarial training actually work here?",
+  "phase": 1,
+  "verdict": "NEGATIVE",
+  "one_line": "A published free-robustness trick gave no robustness and cost accuracy.",
+  "what": "A recent paper claims you can make a graph-based detector robust to fake connections at zero cost to clean accuracy, by training it on graphs that contain a few deliberately incoherent edges. If true, that would blunt the edge-injection attack the project had already measured. This experiment tested the claim on our own detector rather than citing it.",
+  "example": "Over four seeds, the hardened arm's clean scores on the port-scan family were 0.714, 0.864, 0.814, 0.830 against the unaugmented 0.891, 0.847, 0.753, 0.744 - seed 0 lost 0.177 outright. Meanwhile the robustness it was supposed to buy moved from 0.0057 to 0.0054 per injected edge, a 5 percent change, well inside seed noise.",
+  "path": {
+   "chosen": "Train two arms for 100 epochs across four seeds - standard benign-only training versus the same plus a random number of spurious degree-biased edges each epoch - and measure both clean accuracy and the per-edge injection slope.",
+   "why": "The paper's mechanism depends on the defender not being able to see the attacker's edges. Our attacker can inject arbitrary edges that feed the very feature the model reads, so the mechanism may not transfer. Testing it locally was the only way to know.",
+   "rejected": [
+    {
+     "claim": "Low-degree structural augmentation gives robustness with no clean-accuracy cost",
+     "test": "4 seeds x 100 epochs, clean AUC plus injection slope per edge at k = 0, 5, 20",
+     "result": "Rejected. Robustness flat (0.0057 to 0.0054), and one seed lost 0.177 clean AUC."
+    }
+   ]
   },
-  {
-    "id": "E09",
-    "name": "Re-setting the alert threshold when traffic drifts",
-    "phase": 1,
-    "verdict": "NEGATIVE",
-    "one_line": "Re-tuning the threshold after drift works perfectly and recovers nothing.",
-    "what": "When the environment drifts, scores shift scale and the fixed cut-off calibrated on old data goes stale. The standard response is to re-tune the threshold on drifted data and carry on. This experiment added controlled amounts of noise to the benign traffic and compared keeping the old threshold against re-tuning on the drifted set.",
-    "example": "Clean F1 was 0.4745. At 5 percent noise it fell to 0.2549 and then stayed at 0.2549 all the way to 20 percent noise. The re-tuned threshold did move correctly, from 0.1324 to 0.1877, tracking the shifted distribution - so the mechanism worked exactly as designed and still could not recover a single point.",
-    "path": {
-      "chosen": "Inject Gaussian noise at four levels into the benign validation stream, compare a frozen clean threshold against one re-tuned on the drifted validation set, and report F1 at each level.",
-      "why": "If re-tuning worked, drift handling would be a solved operational problem. It does not, and the flatness of the result points somewhere real, so both numbers were worth having.",
-      "rejected": [
-        {
-          "claim": "Re-pinning the threshold on drifted validation data recovers F1 under drift",
-          "test": "Sigma 0.0, 0.05, 0.1, 0.2 injected noise, frozen vs re-pinned",
-          "result": "Rejected. F1 identical at every level, and the frozen arm collapsed to a fixed degenerate point at 5 percent noise."
-        }
-      ]
-    },
-    "code": {
-      "changed": false,
-      "file": "",
-      "before": "",
-      "after": "",
-      "why": ""
-    },
-    "code_note": "Nothing shipped changed - this was a measurement only. The consequence was carried into E14, which retired raw thresholds in favour of rank cuts.",
-    "before_after": {
-      "before": 0.4745,
-      "after": 0.2549,
-      "note": "F1 on clean traffic versus after just 5 percent injected noise. The fact that it then stayed flat through 20 percent noise says the ranking collapsed immediately rather than degrading gradually."
-    },
-    "simple": "You have a cut-off mark from last year. The exam gets harder, everyone scores lower, so you move the line down - and it works perfectly, the line is now exactly right. But the students have not just all moved down together; the ranking has scrambled. No line can unscramble a scrambled ranking. So: never cut on an absolute number, always cut on 'top N'."
+  "code": {
+   "changed": false,
+   "file": "",
+   "before": "",
+   "after": "",
+   "why": ""
   },
-  {
-    "id": "E10",
-    "name": "Comparing against a published rival fairly",
-    "phase": 1,
-    "verdict": "NEGATIVE CONTROL",
-    "one_line": "A published rival is near-equal to ours, so our claim narrows to one family.",
-    "what": "The project needed a real competitor for its own detector, so a published graph-based design was ported and run under exactly our protocol. Two questions: does it reproduce its own published numbers here, and is our model genuinely better or just better than a weak implementation?",
-    "example": "The port cleared 0.997 overall and on five of seven attack families it was indistinguishable from ours, both at ceiling. The entire gap lived in one family: the port swung between 0.9407 and 0.9960 across seeds while ours held 0.9973 to 0.9984.",
-    "path": {
-      "chosen": "Retrain both models per seed on the same benign day under the held-out-family protocol, four seeds each, and report per-family worst cases rather than only averages.",
-      "why": "Without a verified competitor, every 'we beat X' claim in the report is unfalsifiable. The narrow claim that survives is about consistency on the one family where graph topology carries no signal.",
-      "rejected": [
-        {
-          "claim": "Our model beats the published design overall",
-          "test": "4 seeds, 7 held-out families, both trained identically",
-          "result": "Rejected as unfalsifiable noise-chasing: both models sit at 0.999 on this benchmark."
-        }
-      ]
-    },
-    "code": {
-      "changed": false,
-      "file": "",
-      "before": "",
-      "after": "",
-      "why": ""
-    },
-    "code_note": "The only harness change was a determinism-flag split in the experiment runner, so screening runs could skip the determinism cost without changing the recorded protocol. No shipped code or config changed.",
-    "before_after": null,
-    "simple": "We wanted to say 'our detector is better'. To be allowed to say that, we had to actually run the competitor properly - otherwise we might be beating a bad copy. When we did, the competitor was excellent: on six of seven attacks we tied. The one place we genuinely won was the attack where the graph shape carries no information, where the rival wobbled between 0.94 and 0.99 and we stayed above 0.997."
+  "code_note": "Nothing shipped changed. The augmentation was ported only inside the experiment script, and the verdict is a bound: on this feature set, structural augmentation trades clean accuracy for nothing measurable.",
+  "before_after": {
+   "before": 0.0057,
+   "after": 0.0054,
+   "note": "Drop in AUC per injected edge, the robustness currency defined by E30. A 5 percent change, i.e. no measurable robustness at all, while clean accuracy on one seed fell 0.177."
   },
-  {
-    "id": "E11",
-    "name": "Does the detector work on encrypted traffic?",
-    "phase": 1,
-    "verdict": "BUG",
-    "one_line": "The scary encrypted-traffic number came from a measurement bug, not a model blind spot.",
-    "what": "A reviewer objection is blunt: most real traffic is encrypted, so a detector that only reads plaintext is a museum piece. The useful half of this experiment is a static audit of all 76 input features - every one is a header statistic like packet sizes and timing gaps, and none needs the decrypted content. The empirical half then tried to score only the encrypted slice of traffic, and got a number so bad that it was written up as a permanent limitation.",
-    "example": "Scoring only port-443 traffic gave 0.2139 on port scans against 0.6604 on the rest. But the audit found the attackers barely used port 443 at all: for two of three families the encrypted slice contained zero attacks, and for port scans it contained five attacker edges - a sample whose confidence interval runs from 0.71 to 1.00.",
-    "path": {
-      "chosen": "Split the day's flows by destination port, build separate graphs for each side, score with the shipped checkpoint, and report AUC per slice.",
-      "why": "It was the only way to ask whether the encrypted portion of traffic is harder for the detector, using the production checkpoint rather than a toy.",
-      "rejected": [
-        {
-          "claim": "The detector is blind to encrypted traffic",
-          "test": "Port-443-only slice versus the rest, graphs built after the split",
-          "result": "Rejected by E13. Splitting before building graphs fragmented the topology and removed the very feature that catches a scan, and the slice mostly contained no attacks at all."
-        }
-      ]
-    },
-    "code": {
-      "changed": false,
-      "file": "",
-      "before": "",
-      "after": "",
-      "why": ""
-    },
-    "code_note": "Nothing shipped changed. The flawed procedure and the flawed numbers are both kept deliberately in the repository so the error stays visible; the correct procedure lives in E13.",
-    "before_after": {
-      "before": 0.6604,
-      "after": 0.2139,
-      "note": "The rest-of-traffic versus encrypted-slice AUC that started this whole thread. The 0.2139 is wrong: it measured a graph cut in half with the attacks' other edges deleted, on a slice that held five attacker edges."
-    },
-    "simple": "We wanted to know whether the guard could spot a thief who was using a locked door. We got a terrible score and wrote it up as 'the guard cannot see through encryption'. But we had cut the building in half before the guard walked through it - the thief's other doors vanished, which is exactly what gave them away. So we re-ran it properly, and the guard was fine.",
-    "killed_by": "E13"
+  "simple": "A paper said you can teach a guard to ignore random nonsense connections for free. We tried it. The guard did not get any better at ignoring nonsense, and on one of four attempts it also got noticeably worse at spotting real trouble. We did not find out why it failed here, only that the paper's promise does not hold on our data."
+ },
+ {
+  "id": "E05",
+  "name": "Pretraining the graph encoder without labels",
+  "phase": 1,
+  "verdict": "NEGATIVE",
+  "one_line": "Label-free pretraining made the detector steadier but slightly worse, which is not what we wanted.",
+  "what": "There is a standard way to pretrain a graph encoder without any attack labels: corrupt the graph, then train the encoder to tell real from corrupted. The hope was that this richer learning signal would beat the high seed-to-seed variance we were seeing. This experiment compared random initialisation against that pretraining, with everything else held identical.",
+  "example": "Clean scores on the port-scan family were 0.838, 0.813, 0.807, 0.883 from scratch versus 0.816, 0.798, 0.799, 0.807 pretrained. The spread shrank from 0.033 to 0.009 - the variance did fall - but the average fell too, from 0.835 to 0.805.",
+  "path": {
+   "chosen": "100 epochs of reconstruction in both arms so the only difference is the starting point, four seeds each, comparing mean and spread on the port-scan family.",
+   "why": "The project had just measured a variance problem on that family, and pretraining costs no labels, so it sat naturally next to a benign-only autoencoder.",
+   "rejected": [
+    {
+     "claim": "Contrastive pretraining lowers seed variance and improves the starting point",
+     "test": "4 seeds, scratch versus 50 epochs of pretraining then 100 epochs of reconstruction",
+     "result": "Rejected as an improvement. Variance fell 0.033 to 0.009 but the mean also fell 0.030; pretraining pulled every seed toward the same mediocre answer."
+    }
+   ]
   },
-  {
-    "id": "E12",
-    "name": "Attacking by going slowly instead of cleverly",
-    "phase": 1,
-    "verdict": "NEGATIVE",
-    "one_line": "Stretching the same attack over five times the wall-clock time destroys the detector for free.",
-    "what": "Every defence and evasion tested so far worked by changing the shape of the network graph. This one changes nothing except timing: the identical scan, the identical endpoints, the identical number of connections, simply spread over five times as long. The detector scores one minute at a time, so per-minute connection counts fall below anything unusual. This experiment decided the project's stance on timing attacks.",
-    "example": "Unstretched, the detector scored 0.8714. At double speed-stretch it fell to 0.3578, and at five times to 0.0637 - worse than random, meaning the attacker now ranked below typical ordinary hosts. At ten times it stayed flat at 0.0651, because by then there was no per-minute anomaly left to find at all. Reshaping arrivals within a minute changed nothing whatsoever: 0.8714 for all three shapes.",
-    "path": {
-      "chosen": "Take a real port-scan day and stretch the attacker's timeline by factors of 2, 5 and 10, plus three intra-minute reshaping modes as a diagnostic, all against the shipped checkpoint.",
-      "why": "It is the cheapest evasion available - no extra traffic, no fake connections, just patience - so if it works the project has to fix it or disclose it. The intra-minute modes were included specifically to separate 'timing within a window' from 'rate across windows'.",
-      "rejected": [
-        {
-          "claim": "Intra-minute arrival timing carries signal worth reading",
-          "test": "Even, front-loaded and back-loaded arrival modes within each window",
-          "result": "Rejected. Identical 0.8714 in all three modes, which proved the model uses only per-window totals."
-        },
-        {
-          "claim": "The per-window anomaly keeps degrading between x5 and x10",
-          "test": "Compare x5 and x10 AUC",
-          "result": "Rejected as gradual degradation. The numbers are flat, so the signal was gone rather than fading."
-        }
-      ]
-    },
-    "code": {
-      "changed": true,
-      "file": "harness/graph_techniques.py",
-      "before": "# no timing primitives existed;\n# only structural (edge/node injection) attacks were available",
-      "after": "def spread_dilate(f): ...   # stretch the attacker timeline by f\ndef burst_shape(mode): ...  # 'even' | 'front' | 'back'",
-      "why": "There was no way to express a pacing attack at all, so the two timing primitives were added to the shared attack harness and flagged there for review by the graph-techniques owner."
-    },
-    "code_note": "",
-    "before_after": {
-      "before": 0.8714,
-      "after": 0.0637,
-      "note": "Detector AUC before and after stretching the same attack over five times the wall-clock time. This is the most serious negative in the archive and it is a property of scoring one minute at a time, not a bug."
-    },
-    "simple": "The guard watches one minute of the CCTV at a time and shouts if anyone opens ten doors in that minute. A thief opens exactly the same ten doors, just spread over an hour instead of a minute. Nothing about the theft changed - same doors, same time, no extra cost - and now the guard sees one door a minute, which is ordinary. From 0.87 down to 0.06, below ordinary."
+  "code": {
+   "changed": false,
+   "file": "",
+   "before": "",
+   "after": "",
+   "why": ""
   },
-  {
-    "id": "E13",
-    "name": "Redoing the encrypted-traffic test correctly",
-    "phase": 1,
-    "verdict": "PASS",
-    "one_line": "Scored properly, encrypted traffic is slightly easier for the detector than the rest, not harder.",
-    "what": "This experiment rebuilt the encrypted-traffic evaluation in the correct order and answered the real reviewer question. The fix is a single change in sequence: build the graph on all the traffic first, score it, and only then filter the scored edges by port. That way the attacker's non-encrypted connections are still present while the graph is being built, exactly as in production. Three verification checks were run alongside to make sure the answer was not itself an artefact.",
-    "example": "The old method gave 0.2139 on port-443 scan traffic. The corrected method gave 0.8935 on that slice and 0.8600 on the rest - the encrypted slice is slightly easier. The verification checks: a Monday threshold applied to Friday gave ranking that held (AUC 0.9998) but precision of only 0.037, meaning 27 alerts for 1 real attacker; the small slice's confidence interval ran 0.708 to 1.000; and the causal version of the fusion scored 0.9997 against 1.0000 for a version that peeked at the future.",
-    "path": {
-      "chosen": "Run four arms - the old broken procedure kept as a control, the corrected port-conditioned version, a multi-window variant, and a cross-window reputation variant - and pair them with three risk checks on transfer, small-sample noise, and causality.",
-      "why": "E11's conclusion was confidently wrong, so re-running it correctly was necessary before anything could be written in the report. Keeping the old procedure in the same run makes the difference attributable to the ordering change alone.",
-      "rejected": [
-        {
-          "claim": "Small slices with high AUC are quotable results",
-          "test": "Confidence interval on the five-positive port-443 slice",
-          "result": "Rejected. Interval 0.708 to 1.000, so the apparent lift from 0.89 to 1.00 is inside the noise of five samples."
-        },
-        {
-          "claim": "Whole-day averaging can be shipped",
-          "test": "Transductive whole-day mean versus causal running mean",
-          "result": "Rejected for deployment. 1.0000 versus 0.9997, and only the causal form can run live; that gap became the shipped module."
-        }
-      ]
-    },
-    "code": {
-      "changed": true,
-      "file": "experiments/E13_tls_fix/exp_e13_tls_fix.py",
-      "before": "split df by port -> build graphs -> score -> filter edges\n# out_degree collapses; attacker's other edges are gone",
-      "after": "build graphs (full) -> score -> filter edges by port\n# out_degree intact, attacker's edges still inflate it",
-      "why": "One change in the order of operations fixes the fragmented topology; without it the measurement destroys the signal and then reports the wreckage."
-    },
-    "code_note": "",
-    "before_after": {
-      "before": 0.2139,
-      "after": 0.8935,
-      "note": "Port-443 scan AUC under the broken order of operations versus the corrected one. Same checkpoint, same data - the entire gap was the order in which the graph was built."
-    },
-    "simple": "We cut the CCTV footage into two piles - encrypted doors and everything else - and then asked the guard to look at the encrypted pile alone. The guard missed almost everything, which sounded like proof that the guard cannot see through encryption. But cutting the footage first deleted the thief's visits to the other doors, and those visits were the clue. Watch the whole thing, then filter what you report: 0.21 becomes 0.89.",
-    "kills": "E11"
+  "code_note": "Nothing shipped changed - this was a measurement only. The pretraining existed only inside the experiment script, and the result was kept as a bound.",
+  "before_after": {
+   "before": 0.835,
+   "after": 0.805,
+   "note": "Mean clean AUC on the port-scan family: random start versus contrastive pretraining. Pretraining bought consistency at the cost of accuracy."
   },
-  {
-    "id": "E14",
-    "name": "Turning three verified risks into shipped safeguards",
-    "phase": 1,
-    "verdict": "PASS",
-    "one_line": "The three ways our numbers could mislead us were fixed in production code.",
-    "what": "E13 had verified three risks: a threshold number does not travel between days, a tiny slice produces confident nonsense, and an averaging method that needs to see the future cannot ship. This experiment did not run a new comparison - it changed the production code so each risk could not recur. Each risk mapped to exactly one defect and each defect to exactly one module.",
-    "example": "Risk one: a Monday-tuned threshold applied on Friday caught the attacker every time but flagged 27 hosts to find 1 attacker - precision 0.037. It was replaced by a top-k cut plus a rolling percentile, verified live by running the full pipeline over 7,374 alerts and getting exactly 10 flagged. Risk two: a five-positive slice with AUC 0.8935 has a confidence interval of 0.708 to 1.000, so every evaluation script now prints the interval and a verdict. Risk three: whole-day averaging scored 1.000 while the causal running mean scored 0.9997, and only the causal form can run live.",
-    "path": {
-      "chosen": "Write three small modules in the production package and wire them in, then re-verify after shipping by replaying two known failures.",
-      "why": "An experiment that only writes a caveat into a report leaves the mistake available to the next person. Putting the guard rails in the shipped package makes them the default.",
-      "rejected": []
-    },
-    "code": {
-      "changed": true,
-      "file": "detection/thresholds.py",
-      "before": "thr = frozen_quantile(monday_scores, 0.95)\nalert = score > thr   # precision 0.037 on Friday",
-      "after": "flagged = topk_mask(scores, k)\nthr = RollingPercentile().update(scores).threshold()",
-      "why": "A threshold is an absolute value on a scale that drifts; a rank cut transfers by construction because it depends only on the ordering. The old path is left unchanged so existing callers do not break."
-    },
-    "code_note": "",
-    "before_after": {
-      "before": 0.037,
-      "after": 0.9907,
-      "note": "Precision 0.037 with a frozen Monday threshold on Friday, versus the cross-window reputation path which recovered 0.9907 on the rest of that traffic. Paired with a live pipeline run over 7,374 alerts that flagged exactly the top 10."
-    },
-    "simple": "Three ways we had fooled ourselves, each now blocked in code. First: a pass mark from Monday does not mean anything on Friday, so we cut by 'top ten' instead. Second: a result computed from five data points looks as confident as one from fifty thousand, so the code now refuses to let you quote it. Third: an average that includes next hour's data is cheating, so the live version only ever looks backwards."
+  "simple": "Pretraining is like doing easy practice exercises before the real exam. Here the practice was too easy - telling a real graph from a mangled one on small tidy graphs is nearly trivial - so it taught almost nothing about what normal actually looks like. Every student then turned up to the exam having done the same mediocre warm-up, so they all scored alike and all scored a bit lower."
+ },
+ {
+  "id": "E06",
+  "name": "Can an attacker fool the explanation rather than the detector?",
+  "phase": 1,
+  "verdict": "NEGATIVE",
+  "one_line": "Camouflaged attacks do move the explanation, except for the one trick our detector cannot see.",
+  "what": "The system shows an analyst which features caused an alert to fire. That creates a second attack surface: an attacker who cannot change the alert score might still change which feature gets blamed. This experiment attacked already-detected attacks three ways and measured how far the feature ranking moved, against a noise floor measured on clean repeats.",
+  "example": "Padding an attack with 30 percent extra benign calls dropped the feature-ranking agreement to 0.762 and swapping 20 percent of calls to 0.797, against a 0.740 noise floor - a real signal. But shuffling the order of the attack's activity blocks gave 0.9998: essentially no movement at all, and the shuffled attack also went undetected.",
+  "path": {
+   "chosen": "Apply three mimicry probes to test attacks we synthesised ourselves, measure the correlation between the original and the disguised feature rankings, and establish the noise floor with a split-half bootstrap over clean true positives.",
+   "why": "Without a noise floor, any movement could be blamed on the attack rather than on measurement jitter. The floor is what makes a 0.76 meaningfully different from a 1.00.",
+   "rejected": [
+    {
+     "claim": "A shift in the feature ranking is a usable independent evasion detector",
+     "test": "Order-shuffling probe, which leaves the count histogram bit-identical",
+     "result": "Rejected for this architecture. Correlation 0.9998 - no fingerprint exists, because the detector counts calls and never reads their order."
+    }
+   ]
   },
-  {
-    "id": "E15",
-    "name": "The first all-attack-family scorecard",
-    "phase": 1,
-    "verdict": "NEGATIVE CONTROL",
-    "one_line": "The first scoreboard looked strong, and turned out to be flattering a polluted dataset.",
-    "what": "Everything up to here measured one attack at a time, often on a single seed. The report needed one table covering all seven held-out attack families with error bars and, crucially, where each attacker actually ranked in the queue. This produced that table - and it became the clean control that made a later contamination finding measurable.",
-    "example": "Patator 0.9629, DoS 0.8832, WebAttacks 0.9299, Infiltration 0.5768, Botnet 0.4597, PortScan 0.8714, DDoS 0.8988. But read the rank column: every family put its attacker in the top 27 out of tens of thousands. Botnet scored below chance at 0.4597 and still ranked its attacker first out of everything.",
-    "path": {
-      "chosen": "Score the shipped checkpoint on every family on the original dataset, reporting AUC with confidence intervals, the best attacker rank, and a port-443 slice with its verdict.",
-      "why": "Rank is reported alongside AUC because rank asks a different and more operationally useful question: not 'can you classify every flagged edge' but 'is the actual attacker near the top'.",
-      "rejected": [
-        {
-          "claim": "Botnet's below-chance AUC of 0.4597 means the detector fails on botnets",
-          "test": "Compare AUC against the best attacker rank",
-          "result": "Rejected as a label-inflation artefact. The 21,060 positive edges are mostly ordinary traffic; the attacker itself still ranked first."
-        }
-      ]
-    },
-    "code": {
-      "changed": false,
-      "file": "",
-      "before": "",
-      "after": "",
-      "why": ""
-    },
-    "code_note": "Nothing shipped changed - this was a measurement only. The script was written with checkpoint and output arguments so it could be reused for the clean-data card.",
-    "before_after": null,
-    "simple": "We put every attack on one report card for the first time. Some numbers looked great - around 0.9 for four of them. But one looked terrible, 0.46, worse than guessing, and yet the actual attacker was still ranked number one out of tens of thousands. That told us the scoring method itself was the problem, not the detector. It also told us this card was measuring something about our data rather than about our system.",
-    "killed_by": "E16"
+  "code": {
+   "changed": false,
+   "file": "",
+   "before": "",
+   "after": "",
+   "why": ""
   },
-  {
-    "id": "E16",
-    "name": "The same scorecard on corrected data",
-    "phase": 2,
-    "verdict": "PASS",
-    "one_line": "Four of seven attacks collapsed on corrected data, proving the numbers measured the dataset.",
-    "what": "The dataset used for all the headline numbers was a public release that published error analyses show to be broken - it labels failed attacks as if they succeeded, and its Thursday rows are 63 percent junk. This experiment re-scored the exact same shipped checkpoint on a regenerated, relabelled version of the same captures, with the same protocol, to find out whether the model was real or the data was flattering it.",
-    "example": "Same checkpoint, original data versus corrected data: Patator 0.963 to 0.186, WebAttacks 0.930 to 0.083, DoS 0.883 to 0.467, PortScan 0.871 to 0.467. Only DDoS (0.899 to 0.908) and the two families whose labels barely changed survived. The experiment also found and fixed two of its own bugs in the process.",
-    "path": {
-      "chosen": "Download the corrected release, exclude 11,979 flows labelled as attempted attacks, cut families by label rather than by filename, and score each day file separately.",
-      "why": "Holding the checkpoint and the protocol fixed while swapping only the dataset is the cleanest possible isolation of the training-data variable. Excluding attempted attacks is not a tuning choice; it is the pollution fix itself.",
-      "rejected": [
-        {
-          "claim": "The original release's numbers are a property of the detector",
-          "test": "Same checkpoint, same protocol, corrected dataset",
-          "result": "Rejected. Four of seven families fell by 0.40 to 0.85 AUC."
-        },
-        {
-          "claim": "Concatenating day files before scoring is equivalent to scoring per day",
-          "test": "Infiltration under the two procedures",
-          "result": "Rejected. 0.76 pooled against 0.93 per day, because relative time buckets merged different days into shared windows."
-        }
-      ]
+  "code_note": "Nothing shipped changed - this was a measurement only, though the probe-synthesis code became the reusable `graph_techniques.py` primitives later used by E12.",
+  "before_after": null,
+  "simple": "The dashboard tells you why it raised an alarm. Could a thief arrange for the wrong reason to be shown? Partly yes: if the thief pads their steps with harmless ones, the top reasons move measurably. But if they just do the same steps in a different order, nothing moves - because our detector only ever counted the steps, so the order was never part of the story it tells.",
+  "nums": [
+   [
+    "M1 attribution",
+    0.762
+   ],
+   [
+    "M2 attribution",
+    0.797
+   ],
+   [
+    "M3 attribution",
+    0.9998
+   ]
+  ]
+ },
+ {
+  "id": "E07",
+  "name": "Cleaning up the alert queue with clustering",
+  "phase": 1,
+  "verdict": "NEGATIVE",
+  "one_line": "Clustering the alert list gave a beautiful number that was an artefact.",
+  "example": "The untouched baseline scored 0.8714. Replacing each host's features with its cluster's average dropped it to 0.5951 and 0.6833. Dropping the smallest cluster instead raised it to 0.9763 - but the number of edges scored fell from 30,613 to 1,729, and only 29 of those belonged to the attacker. The model had deleted 94 percent of the graph, mostly the ordinary hosts it needed as examples of normal.",
+  "what": "The alert queue is noisy, and an earlier attempt to filter out bad time windows had already failed. This experiment tried cleaning the queue instead: group the top-scoring hosts into clusters and either average each cluster together or delete the smallest one. If a scanner's victims form a tight group, cleaning should help; if the noise is spread out, it should not.",
+  "path": {
+   "chosen": "Cluster hosts inside each time window with k = 2 and k = 3, score both strategies, and report the AUC together with the number of edges actually scored.",
+   "why": "The project had already established that host-level precision is structurally capped because most days contain only one to eight attackers among thousands of hosts, so the queue needed cleaning - but only if the noise were structured.",
+   "rejected": [
+    {
+     "claim": "Averaging features inside a cluster cleans the queue",
+     "test": "Centroid replacement at k = 2 and k = 3",
+     "result": "Rejected. 0.8714 fell to 0.5951 and 0.6833, because the attacker's unusual degree is exactly the signal that averaging destroys."
     },
-    "code": {
-      "changed": true,
-      "file": "experiments/E16_card_clean/exp_e16_report_card_improved.py",
-      "before": "df = pd.concat([mon, tues, wed, thu, fri])\nscore(df)  # windows are relative to frame start -> days merged",
-      "after": "for day_file in days:\n    score(pd.read_csv(day_file))\npool(edge_scores)  # per-day scoring, then pool edges",
-      "why": "Time buckets were computed relative to the start of the concatenated frame, so Tuesday through Thursday collapsed into shared windows and the graphs were nonsense. Scoring each day file separately fixes both this and the AUC dilution from pooling."
-    },
-    "code_note": "",
-    "before_after": {
-      "before": 0.963,
-      "after": 0.186,
-      "note": "Patator AUC for the shipped checkpoint, original versus corrected data. The gap of 0.777 is the headline of the whole archive: the old scorecard was measuring the dataset's construction, not the detector."
-    },
-    "simple": "We finally ran our detector on a corrected copy of the same recordings, and four of our seven scores collapsed - one from 0.96 to 0.19. Nothing about the detector had changed. That is the uncomfortable but valuable lesson: a model trained on a flawed dataset learns that dataset's idea of normal, so it flags the wrong things on correct data. It is also why the original-trained and corrected-trained models each work only on their own testbed.",
-    "kills": "E15"
+    {
+     "claim": "Deleting the smallest cluster improves detection",
+     "test": "Drop-small at k = 2 and k = 3",
+     "result": "Rejected as an artefact. The AUC gain came from shrinking the evaluation population from 30,613 edges to 1,729, not from detecting better."
+    }
+   ]
   },
-  {
-    "id": "E17",
-    "name": "Retraining the same architecture on corrected data",
-    "phase": 2,
-    "verdict": "PASS",
-    "one_line": "Same architecture, one changed variable, and five of seven attacks came back.",
-    "what": "E16 left two possible explanations for the collapse: either the model had learned the old dataset's idea of normal, or the architecture simply cannot represent these attacks. This experiment separates them by retraining the identical model - same layers, same widths, same training length, same seed - on the corrected benign data, then re-running both scorecards. If the scores return, the architecture was never at fault.",
-    "example": "On corrected data: Patator 0.186 to 0.993, DoS 0.467 to 0.991, WebAttacks 0.083 to 0.931, PortScan 0.467 to 0.963, DDoS 0.908 to 0.981. Botnet stayed flat at 0.527 to 0.460, because its command-and-control traffic simply does not look unusual at the level of network connections.",
-    "path": {
-      "chosen": "Retrain the same GraphAutoencoder on corrected benign Monday data (371,624 flows, 486 graphs - near-identical scale to the original, so this is a data-quality swap rather than a data-volume experiment), 200 epochs, seed 0, then score both scorecards.",
-      "why": "Changing only the training data is what makes the result attributable. The near-identical graph count rules out 'it just had more data' as the explanation.",
-      "rejected": [
-        {
-          "claim": "The architecture cannot represent these families, so no amount of data helps",
-          "test": "Retrain identical architecture on corrected data, rescore",
-          "result": "Rejected. Five of seven families moved from 0.08-0.47 to 0.93-0.99."
-        }
-      ]
-    },
-    "code": {
-      "changed": false,
-      "file": "",
-      "before": "",
-      "after": "",
-      "why": ""
-    },
-    "code_note": "No shipped code changed at this point - the experiment produced a new checkpoint and two scorecards. The training script later gained a validation-holdout flag in E26 and an extra-data flag in E27, and became the single trainer for the branch.",
-    "before_after": {
-      "before": 0.186,
-      "after": 0.993,
-      "note": "Patator AUC on corrected data, same architecture, trained on corrected versus original benign data. One variable, a 0.807 swing, which exonerates the architecture."
-    },
-    "simple": "After the collapse we had two possible explanations: the detector is too simple, or it was taught the wrong thing. We rebuilt it with exactly the same parts but taught it from the corrected data. Five of the seven broken scores snapped back to above 0.93. So the detector was never the problem - the textbook was. The one attack that stayed broken is the one that genuinely does not look odd from the network's point of view."
+  "code": {
+   "changed": false,
+   "file": "",
+   "before": "",
+   "after": "",
+   "why": ""
   },
-  {
-    "id": "E18",
-    "name": "Rebuilding the per-flow model so it can read corrected data",
-    "phase": 2,
-    "verdict": "PASS",
-    "one_line": "Re-pinned to the corrected schema, the flow model proved steadier than the graph model.",
-    "what": "The second pillar, which scores individual network flows rather than graphs, had a sharper version of the same problem: its saved checkpoint could not run on the corrected dataset at all, because the corrected extractor renames 20 of the 76 columns the checkpoint expected. Production code raised a clear error rather than silently scoring rubbish, which was correct behaviour but meant the pillar was unusable. This experiment retrained it against the corrected naming.",
-    "example": "Missing columns went from 20 out of 76 to zero, and the model grew from 87 dimensions to 93 (82 flow columns plus 11 context). Its four-seed band on web attacks was 0.8953 plus or minus 0.0257 - tight, where the graph model's band on the same family was plus or minus 0.091 and flipped wildly on one seed.",
-    "path": {
-      "chosen": "Pin the corrected extractor's 82 numeric columns locally rather than loosening the 76-column assertion that protects the old checkpoint's contract, and let the model size itself to the result.",
-      "why": "The hard assertion is protecting something real, so the honest fix is a second pinning for the new schema. The resulting stability turns out to be the substantive finding.",
-      "rejected": [
-        {
-          "claim": "Relax the expected-feature-count assertion so the old checkpoint loads on the corrected schema",
-          "test": "Compare loosening the assert against pinning 82 columns locally",
-          "result": "Rejected. The assert is the contract that stops a mismatched checkpoint scoring garbage; a local pin satisfies the new dataset without weakening the old guarantee."
-        }
-      ]
-    },
-    "code": {
-      "changed": true,
-      "file": "experiments/E18_retrain_m5a_improved/exp_e18_retrain_m5a_improved.py",
-      "before": "from exp_m5a_revival import pin_canonical\npin_canonical(df)   # asserts EXPECTED_FEATURES == 76, trips on 82",
-      "after": "# pin locally: 82 corrected columns\nmodel = RevivedAE(...)   # 82 flow + 11 context = 93 dims",
-      "why": "The corrected extractor names columns differently and has 82 numeric ones, so the old checkpoint's contract cannot be honoured; a local pin lets the corrected checkpoint exist without loosening the original guard."
-    },
-    "code_note": "",
-    "before_after": {
-      "before": 0.813,
-      "after": 0.895,
-      "note": "Web-attack band for the graph pillar (plus or minus 0.091) versus the retrained flow pillar (plus or minus 0.026). More important than the mean is that the flow pillar's worst seed beats the graph pillar's mean."
-    },
-    "simple": "Our second detector was a book written for one edition of the textbook, and the corrected data was a new edition with 20 renamed chapters - the book literally could not be opened. We printed a new book for the new edition, and discovered something better along the way: the new book is far steadier run to run than the first one. Two detectors that disagree on different days is exactly what you want, because you can cover each other's bad days."
+  "code_note": "Nothing shipped changed - this was a measurement only. The lasting output is a rule: any future claim that a filter improves AUC must report the edge count next to the number.",
+  "before_after": {
+   "before": 0.8714,
+   "after": 0.9763,
+   "note": "The tempting number: dropping the smallest cluster appeared to beat the baseline by 0.105 AUC. It is meaningless, because 94 percent of the scored edges - including nearly all the normal-host negatives - had been deleted."
   },
-  {
-    "id": "E19",
-    "name": "Fusing both pillars against the hardest attack",
-    "phase": 3,
-    "verdict": "PARTIAL",
-    "one_line": "Combining both detectors made the hardest attack worse, until accumulated history replaced fusion.",
-    "what": "One attack family - the botnet - is where the graph detector fails, so it is the family where combining the two detectors has to prove itself. This experiment tried several ways of combining them and measured each against two families the system already handles well as controls.",
-    "example": "On the botnet attack the graph pillar scored 0.3505 and the flow pillar 0.6606. The obvious OR-style combination scored 0.5053 - worse than the better parent, because OR-logic keeps whichever arm is higher and the graph arm's noise is high. Accumulated reputation scored 0.6670, the best botnet number anywhere in the project, while still matching the top on both control families.",
-    "path": {
-      "chosen": "Score the same botnet day with four combining rules - each pillar alone, OR-logic on ranks, maximum rank, and a 50/50 blend of accumulated per-host reputation - with port scans and floods as controls on the same day.",
-      "why": "Botnet is the only family where the graph pillar is not merely uninformative but anti-informative, so it is the case that distinguishes 'fusion helps' from 'fusion hurts'.",
-      "rejected": [
-        {
-          "claim": "Combine both pillars for the weak family and the weak one gets carried",
-          "test": "OR-logic on ranks against each parent alone",
-          "result": "Rejected. 0.66 fell to 0.51, because a below-chance arm contributes noise that OR-logic promotes into every alert."
-        },
-        {
-          "claim": "The graph pillar is merely noisy on botnet",
-          "test": "Ask why it fails on command-and-control traffic",
-          "result": "Rejected as the explanation. C2 conversations look like ordinary client-server traffic, so there is no topology anomaly to find at all."
-        }
-      ]
-    },
-    "code": {
-      "changed": false,
-      "file": "",
-      "before": "",
-      "after": "",
-      "why": ""
-    },
-    "code_note": "Nothing shipped changed - this was a measurement only. The reputation fusion result validated the mechanism E14 had already shipped, and E21 later promoted reputation blending to the default rule.",
-    "before_after": {
-      "before": 0.6606,
-      "after": 0.667,
-      "note": "Botnet AUC for the flow pillar alone versus the reputation-blended result, with the OR-style blend scoring only 0.5053 in between. The network pillar's honest ceiling on botnet is about 0.667."
-    },
-    "simple": "We asked the graph expert and the flow expert to review a case together and take the louder alarm. But on this case the graph expert's opinion is not quiet - it is backwards, so the louder vote was usually wrong. What worked was asking a third question: which host has been slightly odd for hours on end. That got the best score we have ever recorded on this attack."
+  "simple": "Suppose you want to find the odd one out in a class photo. Averaging everyone into a smooth blob destroys the very thing you were looking for. And if you delete most of the class and then score the rest, of course your odd-one-out detector looks brilliant - the exam got easier, not your detector smarter."
+ },
+ {
+  "id": "E08",
+  "name": "Fusing four different kinds of model over the same input",
+  "phase": 1,
+  "verdict": "NEGATIVE",
+  "one_line": "Four models with different personalities all failed the same way, so combining them added nothing.",
+  "what": "The network detector already combines two models successfully, because they fail in different ways. The obvious extension was to add more model families and let that diversity do the work. This experiment fused four detectors - an autoencoder, an isolation-based one, a linear-subspace one, and a sequence model - over identical inputs.",
+  "example": "Individually: autoencoder 0.7852 AUC, sequence model 0.7217, linear model 0.7538, isolation forest 0.4916 - the last one worse than a coin flip, which is the tell. Fused together: 0.7943 AUC, a gain of 0.009 against a noise band of about 0.005, while F1 dropped by 0.049, ten times the noise.",
+  "path": {
+   "chosen": "Train all four arms benign-only with validation-tuned thresholds on identical splits, fuse by averaging ranks, and compare against the best single arm.",
+   "why": "If diversity were the mechanism behind the existing two-model fusion, more model families should help. Testing that directly distinguishes 'diversity helps' from 'we got lucky with two models'.",
+   "rejected": [
+    {
+     "claim": "Swapping in more algorithm families over one representation improves fusion",
+     "test": "Four arms plus rank fusion against the incumbent autoencoder",
+     "result": "Rejected. AUC gain marginal, F1 loss ten times the noise, and one arm scoring below chance proved the arms were not independent."
+    }
+   ]
   },
-  {
-    "id": "E20",
-    "name": "Remembering history instead of judging each minute alone",
-    "phase": 3,
-    "verdict": "PASS",
-    "one_line": "Averaging a host history instead of judging each minute lifted the weakest family by 0.15.",
-    "what": "One attack family - a slow intruder - was the family that most needed the reputation mechanism, because inside any single minute the loudest host wins and the patient attacker loses. This experiment compared three ways of scoring the identical edges: judge each minute on its own, average over the whole day including minutes you have not reached yet, and average over only the minutes up to now.",
-    "example": "Single-minute scoring 0.760, whole-day averaging 0.9735, past-only averaging 0.9082. The walk-through: an attacker acting mildly across 10 minutes at 0.5 each, versus a victim server hammered once at 0.9 and quiet at 0.1 the rest. The victim averages 0.18 against the attacker's 0.5 - but to know that at minute 3 you would have to see minutes 4 to 10, which is the 0.065 gap.",
-    "path": {
-      "chosen": "Score all 55,202 edges on the corrected attack day three ways - within-minute rank, whole-day mean, and a causal running mean - with the attacker defined as the source host of the intrusion flows (866 positive edges).",
-      "why": "The question was not whether history helps but whether the deployable version, which cannot see the future, still delivers most of the gain. Both numbers were needed to price causality.",
-      "rejected": [
-        {
-          "claim": "Whole-day averaging is the best number to quote",
-          "test": "Compare whole-day mean against past-only running mean",
-          "result": "Rejected for production. 0.9735 requires future windows that a live system does not have; 0.9082 is the honest deployable figure."
-        }
-      ]
-    },
-    "code": {
-      "changed": false,
-      "file": "",
-      "before": "",
-      "after": "",
-      "why": ""
-    },
-    "code_note": "Nothing shipped changed - this was a measurement only, validating the reputation module E14 had already put in production.",
-    "before_after": {
-      "before": 0.76,
-      "after": 0.9082,
-      "note": "Intrusion AUC judged per minute versus judged on accumulated per-host history. The whole-day number of 0.9735 is real but undeployable, because it peeks at minutes that have not happened."
-    },
-    "simple": "Minute by minute, being loud beats being suspicious: a server getting hammered right now outranks a quiet intruder who has been quietly probing for hours. So we started keeping a running memory of each host - not what it did just now, but what it has been doing. The intruder now wins, from 0.76 to 0.91. You lose a little by not being allowed to peek at later minutes, and that cost is exactly the gap between 0.91 and the un-honest 0.97."
+  "code": {
+   "changed": false,
+   "file": "",
+   "before": "",
+   "after": "",
+   "why": ""
   },
-  {
-    "id": "E21",
-    "name": "Measuring every family over four seeds and picking a fusion rule",
-    "phase": 3,
-    "verdict": "PASS",
-    "one_line": "Four runs per family turned lucky numbers into honest bands; one fusion rule won everywhere.",
-    "what": "Every result so far came from one random seed, and the project's most important methodological fact is that two identical unseeded sweeps once differed by 2.5 points. This experiment ran four seeds of both pillars across all seven families to produce bands, and held a five-way shootout of combining rules on three of those families with the rule required to win everywhere, not be cherry-picked per family.",
-    "example": "Bands: DDoS 0.972 plus or minus 0.001, DoS 0.963 plus or minus 0.020, Patator 0.943 plus or minus 0.029, PortScan 0.948 plus or minus 0.024, Infiltration 0.755 plus or minus 0.012, Botnet 0.456 plus or minus 0.024, WebAttacks 0.813 plus or minus 0.091. Reputation fusion won botnet outright at 0.667 plus or minus 0.012, topped the floods, and tied on port scans.",
-    "path": {
-      "chosen": "Train four seeds of each pillar, score per seed per family with label-based family cuts, attempted attacks excluded and per-day scoring, then compare five combining rules on one day across three families.",
-      "why": "Bands are the only way to tell a real difference from a lucky seed, and the pre-committed requirement that one rule win across families is what stops the shootout from being cherry-picked after the fact.",
-      "rejected": [
-        {
-          "claim": "WebAttacks' wide band is a property of web attacks",
-          "test": "Correlate band width with each seed's final training loss",
-          "result": "Rejected. Seeds 2 and 3 converged to twice as bad a final loss as seeds 0 and 1 at the same fixed budget. The band was measuring undertraining, which became E26."
-        }
-      ]
-    },
-    "code": {
-      "changed": false,
-      "file": "",
-      "before": "",
-      "after": "",
-      "why": ""
-    },
-    "code_note": "Nothing shipped changed - the experiment produced the four-seed checkpoints (the graph band is now served, the flow seeds 1-3 were kept as band evidence but not served) and chose the default combining rule.",
-    "before_after": {
-      "before": 0.931,
-      "after": 0.813,
-      "note": "Not a performance change but a reporting change: the single-seed web-attack number was 0.931, and the honest band is 0.813 plus or minus 0.091. The band, not the best seed, is what the report must carry."
-    },
-    "simple": "We ran everything four times with different random starting points and wrote down the range instead of one number. Most families turned out to be steady - the flood score varied by one thousandth. One family swung wildly, between 0.68 and 0.93. And when we checked why, it was not that the attack was hard, it was that two of the four attempts had not finished learning. A wide band is not a fact about your data; it is a question about your training."
+  "code_note": "Nothing shipped changed - this was a measurement only.",
+  "before_after": {
+   "before": 0.7852,
+   "after": 0.7943,
+   "note": "Best single arm versus the four-arm rank fusion on AUC. The 0.009 gain sits inside the plus-or-minus 0.005 noise band, while F1 moved the other way by ten times that amount."
   },
-  {
-    "id": "E22",
-    "name": "Is the graph detector even the right tool for web attacks?",
-    "phase": 3,
-    "verdict": "PASS",
-    "one_line": "The two detectors fail on different seeds, which is exactly what makes combining them work.",
-    "what": "Before spending a retrain on the flaky web-attack family, this asked a cheaper question: is the graph detector even the right instrument here? A port scan is a matter of how many doors one host opens, which is topology and disappears if you slow the attacker down. A web attack is a matter of packet sizes and spacing, which survive being aggregated into a graph. So the per-flow detector should be steady exactly where the graph detector flips.",
-    "example": "Graph band 0.813 plus or minus 0.091 (seeds 0.931, 0.849, 0.790, 0.682); flow band 0.895 plus or minus 0.026 (0.878, 0.907, 0.865, 0.931). Seed 3 is the graph detector's worst day at 0.682 and the flow detector's best at 0.931. A diagnostic also showed the web attacker scores about a hundredth of the top one percent of ordinary hosts on every single seed - only 104 attack flows among 71,767 scan flows and 288,000 ordinary ones.",
-    "path": {
-      "chosen": "Score web attacks per seed with the flow pillar, and alongside it run a diagnostic on the graph pillar recording each seed's final training loss and where the attacker actually sat in the queue.",
-      "why": "If the intuition about representations is right, the cheap fix is to route the family to the pillar that is already stable. The diagnostic was included to locate the attacker per seed and explain the spread rather than just report it.",
-      "rejected": [
-        {
-          "claim": "The graph detector's web band is wide because web attacks are intrinsically hard",
-          "test": "Compare per-seed final training loss against attacker queue position",
-          "result": "Rejected. Loss and rank track together across seeds - 0.000084 loss with the attacker in the top 10 percent 79 percent of the time, versus 0.000188 with 11 percent."
-        }
-      ]
-    },
-    "code": {
-      "changed": false,
-      "file": "",
-      "before": "",
-      "after": "",
-      "why": ""
-    },
-    "code_note": "Nothing shipped changed - this was a measurement only. Its practical consequence was justifying serving a single flow checkpoint rather than four.",
-    "before_after": {
-      "before": 0.813,
-      "after": 0.895,
-      "note": "Web-attack band for the graph pillar versus the flow pillar. The decisive detail is not the means but that the flow pillar's worst seed is better than the graph pillar's average."
-    },
-    "simple": "Counting how many doors a person opens catches a thief who bursts through a building. It tells you nothing about a con artist who visits one office a day for a month. So we checked whether our two detectors fail on the same days - and they do not. The worst run for one is the best run for the other. That is not something to average away; it is the whole reason you keep both."
+  "simple": "Four examiners with four different marking styles all grade the same essay, and we average their marks. That sounds like a panel. But if they are all really marking the same thing in the same way, the panel adds nothing - and if one of them marks backwards, averaging drags you toward nonsense. The fix is not more examiners on the same reading; it is a second reading."
+ },
+ {
+  "id": "E09",
+  "name": "Re-setting the alert threshold when traffic drifts",
+  "phase": 1,
+  "verdict": "NEGATIVE",
+  "one_line": "Re-tuning the threshold after drift works perfectly and recovers nothing.",
+  "what": "When the environment drifts, scores shift scale and the fixed cut-off calibrated on old data goes stale. The standard response is to re-tune the threshold on drifted data and carry on. This experiment added controlled amounts of noise to the benign traffic and compared keeping the old threshold against re-tuning on the drifted set.",
+  "example": "Clean F1 was 0.4745. At 5 percent noise it fell to 0.2549 and then stayed at 0.2549 all the way to 20 percent noise. The re-tuned threshold did move correctly, from 0.1324 to 0.1877, tracking the shifted distribution - so the mechanism worked exactly as designed and still could not recover a single point.",
+  "path": {
+   "chosen": "Inject Gaussian noise at four levels into the benign validation stream, compare a frozen clean threshold against one re-tuned on the drifted validation set, and report F1 at each level.",
+   "why": "If re-tuning worked, drift handling would be a solved operational problem. It does not, and the flatness of the result points somewhere real, so both numbers were worth having.",
+   "rejected": [
+    {
+     "claim": "Re-pinning the threshold on drifted validation data recovers F1 under drift",
+     "test": "Sigma 0.0, 0.05, 0.1, 0.2 injected noise, frozen vs re-pinned",
+     "result": "Rejected. F1 identical at every level, and the frozen arm collapsed to a fixed degenerate point at 5 percent noise."
+    }
+   ]
   },
-  {
-    "id": "E23",
-    "name": "Reproducing a headline host-model number on a different stack",
-    "phase": 3,
-    "verdict": "PASS",
-    "one_line": "The host score reproduced exactly on a different language version, build, and CPU.",
-    "what": "A reported result had been obtained once, on one machine, with one set of libraries. The project's rule is that a number is not real until it reproduces on a different stack, because switching device arithmetic is known to move results by up to 0.49 here. This experiment re-ran the whole host comparison on a freshly installed older language version with CPU-only libraries, and separately unblocked a missing package that had been forcing three other experiments to skip their sequence-model arms.",
-    "example": "The autoencoder reproduced at 0.7768 plus or minus 0.0050 and the sequence model at 0.7217, matching the earlier digits exactly. Per-family recall showed the one instructive exception: on SSH brute force the sequence model won at 0.511 against the autoencoder's 0.457 - the only family whose order of system calls is strange while its counts look ordinary. Training to 60 epochs collapsed validation accuracy to 0.43 to 0.49 on three of four seeds while test accuracy held.",
-    "path": {
-      "chosen": "Install a second language environment with CPU-only libraries, fix the data path where the archive nested one folder deeper than expected, and re-run the full four-seed comparison with the identical protocol - benign-only training, validation-picked epochs, threshold tuned on validation.",
-      "why": "Reproducing on a deliberately different stack is the strongest available evidence that a number is a property of the method rather than of one machine's arithmetic.",
-      "rejected": [
-        {
-          "claim": "Report F1 alongside AUC as evidence of the host model's quality",
-          "test": "Compare the test set's benign-to-attack ratio against the F1 figure",
-          "result": "Rejected. Six benign traces per attack means any useful cut-off drags in benign lookalikes, so F1 is quoting a base rate. Only the threshold-free AUC is comparable."
-        }
-      ]
-    },
-    "code": {
-      "changed": true,
-      "file": "detection/host_features.py",
-      "before": "DATA_ROOT = <experiments>/ADFA-LD\n# archive extracts one level shallower -> traces invisible",
-      "after": "DATA_ROOT = <experiments>/ADFA-LD/ADFA-LD\n# traces found; host AE and HMM arms run for real",
-      "why": "The nested archive extracts one level less deeply than the data root expected, so every trace was silently missing and the whole sequence-model half of the branch had been skipped or faked."
-    },
-    "code_note": "",
-    "before_after": null,
-    "simple": "We had a number, 0.7768, and no idea whether it was a fact about the method or a fact about our particular machine. So we installed a completely different set of software, ran on the processor instead of the graphics card, and got 0.7768 again. Same digits. On the way we found the reason several experiments had been quietly skipping part of their work: the data was hiding in a folder one level deeper than the code looked."
+  "code": {
+   "changed": false,
+   "file": "",
+   "before": "",
+   "after": "",
+   "why": ""
   },
-  {
-    "id": "E24",
-    "name": "Does accumulated history defeat slow attacks, and what about web attacks?",
-    "phase": 3,
-    "verdict": "PASS",
-    "one_line": "Accumulated history holds near 0.98 against stretched attacks, but is worst for web attacks.",
-    "what": "Two questions that share a code path. First, does the reputation mechanism actually defeat the slow-drip evasion that took the detector to 0.064, or is that weakness permanent? Second, is the combined web-attack band really near 0.9 and tight? This ran both: the dilation sweep against three scoring methods, and a four-seed five-rule comparison on web attacks.",
-    "example": "Against the stretched attack: per-minute scoring 0.8714, 0.3578, 0.0637 at 1x, 2x and 5x; accumulated history 0.9824, 0.9738, 0.9789. On web attacks the combined rank rule gave 0.867 plus or minus 0.057 with a worst seed of 0.784 that still beat the graph-only mean of 0.813 - but reputation blending was the worst rule there at 0.759 plus or minus 0.013.",
-    "path": {
-      "chosen": "Run the dilation factors 1, 2 and 5 through per-minute ranking, causal accumulated history and whole-day averaging; separately run five combining rules over four seeds on web attacks.",
-      "why": "These were the two questions the previous experiments opened and left open, and both run through the same scoring code, so measuring them together cost one pass rather than two.",
-      "rejected": [
-        {
-          "claim": "Accumulated history is the right combining rule everywhere",
-          "test": "Five rules across four seeds on web attacks",
-          "result": "Rejected for short-lived families. Reputation was worst at 0.759 because 62 attacker edges over a handful of windows give it nothing to accumulate."
-        },
-        {
-          "claim": "Accumulated history defeats slow attacks at every dilation factor",
-          "test": "E44 later swept to 10x",
-          "result": "Rejected by E44. At 10x history collapses to 0.098. This experiment's numbers stand only for the 1x-5x range it measured."
-        }
-      ]
-    },
-    "code": {
-      "changed": false,
-      "file": "",
-      "before": "",
-      "after": "",
-      "why": ""
-    },
-    "code_note": "Nothing shipped changed - this was a measurement only. It did change a belief: the production recommendation became family-dependent (reputation where hosts persist, rank-combination where they do not), which the archive now records as an open design question rather than a settled default.",
-    "before_after": {
-      "before": 0.0637,
-      "after": 0.9789,
-      "note": "Port-scan AUC at 5x time-stretch, per-minute scoring versus accumulated history. The rescue holds from 1x to 5x and does not hold at 10x, where E44 measured a collapse to 0.098."
-    },
-    "simple": "The thief who slowed down five times had beaten the guard completely - 0.87 down to 0.06. But a guard who remembers who has been acting oddly for hours is not fooled by pacing: at every stretch from 1x to 5x they stay above 0.97. There is a catch, added later: at 10x even that guard is fooled, and short-lived attacks are the opposite case where remembering history has nothing to work with.",
-    "killed_by": "E44"
+  "code_note": "Nothing shipped changed - this was a measurement only. The consequence was carried into E14, which retired raw thresholds in favour of rank cuts.",
+  "before_after": {
+   "before": 0.4745,
+   "after": 0.2549,
+   "note": "F1 on clean traffic versus after just 5 percent injected noise. The fact that it then stayed flat through 20 percent noise says the ranking collapsed immediately rather than degrading gradually."
   },
-  {
-    "id": "E25",
-    "name": "Averaging four models' scores instead of retraining",
-    "phase": 3,
-    "verdict": "NEGATIVE",
-    "one_line": "Averaging four models makes the web score predictable every day, but lands at the average.",
-    "what": "The flaky web-attack family had two candidate fixes: retrain properly, or average the scores of the four already-trained models at inference time, which costs no GPU time at all. Four independently-seeded models make partly independent mistakes, so the average should cancel the run-to-run wobble. The purpose here was to find out which fix was actually needed before paying for the expensive one.",
-    "example": "The ensemble scored 0.808 on web attacks against a single-model band of 0.813 plus or minus 0.091, and 0.753 on the infiltration control whose single-model band was plus or minus 0.012. So the ensemble did stabilise - the control landed within 0.002 of its mean - but the web mean came out at the average of the four rather than at the top of them.",
-    "path": {
-      "chosen": "Load all four graph checkpoints, score every window with each, average the node scores, then apply the standard within-window ranking, with an infiltration control that was never seed-fragile.",
-      "why": "Running the cheap option first tells you whether the expensive one is necessary. Including a stable control distinguishes 'the mechanism works' from 'the mechanism does not work'.",
-      "rejected": [
-        {
-          "claim": "Averaging four seeds beats any single seed's mean",
-          "test": "Ensemble score against the four-seed band on web attacks",
-          "result": "Rejected. 0.808 against a 0.813 mean. Averaging cannot manufacture a signal individual models lack."
-        }
-      ]
-    },
-    "code": {
-      "changed": false,
-      "file": "",
-      "before": "",
-      "after": "",
-      "why": ""
-    },
-    "code_note": "Nothing shipped changed - this was a measurement only, and it is kept as a genuinely useful cheap fallback for any family where retraining is expensive or the cause of the variance is not understood.",
-    "before_after": {
-      "before": 0.813,
-      "after": 0.808,
-      "note": "Single-model mean on web attacks versus the four-seed ensemble. The value is not the mean but the reliability: a single model gives a one-in-four chance of landing near 0.68 on any given day, while the ensemble delivers 0.808 every day."
-    },
-    "simple": "Instead of gambling on one student's exam result, average four students who each took the exam. Of course the average is steadier - you never draw the bad day. But the average is the average of those four students, not the best one. Averaging stops you rolling dice; it does not make you smarter. So we then went and found out why one student was worse at this topic.",
-    "killed_by": "E26"
+  "simple": "You have a cut-off mark from last year. The exam gets harder, everyone scores lower, so you move the line down - and it works perfectly, the line is now exactly right. But the students have not just all moved down together; the ranking has scrambled. No line can unscramble a scrambled ranking. So: never cut on an absolute number, always cut on 'top N'."
+ },
+ {
+  "id": "E10",
+  "name": "Comparing against a published rival fairly",
+  "phase": 1,
+  "verdict": "NEGATIVE CONTROL",
+  "one_line": "A published rival is near-equal to ours, so our claim narrows to one family.",
+  "what": "The project needed a real competitor for its own detector, so a published graph-based design was ported and run under exactly our protocol. Two questions: does it reproduce its own published numbers here, and is our model genuinely better or just better than a weak implementation?",
+  "example": "The port cleared 0.997 overall and on five of seven attack families it was indistinguishable from ours, both at ceiling. The entire gap lived in one family: the port swung between 0.9407 and 0.9960 across seeds while ours held 0.9973 to 0.9984.",
+  "path": {
+   "chosen": "Retrain both models per seed on the same benign day under the held-out-family protocol, four seeds each, and report per-family worst cases rather than only averages.",
+   "why": "Without a verified competitor, every 'we beat X' claim in the report is unfalsifiable. The narrow claim that survives is about consistency on the one family where graph topology carries no signal.",
+   "rejected": [
+    {
+     "claim": "Our model beats the published design overall",
+     "test": "4 seeds, 7 held-out families, both trained identically",
+     "result": "Rejected as unfalsifiable noise-chasing: both models sit at 0.999 on this benchmark."
+    }
+   ]
   },
-  {
-    "id": "E26",
-    "name": "Choosing when to stop training instead of guessing",
-    "phase": 3,
-    "verdict": "PASS",
-    "one_line": "Held-out stopping points closed the worst seed and tightened the band fivefold.",
-    "what": "E21 traced the web family's wide band to two of four seeds converging to twice as bad a final loss at a fixed 200-epoch budget. Fixed-length training rewards a lucky start. The host pillar had solved this exact problem two weeks earlier by choosing its stopping point on validation data; this experiment ported that discipline to the network pillar, holding out the last fifth of the training day as validation and keeping the best checkpoint seen.",
-    "example": "Web attacks per seed: 0.931 to 0.9195, 0.849 to 0.8765, 0.790 to 0.9130, 0.682 to 0.8906. Band 0.813 plus or minus 0.091 to 0.900 plus or minus 0.017. The single most telling number is seed 1's chosen stopping point: epoch 17. At a fixed 200 it was being graded on its epoch-200 overtrained self, 183 epochs past its own best.",
-    "path": {
-      "chosen": "Hold out the last 20 percent of training windows as validation, time-ordered so nothing leaks, track validation loss each epoch and keep the best state, raise the budget from 200 to 400 epochs because the optimum may sit later, and make the held-out fraction the default rather than an option.",
-      "why": "The diagnosis named undertraining as the cause, and the host pillar had already demonstrated both the fix and the discipline of applying it. Raising the budget was necessary because picking a best epoch inside a truncated budget is the same error this project had been burned by twice.",
-      "rejected": [
-        {
-          "claim": "Averaging four seeds is the right fix for a wide band",
-          "test": "Compare E25's ensemble against validation-picked stopping",
-          "result": "Rejected. Validation-picked stopping reached 0.900 plus or minus 0.017 against the ensemble's 0.808, because it fixed the cause rather than the symptom."
-        }
-      ]
-    },
-    "code": {
-      "changed": true,
-      "file": "experiments/E17_retrain_improved/exp_e17_retrain_improved.py",
-      "before": "for epoch in range(200):\n    train(model)   # keep whatever falls out at epoch 200",
-      "after": "for epoch in range(400):\n    train(model)\n    if val_loss < best: best = snapshot  # --val-frac 0.2",
-      "why": "Picking the stopping point on held-out validation data removes the fixed-budget bias that rewarded lucky starts, and making it the default means no future checkpoint ships without one."
-    },
-    "code_note": "",
-    "before_after": {
-      "before": 0.813,
-      "after": 0.9,
-      "note": "Web-attack band, fixed 200-epoch budget versus validation-picked stopping. The band tightened from plus or minus 0.091 to plus or minus 0.017 and the bad tail at 0.682 is gone."
-    },
-    "simple": "Four students were all told 'study for exactly 200 minutes, then we test you'. Two of them had almost finished learning and two had long since gone round in circles - and we only noticed because the two who learned fastest also got the highest scores. Now we hold back a slice of the study material, watch progress, and call time when each student peaks. One of them peaked at minute 17 and had been marked on minute 200. The scores went up and the wobble shrank fivefold.",
-    "kills": "E25"
+  "code": {
+   "changed": false,
+   "file": "",
+   "before": "",
+   "after": "",
+   "why": ""
   },
-  {
-    "id": "E27",
-    "name": "Training on both datasets at once",
-    "phase": 3,
-    "verdict": "NEGATIVE",
-    "one_line": "One model trained on both datasets learned neither well, setting the agenda for transfer work.",
-    "what": "The project had two detectors, each excellent on the dataset it was trained on and useless on the other. The obvious fix, and the one everyone tries first, is to train on both. This experiment concatenated both training days, retrained, and scored against both scorecards to see whether one checkpoint could cover both sites.",
-    "example": "Against the corrected data it held on four families (patator 0.993, floods 0.981, intrusion 0.799, port scans 0.963) and broke on two (web attacks 0.991 to 0.731, floods 0.991 to 0.935). Against the original data it fixed the weak families but broke the strong ones - port scans fell from 0.871 to 0.578 and floods from 0.899 to 0.632. The validation trace explains it: the best stopping point was epoch 17.",
-    "path": {
-      "chosen": "Concatenate both datasets (529,918 plus 371,624 flows into 974 graphs), train with validation-picked stopping and a raised budget, then run both scorecards against the single combined checkpoint.",
-      "why": "Pooling is the first thing anyone tries, so measuring it properly was necessary before spending effort on sophisticated alternatives. The validation trace gives the mechanism, not just the verdict.",
-      "rejected": [
-        {
-          "claim": "One model trained on both datasets ships everywhere",
-          "test": "Both scorecards against the combined checkpoint",
-          "result": "Rejected. It learned a compromise that fits neither, visible as a best epoch of 17 out of a 400 budget."
-        }
-      ]
-    },
-    "code": {
-      "changed": true,
-      "file": "experiments/E17_retrain_improved/exp_e17_retrain_improved.py",
-      "before": "train(df=monday_improved)",
-      "after": "train(df=monday_improved, extra_monday=monday_original)\n# --extra-monday: concatenates a second training day",
-      "why": "A flag was added so the pooling attempt could be run reproducibly from the same trainer; the resulting checkpoint is kept as evidence of the failure and is explicitly never served."
-    },
-    "code_note": "",
-    "before_after": {
-      "before": 0.971,
-      "after": 0.963,
-      "note": "PortScan against the corrected data, single-dataset versus combined training. The pool did roughly as well on its own data while collapsing on the other (0.578 against the original), which is the real cost."
-    },
-    "simple": "We have two schools, each with its own idea of what a normal day looks like. The obvious idea is one detector that learned both. It became the average of the two ideas, which fits neither - you could see it in the training log, which peaked almost immediately and then started forgetting. Two genuinely different populations are not one bigger population. That is not domain adaptation; that is just averaging two incompatible answers.",
-    "killed_by": "E29"
+  "code_note": "The only harness change was a determinism-flag split in the experiment runner, so screening runs could skip the determinism cost without changing the recorded protocol. No shipped code or config changed.",
+  "before_after": null,
+  "simple": "We wanted to say 'our detector is better'. To be allowed to say that, we had to actually run the competitor properly - otherwise we might be beating a bad copy. When we did, the competitor was excellent: on six of seven attacks we tied. The one place we genuinely won was the attack where the graph shape carries no information, where the rival wobbled between 0.94 and 0.99 and we stayed above 0.997.",
+  "nums": [
+   [
+    "Competitor, worst seed",
+    0.9407
+   ],
+   [
+    "Competitor, best seed",
+    0.996
+   ],
+   [
+    "Ours, worst seed",
+    0.9973
+   ],
+   [
+    "Ours, best seed",
+    0.9984
+   ]
+  ]
+ },
+ {
+  "id": "E11",
+  "name": "Does the detector work on encrypted traffic?",
+  "phase": 1,
+  "verdict": "BUG",
+  "one_line": "The scary encrypted-traffic number came from a measurement bug, not a model blind spot.",
+  "what": "A reviewer objection is blunt: most real traffic is encrypted, so a detector that only reads plaintext is a museum piece. The useful half of this experiment is a static audit of all 76 input features - every one is a header statistic like packet sizes and timing gaps, and none needs the decrypted content. The empirical half then tried to score only the encrypted slice of traffic, and got a number so bad that it was written up as a permanent limitation.",
+  "example": "Scoring only port-443 traffic gave 0.2139 on port scans against 0.6604 on the rest. But the audit found the attackers barely used port 443 at all: for two of three families the encrypted slice contained zero attacks, and for port scans it contained five attacker edges - a sample whose confidence interval runs from 0.71 to 1.00.",
+  "path": {
+   "chosen": "Split the day's flows by destination port, build separate graphs for each side, score with the shipped checkpoint, and report AUC per slice.",
+   "why": "It was the only way to ask whether the encrypted portion of traffic is harder for the detector, using the production checkpoint rather than a toy.",
+   "rejected": [
+    {
+     "claim": "The detector is blind to encrypted traffic",
+     "test": "Port-443-only slice versus the rest, graphs built after the split",
+     "result": "Rejected by E13. Splitting before building graphs fragmented the topology and removed the very feature that catches a scan, and the slice mostly contained no attacks at all."
+    }
+   ]
   },
-  {
-    "id": "E28",
-    "name": "Confirming the web-attack fix across all four seeds",
-    "phase": 3,
-    "verdict": "PASS",
-    "one_line": "The four-seed band confirmed the fix: the bad tail is gone, band five times tighter.",
-    "what": "The previous experiment reported a before-and-after on web attacks but only spot-checked two seeds. This closed the loop properly by running all four validation-picked checkpoints on the corrected web-attack day with the same protocol as every other measurement, so the headline could be a band rather than a spot check.",
-    "example": "Seed by seed: 0.931 to 0.9195, 0.849 to 0.8765, 0.790 to 0.9130, 0.682 to 0.8906. Band 0.813 plus or minus 0.091 to 0.900 plus or minus 0.017. The two undertrained seeds gained 0.123 and 0.209; the two already-fine seeds moved by -0.012 and +0.028.",
-    "path": {
-      "chosen": "Score web attacks with all four validation-picked checkpoints (best epochs 215, 17, 78, 77) using the standard within-minute ranking and the same corrected-data protocol as every other number in the archive.",
-      "why": "A fix reported on two seeds is a spot check. The project's own rule is that a headline must be a band, and the claim that changed the report's summary sentence needed the full four.",
-      "rejected": []
-    },
-    "code": {
-      "changed": false,
-      "file": "",
-      "before": "",
-      "after": "",
-      "why": ""
-    },
-    "code_note": "Nothing shipped changed - this was a measurement only. It promoted the four validation-picked checkpoints to the ones actually served, having been produced by E26.",
-    "before_after": {
-      "before": 0.813,
-      "after": 0.9,
-      "note": "Web-attack band before and after, with the standard deviation falling from 0.091 to 0.017. The two already-good seeds barely moved, which is what a targeted fix rather than noise looks like."
-    },
-    "simple": "We had claimed the web-attack problem was fixed, but we had only checked two of the four attempts. Now we checked all four. The two that had not been learning finished learning and jumped by 0.12 and 0.21; the two that were already fine did not move at all. That asymmetry is the signature of a real fix - noise would have moved all four. Web attacks went from the one embarrassing number in the table to an ordinary one."
+  "code": {
+   "changed": false,
+   "file": "",
+   "before": "",
+   "after": "",
+   "why": ""
   },
-  {
-    "id": "E29",
-    "name": "Adapting one trained model to a new site",
-    "phase": 3,
-    "verdict": "PASS",
-    "one_line": "Adapting to a new site while replaying old data holds both sites at 0.90.",
-    "what": "Pooling the two training datasets had already been rejected. A security team deploying at a new site cannot retrain from scratch there, so the question is how much work it takes to adapt an existing model. Three routes were tried in order: run both specialists and take the higher score, fine-tune on the new site alone, and fine-tune while mixing a fifth of the old site's data into every batch.",
-    "example": "Single specialists score 0.8714 and 0.9708 on their own site and 0.4734 and 0.5477 on the other. The dual-max ensemble scored 0.4749 and 0.6169 - worse than either parent. Plain fine-tuning reached 0.8685 on the new site but dragged the old site down to 0.8308. Replay-tuning held both: 0.9056 and 0.9033.",
-    "path": {
-      "chosen": "Start from the model that already knows the source site, train for 20 epochs on the target site's own benign traffic with 20 percent of the source site's graphs mixed into every batch, and validate that neither side degrades.",
-      "why": "This is the third of three routes and the only one that respected both populations instead of averaging or overwriting them. It is bounded, needs no labels, and produces a reproducible recipe.",
-      "rejected": [
-        {
-          "claim": "Running both specialists and taking the higher score covers both sites",
-          "test": "Element-wise maximum of the two models' scores, no retraining",
-          "result": "Rejected. 0.4749 and 0.6169, worse than either parent - max keeps the higher score, so a false alarm from either parent survives."
-        },
-        {
-          "claim": "Fine-tuning on the new site alone is enough",
-          "test": "20 epochs at low learning rate on target benign data",
-          "result": "Rejected. 0.8685 on target but 0.8308 on source, down from 0.9708 - the source model was overwritten."
-        }
-      ]
-    },
-    "code": {
-      "changed": true,
-      "file": "experiments/E17_retrain_improved/exp_e17_retrain_improved.py",
-      "before": "for epoch in range(20):\n    for batch in target_batches:   # source overwritten",
-      "after": "for epoch in range(20):\n    for batch in target_batches + 0.2*source_batches:",
-      "why": "The source distribution never leaves the training set, so it cannot be forgotten, and because only a fifth of each batch is source data, learning the target costs roughly nothing."
-    },
-    "code_note": "",
-    "before_after": {
-      "before": 0.4749,
-      "after": 0.9056,
-      "note": "Port-scan AUC on the target site, dual-max ensemble versus replay-tuning. Replay-tuning also holds the source site at 0.9033, where dual-max manages 0.6169 and plain fine-tuning drops it to 0.8308."
-    },
-    "simple": "We had a teacher trained on one school, and we needed them to also work in another. Merging both schools' materials gave someone who half-remembers both. Sending only the new school's material gave someone brilliant at the new school who had completely forgotten the old one. The fix was to keep a fifth of the old school's homework in every batch. Twenty epochs of that, and the teacher scored above 0.90 in both schools. We have only proved this on one attack, the easiest one.",
-    "kills": "E27"
+  "code_note": "Nothing shipped changed. The flawed procedure and the flawed numbers are both kept deliberately in the repository so the error stays visible; the correct procedure lives in E13.",
+  "before_after": {
+   "before": 0.6604,
+   "after": 0.2139,
+   "note": "The rest-of-traffic versus encrypted-slice AUC that started this whole thread. The 0.2139 is wrong: it measured a graph cut in half with the attacks' other edges deleted, on a slice that held five attacker edges."
   },
-  {
-    "id": "E30",
-    "name": "Measuring what fake network connections cost",
-    "phase": 3,
-    "verdict": "NEGATIVE CONTROL",
-    "one_line": "Faking connections costs the attacker about 0.016 accuracy per edge, cheap but not free.",
-    "what": "Before testing any defence against tampering, or any further evasion, the project needed a measured baseline for what tampering costs the actual shipped detector rather than a toy. Two primitives from the published attack literature were ported: giving the attacker extra connections to popular hosts, and inventing brand-new ordinary hosts that only connect to the attacker. This is the reference number every later robustness experiment is judged against.",
-    "example": "Clean scoring was 0.8714. One injected fake connection gave 0.8553 plus or minus 0.0087, and one invented host 0.8523 plus or minus 0.0134. Across the full sweep the slope was about -0.016 AUC per injected edge, so an attacker could hide behind 20 decoy hosts for roughly 0.3 AUC - real, but not the free lunch the literature sometimes implies.",
-    "path": {
-      "chosen": "Score the shipped checkpoint on the port-scan day with edge injection over k = 0, 1, 2, 5, 10, 20 and node injection over n = 0, 1, 2, 4, 8, three injection seeds each, excluding the invented hosts from the scored population because they are neither attack nor ordinary.",
-      "why": "Defining the per-edge slope as a common currency is what lets a later defence experiment claim it bought robustness, rather than each experiment inventing its own yardstick.",
-      "rejected": []
+  "simple": "We wanted to know whether the guard could spot a thief who was using a locked door. We got a terrible score and wrote it up as 'the guard cannot see through encryption'. But we had cut the building in half before the guard walked through it - the thief's other doors vanished, which is exactly what gave them away. So we re-ran it properly, and the guard was fine.",
+  "killed_by": "E13"
+ },
+ {
+  "id": "E12",
+  "name": "Attacking by going slowly instead of cleverly",
+  "phase": 1,
+  "verdict": "NEGATIVE",
+  "one_line": "Stretching the same attack over five times the wall-clock time destroys the detector for free.",
+  "what": "Every defence and evasion tested so far worked by changing the shape of the network graph. This one changes nothing except timing: the identical scan, the identical endpoints, the identical number of connections, simply spread over five times as long. The detector scores one minute at a time, so per-minute connection counts fall below anything unusual. This experiment decided the project's stance on timing attacks.",
+  "example": "Unstretched, the detector scored 0.8714. At double speed-stretch it fell to 0.3578, and at five times to 0.0637 - worse than random, meaning the attacker now ranked below typical ordinary hosts. At ten times it stayed flat at 0.0651, because by then there was no per-minute anomaly left to find at all. Reshaping arrivals within a minute changed nothing whatsoever: 0.8714 for all three shapes.",
+  "path": {
+   "chosen": "Take a real port-scan day and stretch the attacker's timeline by factors of 2, 5 and 10, plus three intra-minute reshaping modes as a diagnostic, all against the shipped checkpoint.",
+   "why": "It is the cheapest evasion available - no extra traffic, no fake connections, just patience - so if it works the project has to fix it or disclose it. The intra-minute modes were included specifically to separate 'timing within a window' from 'rate across windows'.",
+   "rejected": [
+    {
+     "claim": "Intra-minute arrival timing carries signal worth reading",
+     "test": "Even, front-loaded and back-loaded arrival modes within each window",
+     "result": "Rejected. Identical 0.8714 in all three modes, which proved the model uses only per-window totals."
     },
-    "code": {
-      "changed": false,
-      "file": "",
-      "before": "",
-      "after": "",
-      "why": ""
-    },
-    "code_note": "Nothing in the project changed - this is explicitly a control. Its contribution is the reusable scoring helper and the per-edge slope definition that E04 and E12 both report.",
-    "before_after": {
-      "before": 0.8714,
-      "after": 0.8553,
-      "note": "Clean AUC versus one injected fake edge. Over the full sweep that is a slope of about -0.016 per edge, which is the robustness currency later experiments must beat."
-    },
-    "simple": "Before we can say whether we can defend against someone faking their movements, we need to know what faking costs them. The answer: about one and a half points of accuracy for every fake connection, so twenty fake friends buys them roughly a third of an AUC. It works, it is cheap, and it is not free - and this is the number any proposed defence has to beat."
+    {
+     "claim": "The per-window anomaly keeps degrading between x5 and x10",
+     "test": "Compare x5 and x10 AUC",
+     "result": "Rejected as gradual degradation. The numbers are flat, so the signal was gone rather than fading."
+    }
+   ]
   },
-  {
-    "id": "E31",
-    "name": "Can camouflage change the top reasons an alert shows?",
-    "phase": 3,
-    "verdict": "NEGATIVE",
-    "one_line": "The top reason an analyst reads survives camouflage 94 percent of the time.",
-    "what": "A companion to an earlier experiment asked a cruder and more practical version of the same question: the system shows analysts the top few features that caused an alert. If an attacker camouflages their activity, does that list change? If it does, an analyst reading the top reason on a camouflaged attack is being misled, and the dashboard needs a warning. The answer decides what the dashboard is allowed to claim.",
-    "example": "At threshold 0.1324 with 228 true positives, the top-1 feature changed under mimicry 6.6 percent of the time against a chance rate of 0.5 percent; top-3 changed 7.9 percent against 2.2 percent; top-5 changed 35.1 percent against 3.3 percent. So the headline feature is stable and the fifth through tenth are not.",
-    "path": {
-      "chosen": "Apply the three mimicry probes to already-flagged attacks and measure how often each top-ranked feature changes position, with a random-permutation flip rate as the chance control.",
-      "why": "Without the random control, a 6.6 percent flip rate means nothing - it could just be measurement jitter. The ratio to chance is what makes the 3.6x to 24.6x figures meaningful.",
-      "rejected": [
-        {
-          "claim": "The explanation list is unstable enough to require an uncertainty indicator",
-          "test": "Top-1 flip rate against the chance rate",
-          "result": "Rejected. 94 percent of the time the single most-attributed feature survives, so the practical conclusion is to show only the top three and say nothing about the tail."
-        }
-      ]
-    },
-    "code": {
-      "changed": false,
-      "file": "",
-      "before": "",
-      "after": "",
-      "why": ""
-    },
-    "code_note": "Nothing shipped changed - the README is explicit that the consequence is a dashboard policy, not a code change: show top-3 only, and do not claim the tail is meaningful.",
-    "before_after": null,
-    "simple": "When the alarm goes off, it prints the reasons, best first. Can a thief rearrange their behaviour so the reason printed changes? Sometimes - the list is 3 to 25 times more likely to change than pure chance. But the single top reason survives 94 percent of the time, and reasons five through ten change constantly. So the dashboard should print three reasons and admit the rest is noise."
+  "code": {
+   "changed": true,
+   "file": "harness/graph_techniques.py",
+   "before": "# no timing primitives existed;\n# only structural (edge/node injection) attacks were available",
+   "after": "def spread_dilate(f): ...   # stretch the attacker timeline by f\ndef burst_shape(mode): ...  # 'even' | 'front' | 'back'",
+   "why": "There was no way to express a pacing attack at all, so the two timing primitives were added to the shared attack harness and flagged there for review by the graph-techniques owner."
   },
-  {
-    "id": "E32",
-    "name": "Giving each attack family its own alert threshold",
-    "phase": 3,
-    "verdict": "NEGATIVE",
-    "one_line": "Per-family thresholds tuned to the same value as the global one and made recall worse.",
-    "what": "The host detector uses a single cut-off for all six attack families. If each family naturally produced a different score distribution, a separate threshold per family should raise overall recall - and it was the obvious fix for the one family the detector handles worst. This experiment tuned a threshold per family on that family's own validation rows and compared against the single global threshold.",
-    "example": "All six tuned thresholds landed between 0.1323 and 0.1360, a spread of plus or minus 0.4 percent around the global 0.1324. Macro recall fell from 0.6096 to 0.4772 and macro F1 from 0.4745 to 0.1734 - but the F1 collapse was an accounting artefact, since global F1 is computed on a pooled set with six benign per attack while per-family F1 is computed on near-balanced sets.",
-    "path": {
-      "chosen": "For each of the six families, tune a threshold on that family's validation rows, apply it to that family's test rows, and compare macro-averaged recall and F1 against the single global threshold.",
-      "why": "The raw tuned values turn out to be the informative part: their 0.4 percent spread shows the score distributions were never different enough for per-family cuts to find, so the tuning was fitting noise.",
-      "rejected": [
-        {
-          "claim": "Per-family thresholds raise overall recall",
-          "test": "Macro recall against the global threshold, after per-family optimisation",
-          "result": "Rejected. 0.4772 against 0.6096 global, even with each family optimised."
-        },
-        {
-          "claim": "Per-family F1 of 0.1734 versus global F1 of 0.4745 means a 2.7x regression",
-          "test": "Check the composition of the two test sets",
-          "result": "Rejected as pure base-rate change. The two numbers are not comparable because the benign-to-attack ratio differs; this is the same trap as E07's shrinking edge count."
-        }
-      ]
+  "code_note": "",
+  "before_after": {
+   "before": 0.8714,
+   "after": 0.0637,
+   "note": "Detector AUC before and after stretching the same attack over five times the wall-clock time. This is the most serious negative in the archive and it is a property of scoring one minute at a time, not a bug."
+  },
+  "simple": "The guard watches one minute of the CCTV at a time and shouts if anyone opens ten doors in that minute. A thief opens exactly the same ten doors, just spread over an hour instead of a minute. Nothing about the theft changed - same doors, same time, no extra cost - and now the guard sees one door a minute, which is ordinary. From 0.87 down to 0.06, below ordinary."
+ },
+ {
+  "id": "E13",
+  "name": "Redoing the encrypted-traffic test correctly",
+  "phase": 1,
+  "verdict": "PASS",
+  "one_line": "Scored properly, encrypted traffic is slightly easier for the detector than the rest, not harder.",
+  "what": "This experiment rebuilt the encrypted-traffic evaluation in the correct order and answered the real reviewer question. The fix is a single change in sequence: build the graph on all the traffic first, score it, and only then filter the scored edges by port. That way the attacker's non-encrypted connections are still present while the graph is being built, exactly as in production. Three verification checks were run alongside to make sure the answer was not itself an artefact.",
+  "example": "The old method gave 0.2139 on port-443 scan traffic. The corrected method gave 0.8935 on that slice and 0.8600 on the rest - the encrypted slice is slightly easier. The verification checks: a Monday threshold applied to Friday gave ranking that held (AUC 0.9998) but precision of only 0.037, meaning 27 alerts for 1 real attacker; the small slice's confidence interval ran 0.708 to 1.000; and the causal version of the fusion scored 0.9997 against 1.0000 for a version that peeked at the future.",
+  "path": {
+   "chosen": "Run four arms - the old broken procedure kept as a control, the corrected port-conditioned version, a multi-window variant, and a cross-window reputation variant - and pair them with three risk checks on transfer, small-sample noise, and causality.",
+   "why": "E11's conclusion was confidently wrong, so re-running it correctly was necessary before anything could be written in the report. Keeping the old procedure in the same run makes the difference attributable to the ordering change alone.",
+   "rejected": [
+    {
+     "claim": "Small slices with high AUC are quotable results",
+     "test": "Confidence interval on the five-positive port-443 slice",
+     "result": "Rejected. Interval 0.708 to 1.000, so the apparent lift from 0.89 to 1.00 is inside the noise of five samples."
     },
-    "code": {
-      "changed": false,
-      "file": "",
-      "before": "",
-      "after": "",
-      "why": ""
+    {
+     "claim": "Whole-day averaging can be shipped",
+     "test": "Transductive whole-day mean versus causal running mean",
+     "result": "Rejected for deployment. 1.0000 versus 0.9997, and only the causal form can run live; that gap became the shipped module."
+    }
+   ]
+  },
+  "code": {
+   "changed": true,
+   "file": "experiments/E13_tls_fix/exp_e13_tls_fix.py",
+   "before": "split df by port -> build graphs -> score -> filter edges\n# out_degree collapses; attacker's other edges are gone",
+   "after": "build graphs (full) -> score -> filter edges by port\n# out_degree intact, attacker's edges still inflate it",
+   "why": "One change in the order of operations fixes the fragmented topology; without it the measurement destroys the signal and then reports the wreckage."
+  },
+  "code_note": "",
+  "before_after": {
+   "before": 0.2139,
+   "after": 0.8935,
+   "note": "Port-443 scan AUC under the broken order of operations versus the corrected one. Same checkpoint, same data - the entire gap was the order in which the graph was built."
+  },
+  "simple": "We cut the CCTV footage into two piles - encrypted doors and everything else - and then asked the guard to look at the encrypted pile alone. The guard missed almost everything, which sounded like proof that the guard cannot see through encryption. But cutting the footage first deleted the thief's visits to the other doors, and those visits were the clue. Watch the whole thing, then filter what you report: 0.21 becomes 0.89.",
+  "kills": "E11"
+ },
+ {
+  "id": "E14",
+  "name": "Turning three verified risks into shipped safeguards",
+  "phase": 1,
+  "verdict": "PASS",
+  "one_line": "The three ways our numbers could mislead us were fixed in production code.",
+  "what": "E13 had verified three risks: a threshold number does not travel between days, a tiny slice produces confident nonsense, and an averaging method that needs to see the future cannot ship. This experiment did not run a new comparison - it changed the production code so each risk could not recur. Each risk mapped to exactly one defect and each defect to exactly one module.",
+  "example": "Risk one: a Monday-tuned threshold applied on Friday caught the attacker every time but flagged 27 hosts to find 1 attacker - precision 0.037. It was replaced by a top-k cut plus a rolling percentile, verified live by running the full pipeline over 7,374 alerts and getting exactly 10 flagged. Risk two: a five-positive slice with AUC 0.8935 has a confidence interval of 0.708 to 1.000, so every evaluation script now prints the interval and a verdict. Risk three: whole-day averaging scored 1.000 while the causal running mean scored 0.9997, and only the causal form can run live.",
+  "path": {
+   "chosen": "Write three small modules in the production package and wire them in, then re-verify after shipping by replaying two known failures.",
+   "why": "An experiment that only writes a caveat into a report leaves the mistake available to the next person. Putting the guard rails in the shipped package makes them the default.",
+   "rejected": []
+  },
+  "code": {
+   "changed": true,
+   "file": "detection/thresholds.py",
+   "before": "thr = frozen_quantile(monday_scores, 0.95)\nalert = score > thr   # precision 0.037 on Friday",
+   "after": "flagged = topk_mask(scores, k)\nthr = RollingPercentile().update(scores).threshold()",
+   "why": "A threshold is an absolute value on a scale that drifts; a rank cut transfers by construction because it depends only on the ordering. The old path is left unchanged so existing callers do not break."
+  },
+  "code_note": "",
+  "before_after": {
+   "before": 0.037,
+   "after": 0.9907,
+   "note": "Precision 0.037 with a frozen Monday threshold on Friday, versus the cross-window reputation path which recovered 0.9907 on the rest of that traffic. Paired with a live pipeline run over 7,374 alerts that flagged exactly the top 10."
+  },
+  "simple": "Three ways we had fooled ourselves, each now blocked in code. First: a pass mark from Monday does not mean anything on Friday, so we cut by 'top ten' instead. Second: a result computed from five data points looks as confident as one from fifty thousand, so the code now refuses to let you quote it. Third: an average that includes next hour's data is cheating, so the live version only ever looks backwards."
+ },
+ {
+  "id": "E15",
+  "name": "The first all-attack-family scorecard",
+  "phase": 1,
+  "verdict": "NEGATIVE CONTROL",
+  "one_line": "The first scoreboard looked strong, and turned out to be flattering a polluted dataset.",
+  "what": "Everything up to here measured one attack at a time, often on a single seed. The report needed one table covering all seven held-out attack families with error bars and, crucially, where each attacker actually ranked in the queue. This produced that table - and it became the clean control that made a later contamination finding measurable.",
+  "example": "Patator 0.9629, DoS 0.8832, WebAttacks 0.9299, Infiltration 0.5768, Botnet 0.4597, PortScan 0.8714, DDoS 0.8988. But read the rank column: every family put its attacker in the top 27 out of tens of thousands. Botnet scored below chance at 0.4597 and still ranked its attacker first out of everything.",
+  "path": {
+   "chosen": "Score the shipped checkpoint on every family on the original dataset, reporting AUC with confidence intervals, the best attacker rank, and a port-443 slice with its verdict.",
+   "why": "Rank is reported alongside AUC because rank asks a different and more operationally useful question: not 'can you classify every flagged edge' but 'is the actual attacker near the top'.",
+   "rejected": [
+    {
+     "claim": "Botnet's below-chance AUC of 0.4597 means the detector fails on botnets",
+     "test": "Compare AUC against the best attacker rank",
+     "result": "Rejected as a label-inflation artefact. The 21,060 positive edges are mostly ordinary traffic; the attacker itself still ranked first."
+    }
+   ]
+  },
+  "code": {
+   "changed": false,
+   "file": "",
+   "before": "",
+   "after": "",
+   "why": ""
+  },
+  "code_note": "Nothing shipped changed - this was a measurement only. The script was written with checkpoint and output arguments so it could be reused for the clean-data card.",
+  "before_after": null,
+  "simple": "We put every attack on one report card for the first time. Some numbers looked great - around 0.9 for four of them. But one looked terrible, 0.46, worse than guessing, and yet the actual attacker was still ranked number one out of tens of thousands. That told us the scoring method itself was the problem, not the detector. It also told us this card was measuring something about our data rather than about our system.",
+  "killed_by": "E16",
+  "nums": [
+   [
+    "PortScan",
+    0.8714
+   ],
+   [
+    "Infiltration",
+    0.5768
+   ],
+   [
+    "Botnet",
+    0.4597
+   ]
+  ]
+ },
+ {
+  "id": "E16",
+  "name": "The same scorecard on corrected data",
+  "phase": 2,
+  "verdict": "PASS",
+  "one_line": "Four of seven attacks collapsed on corrected data, proving the numbers measured the dataset.",
+  "what": "The dataset used for all the headline numbers was a public release that published error analyses show to be broken - it labels failed attacks as if they succeeded, and its Thursday rows are 63 percent junk. This experiment re-scored the exact same shipped checkpoint on a regenerated, relabelled version of the same captures, with the same protocol, to find out whether the model was real or the data was flattering it.",
+  "example": "Same checkpoint, original data versus corrected data: Patator 0.963 to 0.186, WebAttacks 0.930 to 0.083, DoS 0.883 to 0.467, PortScan 0.871 to 0.467. Only DDoS (0.899 to 0.908) and the two families whose labels barely changed survived. The experiment also found and fixed two of its own bugs in the process.",
+  "path": {
+   "chosen": "Download the corrected release, exclude 11,979 flows labelled as attempted attacks, cut families by label rather than by filename, and score each day file separately.",
+   "why": "Holding the checkpoint and the protocol fixed while swapping only the dataset is the cleanest possible isolation of the training-data variable. Excluding attempted attacks is not a tuning choice; it is the pollution fix itself.",
+   "rejected": [
+    {
+     "claim": "The original release's numbers are a property of the detector",
+     "test": "Same checkpoint, same protocol, corrected dataset",
+     "result": "Rejected. Four of seven families fell by 0.40 to 0.85 AUC."
     },
-    "code_note": "Nothing shipped changed - one global threshold stays. A further practical objection is recorded: per-family thresholds require knowing the family at inference time, which an unsupervised zero-day detector by definition does not have.",
-    "before_after": {
-      "before": 0.6096,
-      "after": 0.4772,
-      "note": "Global recall versus per-family macro recall. The honest comparison is recall on attacks, since the F1 figures are computed on differently composed test sets and are not comparable."
+    {
+     "claim": "Concatenating day files before scoring is equivalent to scoring per day",
+     "test": "Infiltration under the two procedures",
+     "result": "Rejected. 0.76 pooled against 0.93 per day, because relative time buckets merged different days into shared windows."
+    }
+   ]
+  },
+  "code": {
+   "changed": true,
+   "file": "experiments/E16_card_clean/exp_e16_report_card_improved.py",
+   "before": "df = pd.concat([mon, tues, wed, thu, fri])\nscore(df)  # windows are relative to frame start -> days merged",
+   "after": "for day_file in days:\n    score(pd.read_csv(day_file))\npool(edge_scores)  # per-day scoring, then pool edges",
+   "why": "Time buckets were computed relative to the start of the concatenated frame, so Tuesday through Thursday collapsed into shared windows and the graphs were nonsense. Scoring each day file separately fixes both this and the AUC dilution from pooling."
+  },
+  "code_note": "",
+  "before_after": {
+   "before": 0.963,
+   "after": 0.186,
+   "note": "Patator AUC for the shipped checkpoint, original versus corrected data. The gap of 0.777 is the headline of the whole archive: the old scorecard was measuring the dataset's construction, not the detector."
+  },
+  "simple": "We finally ran our detector on a corrected copy of the same recordings, and four of our seven scores collapsed - one from 0.96 to 0.19. Nothing about the detector had changed. That is the uncomfortable but valuable lesson: a model trained on a flawed dataset learns that dataset's idea of normal, so it flags the wrong things on correct data. It is also why the original-trained and corrected-trained models each work only on their own testbed.",
+  "kills": "E15"
+ },
+ {
+  "id": "E17",
+  "name": "Retraining the same architecture on corrected data",
+  "phase": 2,
+  "verdict": "PASS",
+  "one_line": "Same architecture, one changed variable, and five of seven attacks came back.",
+  "what": "E16 left two possible explanations for the collapse: either the model had learned the old dataset's idea of normal, or the architecture simply cannot represent these attacks. This experiment separates them by retraining the identical model - same layers, same widths, same training length, same seed - on the corrected benign data, then re-running both scorecards. If the scores return, the architecture was never at fault.",
+  "example": "On corrected data: Patator 0.186 to 0.993, DoS 0.467 to 0.991, WebAttacks 0.083 to 0.931, PortScan 0.467 to 0.963, DDoS 0.908 to 0.981. Botnet stayed flat at 0.527 to 0.460, because its command-and-control traffic simply does not look unusual at the level of network connections.",
+  "path": {
+   "chosen": "Retrain the same GraphAutoencoder on corrected benign Monday data (371,624 flows, 486 graphs - near-identical scale to the original, so this is a data-quality swap rather than a data-volume experiment), 200 epochs, seed 0, then score both scorecards.",
+   "why": "Changing only the training data is what makes the result attributable. The near-identical graph count rules out 'it just had more data' as the explanation.",
+   "rejected": [
+    {
+     "claim": "The architecture cannot represent these families, so no amount of data helps",
+     "test": "Retrain identical architecture on corrected data, rescore",
+     "result": "Rejected. Five of seven families moved from 0.08-0.47 to 0.93-0.99."
+    }
+   ]
+  },
+  "code": {
+   "changed": false,
+   "file": "",
+   "before": "",
+   "after": "",
+   "why": ""
+  },
+  "code_note": "No shipped code changed at this point - the experiment produced a new checkpoint and two scorecards. The training script later gained a validation-holdout flag in E26 and an extra-data flag in E27, and became the single trainer for the branch.",
+  "before_after": {
+   "before": 0.186,
+   "after": 0.993,
+   "note": "Patator AUC on corrected data, same architecture, trained on corrected versus original benign data. One variable, a 0.807 swing, which exonerates the architecture."
+  },
+  "simple": "After the collapse we had two possible explanations: the detector is too simple, or it was taught the wrong thing. We rebuilt it with exactly the same parts but taught it from the corrected data. Five of the seven broken scores snapped back to above 0.93. So the detector was never the problem - the textbook was. The one attack that stayed broken is the one that genuinely does not look odd from the network's point of view."
+ },
+ {
+  "id": "E18",
+  "name": "Rebuilding the per-flow model so it can read corrected data",
+  "phase": 2,
+  "verdict": "PASS",
+  "one_line": "Re-pinned to the corrected schema, the flow model proved steadier than the graph model.",
+  "what": "The second pillar, which scores individual network flows rather than graphs, had a sharper version of the same problem: its saved checkpoint could not run on the corrected dataset at all, because the corrected extractor renames 20 of the 76 columns the checkpoint expected. Production code raised a clear error rather than silently scoring rubbish, which was correct behaviour but meant the pillar was unusable. This experiment retrained it against the corrected naming.",
+  "example": "Missing columns went from 20 out of 76 to zero, and the model grew from 87 dimensions to 93 (82 flow columns plus 11 context). Its four-seed band on web attacks was 0.8953 plus or minus 0.0257 - tight, where the graph model's band on the same family was plus or minus 0.091 and flipped wildly on one seed.",
+  "path": {
+   "chosen": "Pin the corrected extractor's 82 numeric columns locally rather than loosening the 76-column assertion that protects the old checkpoint's contract, and let the model size itself to the result.",
+   "why": "The hard assertion is protecting something real, so the honest fix is a second pinning for the new schema. The resulting stability turns out to be the substantive finding.",
+   "rejected": [
+    {
+     "claim": "Relax the expected-feature-count assertion so the old checkpoint loads on the corrected schema",
+     "test": "Compare loosening the assert against pinning 82 columns locally",
+     "result": "Rejected. The assert is the contract that stops a mismatched checkpoint scoring garbage; a local pin satisfies the new dataset without weakening the old guarantee."
+    }
+   ]
+  },
+  "code": {
+   "changed": true,
+   "file": "experiments/E18_retrain_m5a_improved/exp_e18_retrain_m5a_improved.py",
+   "before": "from exp_m5a_revival import pin_canonical\npin_canonical(df)   # asserts EXPECTED_FEATURES == 76, trips on 82",
+   "after": "# pin locally: 82 corrected columns\nmodel = RevivedAE(...)   # 82 flow + 11 context = 93 dims",
+   "why": "The corrected extractor names columns differently and has 82 numeric ones, so the old checkpoint's contract cannot be honoured; a local pin lets the corrected checkpoint exist without loosening the original guard."
+  },
+  "code_note": "",
+  "before_after": {
+   "before": 0.813,
+   "after": 0.895,
+   "note": "Web-attack band for the graph pillar (plus or minus 0.091) versus the retrained flow pillar (plus or minus 0.026). More important than the mean is that the flow pillar's worst seed beats the graph pillar's mean."
+  },
+  "simple": "Our second detector was a book written for one edition of the textbook, and the corrected data was a new edition with 20 renamed chapters - the book literally could not be opened. We printed a new book for the new edition, and discovered something better along the way: the new book is far steadier run to run than the first one. Two detectors that disagree on different days is exactly what you want, because you can cover each other's bad days."
+ },
+ {
+  "id": "E19",
+  "name": "Fusing both pillars against the hardest attack",
+  "phase": 3,
+  "verdict": "PARTIAL",
+  "one_line": "Combining both detectors made the hardest attack worse, until accumulated history replaced fusion.",
+  "what": "One attack family - the botnet - is where the graph detector fails, so it is the family where combining the two detectors has to prove itself. This experiment tried several ways of combining them and measured each against two families the system already handles well as controls.",
+  "example": "On the botnet attack the graph pillar scored 0.3505 and the flow pillar 0.6606. The obvious OR-style combination scored 0.5053 - worse than the better parent, because OR-logic keeps whichever arm is higher and the graph arm's noise is high. Accumulated reputation scored 0.6670, the best botnet number anywhere in the project, while still matching the top on both control families.",
+  "path": {
+   "chosen": "Score the same botnet day with four combining rules - each pillar alone, OR-logic on ranks, maximum rank, and a 50/50 blend of accumulated per-host reputation - with port scans and floods as controls on the same day.",
+   "why": "Botnet is the only family where the graph pillar is not merely uninformative but anti-informative, so it is the case that distinguishes 'fusion helps' from 'fusion hurts'.",
+   "rejected": [
+    {
+     "claim": "Combine both pillars for the weak family and the weak one gets carried",
+     "test": "OR-logic on ranks against each parent alone",
+     "result": "Rejected. 0.66 fell to 0.51, because a below-chance arm contributes noise that OR-logic promotes into every alert."
     },
-    "simple": "We gave each attack family its own pass mark, expecting better results. All six families independently picked almost exactly the same pass mark, which told us their score distributions were never really different - we were just fitting noise. The F1 number looked like a disaster, 0.47 down to 0.17, until we noticed we were comparing a school average against single-subject reports with different class sizes. On the measure that actually compares, recall, one shared pass mark still won."
-  }
+    {
+     "claim": "The graph pillar is merely noisy on botnet",
+     "test": "Ask why it fails on command-and-control traffic",
+     "result": "Rejected as the explanation. C2 conversations look like ordinary client-server traffic, so there is no topology anomaly to find at all."
+    }
+   ]
+  },
+  "code": {
+   "changed": false,
+   "file": "",
+   "before": "",
+   "after": "",
+   "why": ""
+  },
+  "code_note": "Nothing shipped changed - this was a measurement only. The reputation fusion result validated the mechanism E14 had already shipped, and E21 later promoted reputation blending to the default rule.",
+  "before_after": {
+   "before": 0.6606,
+   "after": 0.667,
+   "note": "Botnet AUC for the flow pillar alone versus the reputation-blended result, with the OR-style blend scoring only 0.5053 in between. The network pillar's honest ceiling on botnet is about 0.667."
+  },
+  "simple": "We asked the graph expert and the flow expert to review a case together and take the louder alarm. But on this case the graph expert's opinion is not quiet - it is backwards, so the louder vote was usually wrong. What worked was asking a third question: which host has been slightly odd for hours on end. That got the best score we have ever recorded on this attack."
+ },
+ {
+  "id": "E20",
+  "name": "Remembering history instead of judging each minute alone",
+  "phase": 3,
+  "verdict": "PASS",
+  "one_line": "Averaging a host history instead of judging each minute lifted the weakest family by 0.15.",
+  "what": "One attack family - a slow intruder - was the family that most needed the reputation mechanism, because inside any single minute the loudest host wins and the patient attacker loses. This experiment compared three ways of scoring the identical edges: judge each minute on its own, average over the whole day including minutes you have not reached yet, and average over only the minutes up to now.",
+  "example": "Single-minute scoring 0.760, whole-day averaging 0.9735, past-only averaging 0.9082. The walk-through: an attacker acting mildly across 10 minutes at 0.5 each, versus a victim server hammered once at 0.9 and quiet at 0.1 the rest. The victim averages 0.18 against the attacker's 0.5 - but to know that at minute 3 you would have to see minutes 4 to 10, which is the 0.065 gap.",
+  "path": {
+   "chosen": "Score all 55,202 edges on the corrected attack day three ways - within-minute rank, whole-day mean, and a causal running mean - with the attacker defined as the source host of the intrusion flows (866 positive edges).",
+   "why": "The question was not whether history helps but whether the deployable version, which cannot see the future, still delivers most of the gain. Both numbers were needed to price causality.",
+   "rejected": [
+    {
+     "claim": "Whole-day averaging is the best number to quote",
+     "test": "Compare whole-day mean against past-only running mean",
+     "result": "Rejected for production. 0.9735 requires future windows that a live system does not have; 0.9082 is the honest deployable figure."
+    }
+   ]
+  },
+  "code": {
+   "changed": false,
+   "file": "",
+   "before": "",
+   "after": "",
+   "why": ""
+  },
+  "code_note": "Nothing shipped changed - this was a measurement only, validating the reputation module E14 had already put in production.",
+  "before_after": {
+   "before": 0.76,
+   "after": 0.9082,
+   "note": "Intrusion AUC judged per minute versus judged on accumulated per-host history. The whole-day number of 0.9735 is real but undeployable, because it peeks at minutes that have not happened."
+  },
+  "simple": "Minute by minute, being loud beats being suspicious: a server getting hammered right now outranks a quiet intruder who has been quietly probing for hours. So we started keeping a running memory of each host - not what it did just now, but what it has been doing. The intruder now wins, from 0.76 to 0.91. You lose a little by not being allowed to peek at later minutes, and that cost is exactly the gap between 0.91 and the un-honest 0.97."
+ },
+ {
+  "id": "E21",
+  "name": "Measuring every family over four seeds and picking a fusion rule",
+  "phase": 3,
+  "verdict": "PASS",
+  "one_line": "Four runs per family turned lucky numbers into honest bands; one fusion rule won everywhere.",
+  "what": "Every result so far came from one random seed, and the project's most important methodological fact is that two identical unseeded sweeps once differed by 2.5 points. This experiment ran four seeds of both pillars across all seven families to produce bands, and held a five-way shootout of combining rules on three of those families with the rule required to win everywhere, not be cherry-picked per family.",
+  "example": "Bands: DDoS 0.972 plus or minus 0.001, DoS 0.963 plus or minus 0.020, Patator 0.943 plus or minus 0.029, PortScan 0.948 plus or minus 0.024, Infiltration 0.755 plus or minus 0.012, Botnet 0.456 plus or minus 0.024, WebAttacks 0.813 plus or minus 0.091. Reputation fusion won botnet outright at 0.667 plus or minus 0.012, topped the floods, and tied on port scans.",
+  "path": {
+   "chosen": "Train four seeds of each pillar, score per seed per family with label-based family cuts, attempted attacks excluded and per-day scoring, then compare five combining rules on one day across three families.",
+   "why": "Bands are the only way to tell a real difference from a lucky seed, and the pre-committed requirement that one rule win across families is what stops the shootout from being cherry-picked after the fact.",
+   "rejected": [
+    {
+     "claim": "WebAttacks' wide band is a property of web attacks",
+     "test": "Correlate band width with each seed's final training loss",
+     "result": "Rejected. Seeds 2 and 3 converged to twice as bad a final loss as seeds 0 and 1 at the same fixed budget. The band was measuring undertraining, which became E26."
+    }
+   ]
+  },
+  "code": {
+   "changed": false,
+   "file": "",
+   "before": "",
+   "after": "",
+   "why": ""
+  },
+  "code_note": "Nothing shipped changed - the experiment produced the four-seed checkpoints (the graph band is now served, the flow seeds 1-3 were kept as band evidence but not served) and chose the default combining rule.",
+  "before_after": {
+   "before": 0.931,
+   "after": 0.813,
+   "note": "Not a performance change but a reporting change: the single-seed web-attack number was 0.931, and the honest band is 0.813 plus or minus 0.091. The band, not the best seed, is what the report must carry."
+  },
+  "simple": "We ran everything four times with different random starting points and wrote down the range instead of one number. Most families turned out to be steady - the flood score varied by one thousandth. One family swung wildly, between 0.68 and 0.93. And when we checked why, it was not that the attack was hard, it was that two of the four attempts had not finished learning. A wide band is not a fact about your data; it is a question about your training."
+ },
+ {
+  "id": "E22",
+  "name": "Is the graph detector even the right tool for web attacks?",
+  "phase": 3,
+  "verdict": "PASS",
+  "one_line": "The two detectors fail on different seeds, which is exactly what makes combining them work.",
+  "what": "Before spending a retrain on the flaky web-attack family, this asked a cheaper question: is the graph detector even the right instrument here? A port scan is a matter of how many doors one host opens, which is topology and disappears if you slow the attacker down. A web attack is a matter of packet sizes and spacing, which survive being aggregated into a graph. So the per-flow detector should be steady exactly where the graph detector flips.",
+  "example": "Graph band 0.813 plus or minus 0.091 (seeds 0.931, 0.849, 0.790, 0.682); flow band 0.895 plus or minus 0.026 (0.878, 0.907, 0.865, 0.931). Seed 3 is the graph detector's worst day at 0.682 and the flow detector's best at 0.931. A diagnostic also showed the web attacker scores about a hundredth of the top one percent of ordinary hosts on every single seed - only 104 attack flows among 71,767 scan flows and 288,000 ordinary ones.",
+  "path": {
+   "chosen": "Score web attacks per seed with the flow pillar, and alongside it run a diagnostic on the graph pillar recording each seed's final training loss and where the attacker actually sat in the queue.",
+   "why": "If the intuition about representations is right, the cheap fix is to route the family to the pillar that is already stable. The diagnostic was included to locate the attacker per seed and explain the spread rather than just report it.",
+   "rejected": [
+    {
+     "claim": "The graph detector's web band is wide because web attacks are intrinsically hard",
+     "test": "Compare per-seed final training loss against attacker queue position",
+     "result": "Rejected. Loss and rank track together across seeds - 0.000084 loss with the attacker in the top 10 percent 79 percent of the time, versus 0.000188 with 11 percent."
+    }
+   ]
+  },
+  "code": {
+   "changed": false,
+   "file": "",
+   "before": "",
+   "after": "",
+   "why": ""
+  },
+  "code_note": "Nothing shipped changed - this was a measurement only. Its practical consequence was justifying serving a single flow checkpoint rather than four.",
+  "before_after": {
+   "before": 0.813,
+   "after": 0.895,
+   "note": "Web-attack band for the graph pillar versus the flow pillar. The decisive detail is not the means but that the flow pillar's worst seed is better than the graph pillar's average."
+  },
+  "simple": "Counting how many doors a person opens catches a thief who bursts through a building. It tells you nothing about a con artist who visits one office a day for a month. So we checked whether our two detectors fail on the same days - and they do not. The worst run for one is the best run for the other. That is not something to average away; it is the whole reason you keep both."
+ },
+ {
+  "id": "E23",
+  "name": "Reproducing a headline host-model number on a different stack",
+  "phase": 3,
+  "verdict": "PASS",
+  "one_line": "The host score reproduced exactly on a different language version, build, and CPU.",
+  "what": "A reported result had been obtained once, on one machine, with one set of libraries. The project's rule is that a number is not real until it reproduces on a different stack, because switching device arithmetic is known to move results by up to 0.49 here. This experiment re-ran the whole host comparison on a freshly installed older language version with CPU-only libraries, and separately unblocked a missing package that had been forcing three other experiments to skip their sequence-model arms.",
+  "example": "The autoencoder reproduced at 0.7768 plus or minus 0.0050 and the sequence model at 0.7217, matching the earlier digits exactly. Per-family recall showed the one instructive exception: on SSH brute force the sequence model won at 0.511 against the autoencoder's 0.457 - the only family whose order of system calls is strange while its counts look ordinary. Training to 60 epochs collapsed validation accuracy to 0.43 to 0.49 on three of four seeds while test accuracy held.",
+  "path": {
+   "chosen": "Install a second language environment with CPU-only libraries, fix the data path where the archive nested one folder deeper than expected, and re-run the full four-seed comparison with the identical protocol - benign-only training, validation-picked epochs, threshold tuned on validation.",
+   "why": "Reproducing on a deliberately different stack is the strongest available evidence that a number is a property of the method rather than of one machine's arithmetic.",
+   "rejected": [
+    {
+     "claim": "Report F1 alongside AUC as evidence of the host model's quality",
+     "test": "Compare the test set's benign-to-attack ratio against the F1 figure",
+     "result": "Rejected. Six benign traces per attack means any useful cut-off drags in benign lookalikes, so F1 is quoting a base rate. Only the threshold-free AUC is comparable."
+    }
+   ]
+  },
+  "code": {
+   "changed": true,
+   "file": "detection/host_features.py",
+   "before": "DATA_ROOT = <experiments>/ADFA-LD\n# archive extracts one level shallower -> traces invisible",
+   "after": "DATA_ROOT = <experiments>/ADFA-LD/ADFA-LD\n# traces found; host AE and HMM arms run for real",
+   "why": "The nested archive extracts one level less deeply than the data root expected, so every trace was silently missing and the whole sequence-model half of the branch had been skipped or faked."
+  },
+  "code_note": "",
+  "before_after": null,
+  "simple": "We had a number, 0.7768, and no idea whether it was a fact about the method or a fact about our particular machine. So we installed a completely different set of software, ran on the processor instead of the graphics card, and got 0.7768 again. Same digits. On the way we found the reason several experiments had been quietly skipping part of their work: the data was hiding in a folder one level deeper than the code looked.",
+  "nums": [
+   [
+    "HMM-16",
+    0.7217
+   ],
+   [
+    "Host AE",
+    0.7768
+   ]
+  ]
+ },
+ {
+  "id": "E24",
+  "name": "Does accumulated history defeat slow attacks, and what about web attacks?",
+  "phase": 3,
+  "verdict": "PASS",
+  "one_line": "Accumulated history holds near 0.98 against stretched attacks, but is worst for web attacks.",
+  "what": "Two questions that share a code path. First, does the reputation mechanism actually defeat the slow-drip evasion that took the detector to 0.064, or is that weakness permanent? Second, is the combined web-attack band really near 0.9 and tight? This ran both: the dilation sweep against three scoring methods, and a four-seed five-rule comparison on web attacks.",
+  "example": "Against the stretched attack: per-minute scoring 0.8714, 0.3578, 0.0637 at 1x, 2x and 5x; accumulated history 0.9824, 0.9738, 0.9789. On web attacks the combined rank rule gave 0.867 plus or minus 0.057 with a worst seed of 0.784 that still beat the graph-only mean of 0.813 - but reputation blending was the worst rule there at 0.759 plus or minus 0.013.",
+  "path": {
+   "chosen": "Run the dilation factors 1, 2 and 5 through per-minute ranking, causal accumulated history and whole-day averaging; separately run five combining rules over four seeds on web attacks.",
+   "why": "These were the two questions the previous experiments opened and left open, and both run through the same scoring code, so measuring them together cost one pass rather than two.",
+   "rejected": [
+    {
+     "claim": "Accumulated history is the right combining rule everywhere",
+     "test": "Five rules across four seeds on web attacks",
+     "result": "Rejected for short-lived families. Reputation was worst at 0.759 because 62 attacker edges over a handful of windows give it nothing to accumulate."
+    },
+    {
+     "claim": "Accumulated history defeats slow attacks at every dilation factor",
+     "test": "E44 later swept to 10x",
+     "result": "Rejected by E44. At 10x history collapses to 0.098. This experiment's numbers stand only for the 1x-5x range it measured."
+    }
+   ]
+  },
+  "code": {
+   "changed": false,
+   "file": "",
+   "before": "",
+   "after": "",
+   "why": ""
+  },
+  "code_note": "Nothing shipped changed - this was a measurement only. It did change a belief: the production recommendation became family-dependent (reputation where hosts persist, rank-combination where they do not), which the archive now records as an open design question rather than a settled default.",
+  "before_after": {
+   "before": 0.0637,
+   "after": 0.9789,
+   "note": "Port-scan AUC at 5x time-stretch, per-minute scoring versus accumulated history. The rescue holds from 1x to 5x and does not hold at 10x, where E44 measured a collapse to 0.098."
+  },
+  "simple": "The thief who slowed down five times had beaten the guard completely - 0.87 down to 0.06. But a guard who remembers who has been acting oddly for hours is not fooled by pacing: at every stretch from 1x to 5x they stay above 0.97. There is a catch, added later: at 10x even that guard is fooled, and short-lived attacks are the opposite case where remembering history has nothing to work with.",
+  "killed_by": "E44"
+ },
+ {
+  "id": "E25",
+  "name": "Averaging four models' scores instead of retraining",
+  "phase": 3,
+  "verdict": "NEGATIVE",
+  "one_line": "Averaging four models makes the web score predictable every day, but lands at the average.",
+  "what": "The flaky web-attack family had two candidate fixes: retrain properly, or average the scores of the four already-trained models at inference time, which costs no GPU time at all. Four independently-seeded models make partly independent mistakes, so the average should cancel the run-to-run wobble. The purpose here was to find out which fix was actually needed before paying for the expensive one.",
+  "example": "The ensemble scored 0.808 on web attacks against a single-model band of 0.813 plus or minus 0.091, and 0.753 on the infiltration control whose single-model band was plus or minus 0.012. So the ensemble did stabilise - the control landed within 0.002 of its mean - but the web mean came out at the average of the four rather than at the top of them.",
+  "path": {
+   "chosen": "Load all four graph checkpoints, score every window with each, average the node scores, then apply the standard within-window ranking, with an infiltration control that was never seed-fragile.",
+   "why": "Running the cheap option first tells you whether the expensive one is necessary. Including a stable control distinguishes 'the mechanism works' from 'the mechanism does not work'.",
+   "rejected": [
+    {
+     "claim": "Averaging four seeds beats any single seed's mean",
+     "test": "Ensemble score against the four-seed band on web attacks",
+     "result": "Rejected. 0.808 against a 0.813 mean. Averaging cannot manufacture a signal individual models lack."
+    }
+   ]
+  },
+  "code": {
+   "changed": false,
+   "file": "",
+   "before": "",
+   "after": "",
+   "why": ""
+  },
+  "code_note": "Nothing shipped changed - this was a measurement only, and it is kept as a genuinely useful cheap fallback for any family where retraining is expensive or the cause of the variance is not understood.",
+  "before_after": {
+   "before": 0.813,
+   "after": 0.808,
+   "note": "Single-model mean on web attacks versus the four-seed ensemble. The value is not the mean but the reliability: a single model gives a one-in-four chance of landing near 0.68 on any given day, while the ensemble delivers 0.808 every day."
+  },
+  "simple": "Instead of gambling on one student's exam result, average four students who each took the exam. Of course the average is steadier - you never draw the bad day. But the average is the average of those four students, not the best one. Averaging stops you rolling dice; it does not make you smarter. So we then went and found out why one student was worse at this topic.",
+  "killed_by": "E26"
+ },
+ {
+  "id": "E26",
+  "name": "Choosing when to stop training instead of guessing",
+  "phase": 3,
+  "verdict": "PASS",
+  "one_line": "Held-out stopping points closed the worst seed and tightened the band fivefold.",
+  "what": "E21 traced the web family's wide band to two of four seeds converging to twice as bad a final loss at a fixed 200-epoch budget. Fixed-length training rewards a lucky start. The host pillar had solved this exact problem two weeks earlier by choosing its stopping point on validation data; this experiment ported that discipline to the network pillar, holding out the last fifth of the training day as validation and keeping the best checkpoint seen.",
+  "example": "Web attacks per seed: 0.931 to 0.9195, 0.849 to 0.8765, 0.790 to 0.9130, 0.682 to 0.8906. Band 0.813 plus or minus 0.091 to 0.900 plus or minus 0.017. The single most telling number is seed 1's chosen stopping point: epoch 17. At a fixed 200 it was being graded on its epoch-200 overtrained self, 183 epochs past its own best.",
+  "path": {
+   "chosen": "Hold out the last 20 percent of training windows as validation, time-ordered so nothing leaks, track validation loss each epoch and keep the best state, raise the budget from 200 to 400 epochs because the optimum may sit later, and make the held-out fraction the default rather than an option.",
+   "why": "The diagnosis named undertraining as the cause, and the host pillar had already demonstrated both the fix and the discipline of applying it. Raising the budget was necessary because picking a best epoch inside a truncated budget is the same error this project had been burned by twice.",
+   "rejected": [
+    {
+     "claim": "Averaging four seeds is the right fix for a wide band",
+     "test": "Compare E25's ensemble against validation-picked stopping",
+     "result": "Rejected. Validation-picked stopping reached 0.900 plus or minus 0.017 against the ensemble's 0.808, because it fixed the cause rather than the symptom."
+    }
+   ]
+  },
+  "code": {
+   "changed": true,
+   "file": "experiments/E17_retrain_improved/exp_e17_retrain_improved.py",
+   "before": "for epoch in range(200):\n    train(model)   # keep whatever falls out at epoch 200",
+   "after": "for epoch in range(400):\n    train(model)\n    if val_loss < best: best = snapshot  # --val-frac 0.2",
+   "why": "Picking the stopping point on held-out validation data removes the fixed-budget bias that rewarded lucky starts, and making it the default means no future checkpoint ships without one."
+  },
+  "code_note": "",
+  "before_after": {
+   "before": 0.813,
+   "after": 0.9,
+   "note": "Web-attack band, fixed 200-epoch budget versus validation-picked stopping. The band tightened from plus or minus 0.091 to plus or minus 0.017 and the bad tail at 0.682 is gone."
+  },
+  "simple": "Four students were all told 'study for exactly 200 minutes, then we test you'. Two of them had almost finished learning and two had long since gone round in circles - and we only noticed because the two who learned fastest also got the highest scores. Now we hold back a slice of the study material, watch progress, and call time when each student peaks. One of them peaked at minute 17 and had been marked on minute 200. The scores went up and the wobble shrank fivefold.",
+  "kills": "E25"
+ },
+ {
+  "id": "E27",
+  "name": "Training on both datasets at once",
+  "phase": 3,
+  "verdict": "NEGATIVE",
+  "one_line": "One model trained on both datasets learned neither well, setting the agenda for transfer work.",
+  "what": "The project had two detectors, each excellent on the dataset it was trained on and useless on the other. The obvious fix, and the one everyone tries first, is to train on both. This experiment concatenated both training days, retrained, and scored against both scorecards to see whether one checkpoint could cover both sites.",
+  "example": "Against the corrected data it held on four families (patator 0.993, floods 0.981, intrusion 0.799, port scans 0.963) and broke on two (web attacks 0.991 to 0.731, floods 0.991 to 0.935). Against the original data it fixed the weak families but broke the strong ones - port scans fell from 0.871 to 0.578 and floods from 0.899 to 0.632. The validation trace explains it: the best stopping point was epoch 17.",
+  "path": {
+   "chosen": "Concatenate both datasets (529,918 plus 371,624 flows into 974 graphs), train with validation-picked stopping and a raised budget, then run both scorecards against the single combined checkpoint.",
+   "why": "Pooling is the first thing anyone tries, so measuring it properly was necessary before spending effort on sophisticated alternatives. The validation trace gives the mechanism, not just the verdict.",
+   "rejected": [
+    {
+     "claim": "One model trained on both datasets ships everywhere",
+     "test": "Both scorecards against the combined checkpoint",
+     "result": "Rejected. It learned a compromise that fits neither, visible as a best epoch of 17 out of a 400 budget."
+    }
+   ]
+  },
+  "code": {
+   "changed": true,
+   "file": "experiments/E17_retrain_improved/exp_e17_retrain_improved.py",
+   "before": "train(df=monday_improved)",
+   "after": "train(df=monday_improved, extra_monday=monday_original)\n# --extra-monday: concatenates a second training day",
+   "why": "A flag was added so the pooling attempt could be run reproducibly from the same trainer; the resulting checkpoint is kept as evidence of the failure and is explicitly never served."
+  },
+  "code_note": "",
+  "before_after": {
+   "before": 0.971,
+   "after": 0.963,
+   "note": "PortScan against the corrected data, single-dataset versus combined training. The pool did roughly as well on its own data while collapsing on the other (0.578 against the original), which is the real cost."
+  },
+  "simple": "We have two schools, each with its own idea of what a normal day looks like. The obvious idea is one detector that learned both. It became the average of the two ideas, which fits neither - you could see it in the training log, which peaked almost immediately and then started forgetting. Two genuinely different populations are not one bigger population. That is not domain adaptation; that is just averaging two incompatible answers.",
+  "killed_by": "E29"
+ },
+ {
+  "id": "E28",
+  "name": "Confirming the web-attack fix across all four seeds",
+  "phase": 3,
+  "verdict": "PASS",
+  "one_line": "The four-seed band confirmed the fix: the bad tail is gone, band five times tighter.",
+  "what": "The previous experiment reported a before-and-after on web attacks but only spot-checked two seeds. This closed the loop properly by running all four validation-picked checkpoints on the corrected web-attack day with the same protocol as every other measurement, so the headline could be a band rather than a spot check.",
+  "example": "Seed by seed: 0.931 to 0.9195, 0.849 to 0.8765, 0.790 to 0.9130, 0.682 to 0.8906. Band 0.813 plus or minus 0.091 to 0.900 plus or minus 0.017. The two undertrained seeds gained 0.123 and 0.209; the two already-fine seeds moved by -0.012 and +0.028.",
+  "path": {
+   "chosen": "Score web attacks with all four validation-picked checkpoints (best epochs 215, 17, 78, 77) using the standard within-minute ranking and the same corrected-data protocol as every other number in the archive.",
+   "why": "A fix reported on two seeds is a spot check. The project's own rule is that a headline must be a band, and the claim that changed the report's summary sentence needed the full four.",
+   "rejected": []
+  },
+  "code": {
+   "changed": false,
+   "file": "",
+   "before": "",
+   "after": "",
+   "why": ""
+  },
+  "code_note": "Nothing shipped changed - this was a measurement only. It promoted the four validation-picked checkpoints to the ones actually served, having been produced by E26.",
+  "before_after": {
+   "before": 0.813,
+   "after": 0.9,
+   "note": "Web-attack band before and after, with the standard deviation falling from 0.091 to 0.017. The two already-good seeds barely moved, which is what a targeted fix rather than noise looks like."
+  },
+  "simple": "We had claimed the web-attack problem was fixed, but we had only checked two of the four attempts. Now we checked all four. The two that had not been learning finished learning and jumped by 0.12 and 0.21; the two that were already fine did not move at all. That asymmetry is the signature of a real fix - noise would have moved all four. Web attacks went from the one embarrassing number in the table to an ordinary one."
+ },
+ {
+  "id": "E29",
+  "name": "Adapting one trained model to a new site",
+  "phase": 3,
+  "verdict": "PASS",
+  "one_line": "Adapting to a new site while replaying old data holds both sites at 0.90.",
+  "what": "Pooling the two training datasets had already been rejected. A security team deploying at a new site cannot retrain from scratch there, so the question is how much work it takes to adapt an existing model. Three routes were tried in order: run both specialists and take the higher score, fine-tune on the new site alone, and fine-tune while mixing a fifth of the old site's data into every batch.",
+  "example": "Single specialists score 0.8714 and 0.9708 on their own site and 0.4734 and 0.5477 on the other. The dual-max ensemble scored 0.4749 and 0.6169 - worse than either parent. Plain fine-tuning reached 0.8685 on the new site but dragged the old site down to 0.8308. Replay-tuning held both: 0.9056 and 0.9033.",
+  "path": {
+   "chosen": "Start from the model that already knows the source site, train for 20 epochs on the target site's own benign traffic with 20 percent of the source site's graphs mixed into every batch, and validate that neither side degrades.",
+   "why": "This is the third of three routes and the only one that respected both populations instead of averaging or overwriting them. It is bounded, needs no labels, and produces a reproducible recipe.",
+   "rejected": [
+    {
+     "claim": "Running both specialists and taking the higher score covers both sites",
+     "test": "Element-wise maximum of the two models' scores, no retraining",
+     "result": "Rejected. 0.4749 and 0.6169, worse than either parent - max keeps the higher score, so a false alarm from either parent survives."
+    },
+    {
+     "claim": "Fine-tuning on the new site alone is enough",
+     "test": "20 epochs at low learning rate on target benign data",
+     "result": "Rejected. 0.8685 on target but 0.8308 on source, down from 0.9708 - the source model was overwritten."
+    }
+   ]
+  },
+  "code": {
+   "changed": true,
+   "file": "experiments/E17_retrain_improved/exp_e17_retrain_improved.py",
+   "before": "for epoch in range(20):\n    for batch in target_batches:   # source overwritten",
+   "after": "for epoch in range(20):\n    for batch in target_batches + 0.2*source_batches:",
+   "why": "The source distribution never leaves the training set, so it cannot be forgotten, and because only a fifth of each batch is source data, learning the target costs roughly nothing."
+  },
+  "code_note": "",
+  "before_after": {
+   "before": 0.4749,
+   "after": 0.9056,
+   "note": "Port-scan AUC on the target site, dual-max ensemble versus replay-tuning. Replay-tuning also holds the source site at 0.9033, where dual-max manages 0.6169 and plain fine-tuning drops it to 0.8308."
+  },
+  "simple": "We had a teacher trained on one school, and we needed them to also work in another. Merging both schools' materials gave someone who half-remembers both. Sending only the new school's material gave someone brilliant at the new school who had completely forgotten the old one. The fix was to keep a fifth of the old school's homework in every batch. Twenty epochs of that, and the teacher scored above 0.90 in both schools. We have only proved this on one attack, the easiest one.",
+  "kills": "E27"
+ },
+ {
+  "id": "E30",
+  "name": "Measuring what fake network connections cost",
+  "phase": 3,
+  "verdict": "NEGATIVE CONTROL",
+  "one_line": "Faking connections costs the attacker about 0.016 accuracy per edge, cheap but not free.",
+  "what": "Before testing any defence against tampering, or any further evasion, the project needed a measured baseline for what tampering costs the actual shipped detector rather than a toy. Two primitives from the published attack literature were ported: giving the attacker extra connections to popular hosts, and inventing brand-new ordinary hosts that only connect to the attacker. This is the reference number every later robustness experiment is judged against.",
+  "example": "Clean scoring was 0.8714. One injected fake connection gave 0.8553 plus or minus 0.0087, and one invented host 0.8523 plus or minus 0.0134. Across the full sweep the slope was about -0.016 AUC per injected edge, so an attacker could hide behind 20 decoy hosts for roughly 0.3 AUC - real, but not the free lunch the literature sometimes implies.",
+  "path": {
+   "chosen": "Score the shipped checkpoint on the port-scan day with edge injection over k = 0, 1, 2, 5, 10, 20 and node injection over n = 0, 1, 2, 4, 8, three injection seeds each, excluding the invented hosts from the scored population because they are neither attack nor ordinary.",
+   "why": "Defining the per-edge slope as a common currency is what lets a later defence experiment claim it bought robustness, rather than each experiment inventing its own yardstick.",
+   "rejected": []
+  },
+  "code": {
+   "changed": false,
+   "file": "",
+   "before": "",
+   "after": "",
+   "why": ""
+  },
+  "code_note": "Nothing in the project changed - this is explicitly a control. Its contribution is the reusable scoring helper and the per-edge slope definition that E04 and E12 both report.",
+  "before_after": {
+   "before": 0.8714,
+   "after": 0.8553,
+   "note": "Clean AUC versus one injected fake edge. Over the full sweep that is a slope of about -0.016 per edge, which is the robustness currency later experiments must beat."
+  },
+  "simple": "Before we can say whether we can defend against someone faking their movements, we need to know what faking costs them. The answer: about one and a half points of accuracy for every fake connection, so twenty fake friends buys them roughly a third of an AUC. It works, it is cheap, and it is not free - and this is the number any proposed defence has to beat."
+ },
+ {
+  "id": "E31",
+  "name": "Can camouflage change the top reasons an alert shows?",
+  "phase": 3,
+  "verdict": "NEGATIVE",
+  "one_line": "The top reason an analyst reads survives camouflage 94 percent of the time.",
+  "what": "A companion to an earlier experiment asked a cruder and more practical version of the same question: the system shows analysts the top few features that caused an alert. If an attacker camouflages their activity, does that list change? If it does, an analyst reading the top reason on a camouflaged attack is being misled, and the dashboard needs a warning. The answer decides what the dashboard is allowed to claim.",
+  "example": "At threshold 0.1324 with 228 true positives, the top-1 feature changed under mimicry 6.6 percent of the time against a chance rate of 0.5 percent; top-3 changed 7.9 percent against 2.2 percent; top-5 changed 35.1 percent against 3.3 percent. So the headline feature is stable and the fifth through tenth are not.",
+  "path": {
+   "chosen": "Apply the three mimicry probes to already-flagged attacks and measure how often each top-ranked feature changes position, with a random-permutation flip rate as the chance control.",
+   "why": "Without the random control, a 6.6 percent flip rate means nothing - it could just be measurement jitter. The ratio to chance is what makes the 3.6x to 24.6x figures meaningful.",
+   "rejected": [
+    {
+     "claim": "The explanation list is unstable enough to require an uncertainty indicator",
+     "test": "Top-1 flip rate against the chance rate",
+     "result": "Rejected. 94 percent of the time the single most-attributed feature survives, so the practical conclusion is to show only the top three and say nothing about the tail."
+    }
+   ]
+  },
+  "code": {
+   "changed": false,
+   "file": "",
+   "before": "",
+   "after": "",
+   "why": ""
+  },
+  "code_note": "Nothing shipped changed - the README is explicit that the consequence is a dashboard policy, not a code change: show top-3 only, and do not claim the tail is meaningful.",
+  "before_after": null,
+  "simple": "When the alarm goes off, it prints the reasons, best first. Can a thief rearrange their behaviour so the reason printed changes? Sometimes - the list is 3 to 25 times more likely to change than pure chance. But the single top reason survives 94 percent of the time, and reasons five through ten change constantly. So the dashboard should print three reasons and admit the rest is noise.",
+  "nums": [
+   [
+    "Chance baseline",
+    0.0053
+   ],
+   [
+    "Observed k=1 flip rate",
+    0.0658
+   ]
+  ]
+ },
+ {
+  "id": "E32",
+  "name": "Giving each attack family its own alert threshold",
+  "phase": 3,
+  "verdict": "NEGATIVE",
+  "one_line": "Per-family thresholds tuned to the same value as the global one and made recall worse.",
+  "what": "The host detector uses a single cut-off for all six attack families. If each family naturally produced a different score distribution, a separate threshold per family should raise overall recall - and it was the obvious fix for the one family the detector handles worst. This experiment tuned a threshold per family on that family's own validation rows and compared against the single global threshold.",
+  "example": "All six tuned thresholds landed between 0.1323 and 0.1360, a spread of plus or minus 0.4 percent around the global 0.1324. Macro recall fell from 0.6096 to 0.4772 and macro F1 from 0.4745 to 0.1734 - but the F1 collapse was an accounting artefact, since global F1 is computed on a pooled set with six benign per attack while per-family F1 is computed on near-balanced sets.",
+  "path": {
+   "chosen": "For each of the six families, tune a threshold on that family's validation rows, apply it to that family's test rows, and compare macro-averaged recall and F1 against the single global threshold.",
+   "why": "The raw tuned values turn out to be the informative part: their 0.4 percent spread shows the score distributions were never different enough for per-family cuts to find, so the tuning was fitting noise.",
+   "rejected": [
+    {
+     "claim": "Per-family thresholds raise overall recall",
+     "test": "Macro recall against the global threshold, after per-family optimisation",
+     "result": "Rejected. 0.4772 against 0.6096 global, even with each family optimised."
+    },
+    {
+     "claim": "Per-family F1 of 0.1734 versus global F1 of 0.4745 means a 2.7x regression",
+     "test": "Check the composition of the two test sets",
+     "result": "Rejected as pure base-rate change. The two numbers are not comparable because the benign-to-attack ratio differs; this is the same trap as E07's shrinking edge count."
+    }
+   ]
+  },
+  "code": {
+   "changed": false,
+   "file": "",
+   "before": "",
+   "after": "",
+   "why": ""
+  },
+  "code_note": "Nothing shipped changed - one global threshold stays. A further practical objection is recorded: per-family thresholds require knowing the family at inference time, which an unsupervised zero-day detector by definition does not have.",
+  "before_after": {
+   "before": 0.6096,
+   "after": 0.4772,
+   "note": "Global recall versus per-family macro recall. The honest comparison is recall on attacks, since the F1 figures are computed on differently composed test sets and are not comparable."
+  },
+  "simple": "We gave each attack family its own pass mark, expecting better results. All six families independently picked almost exactly the same pass mark, which told us their score distributions were never really different - we were just fitting noise. The F1 number looked like a disaster, 0.47 down to 0.17, until we noticed we were comparing a school average against single-subject reports with different class sizes. On the measure that actually compares, recall, one shared pass mark still won."
+ }
 ]

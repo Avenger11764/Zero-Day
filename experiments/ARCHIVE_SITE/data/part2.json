@@ -671,7 +671,17 @@
   },
   "code_note": "Measurement-only and seed 0 only — a feasibility probe of whether any observable works, not a banded result. Two candidate observables were tried and only two; the honest verdict is 'no observable of this form predicts it', not 'no observable can'.",
   "before_after": null,
-  "simple": "We hoped the alarm could work out for itself whether to judge a suspicious machine over the last minute or the last ten, without being told what attack it was. So we tried two clues: has this machine been noisy for a long time, and do the scores arrive in bursts or steadily. Neither clue had any relationship to which setting won — one was dead flat, the other pointed backwards. The variation we were trying to exploit is just noise. So: pick a compromise setting, and re-tune it on your own network."
+  "simple": "We hoped the alarm could work out for itself whether to judge a suspicious machine over the last minute or the last ten, without being told what attack it was. So we tried two clues: has this machine been noisy for a long time, and do the scores arrive in bursts or steadily. Neither clue had any relationship to which setting won — one was dead flat, the other pointed backwards. The variation we were trying to exploit is just noise. So: pick a compromise setting, and re-tune it on your own network.",
+  "nums": [
+   [
+    "corr(persistence, best k)",
+    0.2498
+   ],
+   [
+    "corr(clustering, best k)",
+    0.0009
+   ]
+  ]
  },
  {
   "id": "E51",
@@ -784,7 +794,17 @@
   },
   "code_note": "Analysis only — no experiment was run and no code changed. The document exists to prevent a specific class of error, and it is what motivated E54's head-to-head reimplementation.",
   "before_after": null,
-  "simple": "We tried to line our scores up against other people's published scores and could not, honestly. They mostly train and test on the same day; we train on one quiet day and test on four loud ones. Putting those in a table would look like a comparison and be a lie. So we wrote down exactly what our numbers are, what may be claimed, and what may not — and the missing table is the point."
+  "simple": "We tried to line our scores up against other people's published scores and could not, honestly. They mostly train and test on the same day; we train on one quiet day and test on four loud ones. Putting those in a table would look like a comparison and be a lie. So we wrote down exactly what our numbers are, what may be claimed, and what may not — and the missing table is the point.",
+  "nums": [
+   [
+    "Botnet",
+    0.442
+   ],
+   [
+    "WebAttacks fused",
+    0.95
+   ]
+  ]
  },
  {
   "id": "E54",
