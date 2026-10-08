@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E48 &mdash; Sweeping the two thresholds we had picked by eye</title>
+<style>
+:root{--bg:#080b12;--card:#121a27;--card2:#18212f;--line:#243146;--line2:#35455f;
+--tx:#eaf1fb;--tx2:#a4b6cf;--tx3:#6d809c;--accent:#38bdf8;--good:#34d399;--bad:#fb7185}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--tx);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+background:radial-gradient(900px 520px at 10% -6%,rgba(56,189,248,.14),transparent 60%),
+radial-gradient(760px 480px at 92% 8%,rgba(249,115,22,.08),transparent 60%)}
+.wrap{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:0 20px 70px}
+a{color:var(--accent);text-decoration:none}
+header{padding:52px 0 26px}
+.kick{font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--tx3);margin-bottom:16px}
+h1{font-size:clamp(24px,4.2vw,40px);font-weight:750;letter-spacing:-.028em;line-height:1.1;margin-bottom:14px;
+background:linear-gradient(180deg,#fff,#8fb3d9);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.hook{font-size:16px;color:var(--tx2);max-width:720px;margin-bottom:20px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.badge{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;padding:6px 10px;border-radius:999px;border:1px solid}
+.pill{font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.1em;padding:6px 10px;border-radius:999px;
+background:var(--card2);border:1px solid var(--line);color:var(--tx3)}
+.sec{margin-top:44px}
+h2{font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--tx3);margin-bottom:12px;
+display:flex;align-items:center;gap:12px}
+h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;font-size:14.6px;color:var(--tx2)}
+.panel b{color:var(--tx)}
+.qbox{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);
+border-left:3px solid var(--accent);border-radius:13px;padding:19px 21px;font-size:16px;color:#fff}
+.pathbox{display:grid;gap:10px;margin-bottom:16px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 17px}
+.pc-l{font:700 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--accent);margin-bottom:7px}
+.pc-b{font-size:14.2px;color:var(--tx2)}
+.rej-t{font:700 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--tx3);margin:18px 0 10px}
+.rj{display:grid;grid-template-columns:34px 1fr;gap:14px;align-items:start;background:var(--card);
+border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:8px}
+.rj-x{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--bad);
+border:1px solid rgba(251,113,133,.4);background:rgba(251,113,133,.1);font-size:13px}
+.rj-c{font-size:14px;color:var(--tx);margin-bottom:5px}
+.rj-t{font:600 10.5px/1.5 ui-monospace,Menlo,monospace;color:var(--tx3);margin-bottom:5px}
+.rj-r{font-size:13.2px;color:var(--tx2)}
+.code2{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.cbox{background:#0a1018;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ch{padding:9px 13px;font:600 10.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;
+border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;color:var(--tx2)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+pre{margin:0;padding:14px 15px;font:11.6px/1.75 ui-monospace,Menlo,monospace;overflow-x:auto;color:#cfe0f5;white-space:pre}
+.k{color:#c084fc}.n{color:#fbbf24}.c{color:#556b8a;font-style:italic}
+.cwhy{margin-top:10px;font-size:13.2px;color:var(--tx2);background:var(--card);border:1px solid var(--line);
+border-radius:11px;padding:13px 16px}
+.cwhy b{color:#fff}
+.nonote{background:rgba(148,163,184,.07);border:1px solid rgba(148,163,184,.3);border-radius:12px;padding:16px 18px}
+.nn-h{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:#94a3b8;margin-bottom:8px}
+.nn-b{font-size:13.6px;color:var(--tx2)}
+.ba{display:grid;gap:11px}
+.ba-row{display:grid;grid-template-columns:74px 1fr 76px;gap:13px;align-items:center}
+.ba-nm{font:700 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:var(--tx3);text-align:right}
+.track{height:28px;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.fill{height:100%;width:0;border-radius:7px 0 0 7px;animation:gw 1.4s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes gw{to{width:var(--w)}}
+.ba-v{font:700 15px/1 ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;text-align:right}
+.ba-delta{font:700 13.5px/1.6 ui-monospace,Menlo,monospace;margin-top:6px}
+.ba-delta span{font:400 13px/1.6 inherit;color:var(--tx2)}
+.none{color:var(--tx3);font-size:13.4px;background:var(--card);border:1px dashed var(--line2);border-radius:11px;padding:14px 16px}
+.simple{background:linear-gradient(150deg,rgba(249,115,22,.10),var(--card));border:1px solid rgba(249,115,22,.32);
+border-radius:15px;padding:22px 24px;font-size:15.4px;color:#fff}
+.simple .sh{font:700 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:#fb923c;margin-bottom:11px}
+.xref{display:grid;gap:8px}
+.xr{display:flex;gap:11px;align-items:baseline;background:var(--card);border:1px solid var(--line);
+border-radius:10px;padding:12px 15px;font-size:13.2px;color:var(--tx2)}
+.xr .id{font:700 11.5px/1 ui-monospace,Menlo,monospace}
+.nav{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;margin-top:52px;
+padding-top:22px;border-top:1px solid var(--line)}
+.nav a{font:600 12.5px/1.4 ui-monospace,Menlo,monospace;color:var(--tx2);transition:color .2s}
+.nav a:hover{color:var(--accent)}
+.nav .mid{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--tx3)}
+.nav a.r{text-align:right}
+.rv{opacity:0;transform:translateY(20px);transition:opacity .65s cubic-bezier(.2,.8,.2,1),transform .65s cubic-bezier(.2,.8,.2,1)}
+.rv.in{opacity:1;transform:none}
+@media(max-width:820px){.code2{grid-template-columns:1fr}.nav{grid-template-columns:1fr;text-align:center}
+.nav a.r{text-align:left}}
+</style></head><body><div class="wrap">
+<header class="rv">
+  <div class="kick"><a href="index.html">&larr; all 95 experiments</a></div>
+  <h1>E48 &middot; Sweeping the two thresholds we had picked by eye</h1>
+  <p class="hook">The eyeballed window-depth value is the best choice for none of the five families.</p>
+  <div class="meta"><span class="badge" style="color:#34d399;border-color:#34d39955;background:#34d39918">PASS</span>
+    <span class="pill">PHASE 4 &middot; Getting honest about precision</span></div>
+</header>
+
+<section class="sec rv"><h2>1 &middot; What this experiment is, in plain words</h2>
+  <div class="qbox">The previous experiment left an explicit caveat: two threshold values had been chosen by eye and never tested. A threshold picked by intuition and never checked is indistinguishable from one that happens to be right. This experiment mapped the whole surface both thresholds sit on — six values of the short-window depth and five of the persistence cut — across four seeds and five attack types. It also ran a check where the value is chosen on three seeds and scored on the fourth, to see whether tuning actually generalises or just fits the evaluation set.</div></section>
+
+<section class="sec rv"><h2>2 &middot; The situation, with an example</h2>
+  <div class="panel">The best short-window depth runs in opposite directions by family. On botnets it wants 1, improving monotonically as the window shrinks (0.480 down to 0.439). On web attacks and infiltration it wants 8, improving monotonically as the window grows (0.919 up to 0.961). The default of 3 is best at none of the five, though it is never more than 0.011 off the best on any. Tuning on three seeds and scoring on the fourth helped by up to 0.027 on three families and was a wash on the other two — it never hurt. The rejected persistence-routing option lost at all 25 grid points, a much stronger rejection than losing only at its default.</div></section>
+
+<section class="sec rv"><h2>3 &middot; The path we chose, and why</h2><div class="pathbox">
+  <div class="pc"><div class="pc-l">THE PATH WE CHOSE</div><div class="pc-b">Keep the fixed default but state that it is a compromise, and recommend tuning the depth on the deployment's own labelled traffic since the held-out check shows tuning helps by up to 0.027 and never hurts.</div></div>
+  <div class="pc"><div class="pc-l">WHY</div><div class="pc-b">A persistent attack is best judged by its most recent score, because a long average lags behind a machine that is currently misbehaving. A bursty attack is the mirror image: the long average smears the burst, so a deeper window recovers more of it. Tuning is safe but not portable — a fixed value has to be a compromise between two attack shapes.</div></div>
+</div>
+<div class="rej-t">WHAT ELSE WE COULD HAVE BELIEVED</div><div class="rj">
+  <div class="rj-x">&#10007;</div>
+  <div><div class="rj-c">Tuning the depth on the evaluation set is overfitting.</div>
+  <div class="rj-t">TEST &mdash; Leave-one-seed-out: choose on three seeds, score on the fourth.</div>
+  <div class="rj-r">Rejected, but only after the script's verdict logic was found to be inverted — it labelled tuning as overfitting precisely when tuning won. Three families tuning helped by 0.010 to 0.027 had been mislabelled. Measurements were never affected; the correction is recorded in the results file rather than quietly overwritten.</div></div></div><div class="rj">
+  <div class="rj-x">&#10007;</div>
+  <div><div class="rj-c">The persistence-routing option is worth keeping as a candidate.</div>
+  <div class="rj-t">TEST &mdash; Sweep its threshold across five values and five families.</div>
+  <div class="rj-r">Rejected at all 25 grid points. No setting rescues it.</div></div></div></section>
+
+<section class="sec rv"><h2>4 &middot; What changed in the code, and why</h2>
+  <div class="nonote">
+  <div class="nn-h">&#8709;&nbsp; NO SHIPPED CODE CHANGED</div>
+  <div class="nn-b">Measurement-only. Two bugs were caught before reporting: the inverted leave-one-seed-out verdict condition, and a first run in which three of five family label strings were retyped from memory, giving an empty positive set and a silent 'nan' — the family runner now raises on a zero-row or zero-host family instead of emitting nan.</div>
+</div></section>
+
+<section class="sec rv"><h2>5 &middot; Before, and now</h2><div class="ba">
+  <div class="ba-row"><div class="ba-nm">BEFORE</div>
+    <div class="track"><div class="fill" style="width:94.4%;background:#fb7185"></div></div>
+    <div class="ba-v" style="color:#fb7185">0.4533</div></div>
+  <div class="ba-row"><div class="ba-nm">AFTER</div>
+    <div class="track"><div class="fill" style="width:100.0%;background:#34d399"></div></div>
+    <div class="ba-v" style="color:#34d399">0.4802</div></div>
+  <div class="ba-delta" style="color:#34d399">&#9650; 0.0269 &nbsp;<span>Botnet with the default depth of 3 against the best tuned depth of 1, four-seed means. A +0.027 gain, confirmed by leave-one-seed-out. The whole six-value range on that family spans only 0.041.</span></div>
+</div></section>
+
+
+
+<section class="sec rv"><h2>6 &middot; The same thing, in the simplest possible words</h2>
+  <div class="simple"><div class="sh">THE SHORT VERSION</div>We had two dials we set by feel. This time we swept every notch. The short-window dial wants to be nearly closed for a patient, persistent thief and wide open for a sudden burst — opposite directions — so our favourite middle setting is best for nothing in particular, just never much worse. But we also checked that tuning on practice data helps on the day of the test, and it does. The other option we tested lost at every single setting.</div></section>
+
+<div class="nav"><a href="E47.html" class="l">&larr; E47</a><a href="index.html" class="mid">INDEX</a><a href="E49.html" class="r">E49 &rarr;</a></div>
+</div><script>
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.05});
+document.querySelectorAll('.rv').forEach(e=>io.observe(e));
+document.querySelectorAll('.fill').forEach((f,i)=>{const w=f.style.width;f.style.width='0';
+  requestAnimationFrame(()=>setTimeout(()=>{f.style.transition='width 1.4s cubic-bezier(.2,.8,.2,1)';f.style.width=w;},120*i));});
+</script></body></html>

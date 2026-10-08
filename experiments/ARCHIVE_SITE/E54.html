@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E54 &mdash; Head-to-head against unsupervised baselines, one protocol</title>
+<style>
+:root{--bg:#080b12;--card:#121a27;--card2:#18212f;--line:#243146;--line2:#35455f;
+--tx:#eaf1fb;--tx2:#a4b6cf;--tx3:#6d809c;--accent:#38bdf8;--good:#34d399;--bad:#fb7185}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--tx);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+background:radial-gradient(900px 520px at 10% -6%,rgba(56,189,248,.14),transparent 60%),
+radial-gradient(760px 480px at 92% 8%,rgba(249,115,22,.08),transparent 60%)}
+.wrap{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:0 20px 70px}
+a{color:var(--accent);text-decoration:none}
+header{padding:52px 0 26px}
+.kick{font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--tx3);margin-bottom:16px}
+h1{font-size:clamp(24px,4.2vw,40px);font-weight:750;letter-spacing:-.028em;line-height:1.1;margin-bottom:14px;
+background:linear-gradient(180deg,#fff,#8fb3d9);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.hook{font-size:16px;color:var(--tx2);max-width:720px;margin-bottom:20px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.badge{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;padding:6px 10px;border-radius:999px;border:1px solid}
+.pill{font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.1em;padding:6px 10px;border-radius:999px;
+background:var(--card2);border:1px solid var(--line);color:var(--tx3)}
+.sec{margin-top:44px}
+h2{font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--tx3);margin-bottom:12px;
+display:flex;align-items:center;gap:12px}
+h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;font-size:14.6px;color:var(--tx2)}
+.panel b{color:var(--tx)}
+.qbox{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);
+border-left:3px solid var(--accent);border-radius:13px;padding:19px 21px;font-size:16px;color:#fff}
+.pathbox{display:grid;gap:10px;margin-bottom:16px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 17px}
+.pc-l{font:700 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--accent);margin-bottom:7px}
+.pc-b{font-size:14.2px;color:var(--tx2)}
+.rej-t{font:700 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--tx3);margin:18px 0 10px}
+.rj{display:grid;grid-template-columns:34px 1fr;gap:14px;align-items:start;background:var(--card);
+border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:8px}
+.rj-x{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--bad);
+border:1px solid rgba(251,113,133,.4);background:rgba(251,113,133,.1);font-size:13px}
+.rj-c{font-size:14px;color:var(--tx);margin-bottom:5px}
+.rj-t{font:600 10.5px/1.5 ui-monospace,Menlo,monospace;color:var(--tx3);margin-bottom:5px}
+.rj-r{font-size:13.2px;color:var(--tx2)}
+.code2{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.cbox{background:#0a1018;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ch{padding:9px 13px;font:600 10.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;
+border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;color:var(--tx2)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+pre{margin:0;padding:14px 15px;font:11.6px/1.75 ui-monospace,Menlo,monospace;overflow-x:auto;color:#cfe0f5;white-space:pre}
+.k{color:#c084fc}.n{color:#fbbf24}.c{color:#556b8a;font-style:italic}
+.cwhy{margin-top:10px;font-size:13.2px;color:var(--tx2);background:var(--card);border:1px solid var(--line);
+border-radius:11px;padding:13px 16px}
+.cwhy b{color:#fff}
+.nonote{background:rgba(148,163,184,.07);border:1px solid rgba(148,163,184,.3);border-radius:12px;padding:16px 18px}
+.nn-h{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:#94a3b8;margin-bottom:8px}
+.nn-b{font-size:13.6px;color:var(--tx2)}
+.ba{display:grid;gap:11px}
+.ba-row{display:grid;grid-template-columns:74px 1fr 76px;gap:13px;align-items:center}
+.ba-nm{font:700 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:var(--tx3);text-align:right}
+.track{height:28px;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.fill{height:100%;width:0;border-radius:7px 0 0 7px;animation:gw 1.4s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes gw{to{width:var(--w)}}
+.ba-v{font:700 15px/1 ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;text-align:right}
+.ba-delta{font:700 13.5px/1.6 ui-monospace,Menlo,monospace;margin-top:6px}
+.ba-delta span{font:400 13px/1.6 inherit;color:var(--tx2)}
+.none{color:var(--tx3);font-size:13.4px;background:var(--card);border:1px dashed var(--line2);border-radius:11px;padding:14px 16px}
+.simple{background:linear-gradient(150deg,rgba(249,115,22,.10),var(--card));border:1px solid rgba(249,115,22,.32);
+border-radius:15px;padding:22px 24px;font-size:15.4px;color:#fff}
+.simple .sh{font:700 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:#fb923c;margin-bottom:11px}
+.xref{display:grid;gap:8px}
+.xr{display:flex;gap:11px;align-items:baseline;background:var(--card);border:1px solid var(--line);
+border-radius:10px;padding:12px 15px;font-size:13.2px;color:var(--tx2)}
+.xr .id{font:700 11.5px/1 ui-monospace,Menlo,monospace}
+.nav{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;margin-top:52px;
+padding-top:22px;border-top:1px solid var(--line)}
+.nav a{font:600 12.5px/1.4 ui-monospace,Menlo,monospace;color:var(--tx2);transition:color .2s}
+.nav a:hover{color:var(--accent)}
+.nav .mid{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--tx3)}
+.nav a.r{text-align:right}
+.rv{opacity:0;transform:translateY(20px);transition:opacity .65s cubic-bezier(.2,.8,.2,1),transform .65s cubic-bezier(.2,.8,.2,1)}
+.rv.in{opacity:1;transform:none}
+@media(max-width:820px){.code2{grid-template-columns:1fr}.nav{grid-template-columns:1fr;text-align:center}
+.nav a.r{text-align:left}}
+</style></head><body><div class="wrap">
+<header class="rv">
+  <div class="kick"><a href="index.html">&larr; all 95 experiments</a></div>
+  <h1>E54 &middot; Head-to-head against unsupervised baselines, one protocol</h1>
+  <p class="hook">The graph beat a matched per-node model; the VAE arm was broken.</p>
+  <div class="meta"><span class="badge" style="color:#fbbf24;border-color:#fbbf2455;background:#fbbf2418">PARTIAL</span>
+    <span class="pill">PHASE 5 &middot; Beating nobody</span></div>
+</header>
+
+<section class="sec rv"><h2>1 &middot; What this experiment is, in plain words</h2>
+  <div class="qbox">Since published numbers cannot be matched to our protocol, the mismatch was removed by reimplementing the baselines ourselves, on our data, under our identical protocol: train on Monday's normal traffic only, evaluate per day, exclude attempted-only rows, rank within each 60-second window then pool, four seeds, the same 19-dimension machine vectors. Four arms were run — a plain neural autoencoder with no message passing, a variational version of the same backbone, a masked-context reconstruction model, and our shipped graph model. The result is trustworthy for one arm and explicitly not for another.</div></section>
+
+<section class="sec rv"><h2>2 &middot; The situation, with an example</h2>
+  <div class="panel">Against the plain per-node autoencoder — same features, same data, same budget, same protocol, message passing the only difference — the graph model won four of five: infiltration +0.035, web attacks +0.036, port scanning and flooding +0.013, and it lost botnets by 0.051. The plain autoencoder trained properly (validation loss 0.000033 to 0.000050, the same order as the graph model), so neither arm was handicapped. The variational arm scored 0.447 on web attacks against our 0.893, but its validation loss was 0.0174 — 500 times worse — and nearly identical across seeds to six digits (0.017457 / 0.017471 / 0.017472 / 0.017474).</div></section>
+
+<section class="sec rv"><h2>3 &middot; The path we chose, and why</h2><div class="pathbox">
+  <div class="pc"><div class="pc-l">THE PATH WE CHOSE</div><div class="pc-b">Keep the graph-versus-plain-autoencoder comparison as the defensible result, explicitly retract the variational arm, and treat the representation principle as reinforced rather than displaced.</div></div>
+  <div class="pc"><div class="pc-l">WHY</div><div class="pc-b">The plain autoencoder is the comparison that carries weight because it trained properly, so neither arm is handicapped — and the 19 dimensions alone reach 0.948 on port scanning, most of the way to the graph model's 0.961, so the graph is worth a consistent 0.013 to 0.036 rather than a step change. The variational arm's apparent collapse has the signature of a near-degenerate solution rather than a model that generalises, and a collapsed baseline cannot establish superiority.</div></div>
+</div>
+<div class="rej-t">WHAT ELSE WE COULD HAVE BELIEVED</div><div class="rj">
+  <div class="rj-x">&#10007;</div>
+  <div><div class="rj-c">We beat the variational autoencoder by 0.45 on web attacks.</div>
+  <div class="rj-t">TEST &mdash; Inspect the variational arm's validation loss and its per-seed spread.</div>
+  <div class="rj-r">Rejected and retracted. The arm did not train properly. The honest statement is 'our variational implementation underfit', not 'we beat the variational model'.</div></div></div><div class="rj">
+  <div class="rj-x">&#10007;</div>
+  <div><div class="rj-c">The masked-context arm is a usable second baseline.</div>
+  <div class="rj-t">TEST &mdash; Inspect its per-seed standard deviations.</div>
+  <div class="rj-r">Rejected as uninterpretable at plus or minus 0.13 and plus or minus 0.19. It looks better behaved than the variational arm but is too wide to conclude from.</div></div></div><div class="rj">
+  <div class="rj-x">&#10007;</div>
+  <div><div class="rj-c">Botnets is a failure of the graph model.</div>
+  <div class="rj-t">TEST &mdash; Compare every arm on botnets.</div>
+  <div class="rj-r">Rejected as the family's own ceiling — all four arms sit between 0.44 and 0.54, which is chance. Nothing in this experiment rescues it and nothing claims it.</div></div></div></section>
+
+<section class="sec rv"><h2>4 &middot; What changed in the code, and why</h2>
+  <div class="nonote">
+  <div class="nn-h">&#8709;&nbsp; NO SHIPPED CODE CHANGED</div>
+  <div class="nn-b">Measurement-only; all four arms ran inside the experiment script. The variational arm's collapse is why the next experiment re-ran it properly rather than citing the number.</div>
+</div></section>
+
+<section class="sec rv"><h2>5 &middot; Before, and now</h2><div class="ba">
+  <div class="ba-row"><div class="ba-nm">BEFORE</div>
+    <div class="track"><div class="fill" style="width:94.5%;background:#fb7185"></div></div>
+    <div class="ba-v" style="color:#fb7185">0.5984</div></div>
+  <div class="ba-row"><div class="ba-nm">AFTER</div>
+    <div class="track"><div class="fill" style="width:100.0%;background:#34d399"></div></div>
+    <div class="ba-v" style="color:#34d399">0.6333</div></div>
+  <div class="ba-delta" style="color:#34d399">&#9650; 0.0349 &nbsp;<span>Infiltration, matched per-node autoencoder versus graph model, four seeds. +0.035 is the graph's consistent gain on four of five families, not a step change — the honest size of the architectural contribution.</span></div>
+</div></section>
+
+
+
+<section class="sec rv"><h2>6 &middot; The same thing, in the simplest possible words</h2>
+  <div class="simple"><div class="sh">THE SHORT VERSION</div>We retrained the rivals ourselves so nobody could argue about the rules. Our graph model beat a fair per-machine rival on four of five tests, by a real but modest margin. Then we tried a fashionable generative rival and it looked like we crushed it — until we checked: it had barely trained at all, and it produced almost exactly the same answer on every run. A rival that lost because we sabotaged it proves nothing, so we threw that result away.</div></section>
+
+<div class="nav"><a href="E53.html" class="l">&larr; E53</a><a href="index.html" class="mid">INDEX</a><a href="E55.html" class="r">E55 &rarr;</a></div>
+</div><script>
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.05});
+document.querySelectorAll('.rv').forEach(e=>io.observe(e));
+document.querySelectorAll('.fill').forEach((f,i)=>{const w=f.style.width;f.style.width='0';
+  requestAnimationFrame(()=>setTimeout(()=>{f.style.transition='width 1.4s cubic-bezier(.2,.8,.2,1)';f.style.width=w;},120*i));});
+</script></body></html>

@@ -17,6 +17,17 @@ Nothing here is required to run the detector. The whole folder can be deleted
 without breaking a single alert — but you could not defend a single number in
 the report without it.
 
+### Read the archive as a website
+
+**[ARCHIVE_SITE/](ARCHIVE_SITE/)** renders all 95 experiments as a browsable site —
+one page each, written for a reader outside the field. Open
+`ARCHIVE_SITE/index.html` directly in a browser; no server or build step needed.
+
+Each page answers, in order: what the experiment is in plain words, a worked
+example, the path we chose and what we rejected, what changed in the code, before
+and after, and a plain-language recap. The prose is editorial — **the individual
+experiment READMEs below remain authoritative** and win any disagreement.
+
 ### Why this structure exists
 
 Before this folder existed, experiment scripts lived inside `detection/`

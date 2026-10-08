@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E58 &mdash; First host-side result on a third dataset — later withdrawn</title>
+<style>
+:root{--bg:#080b12;--card:#121a27;--card2:#18212f;--line:#243146;--line2:#35455f;
+--tx:#eaf1fb;--tx2:#a4b6cf;--tx3:#6d809c;--accent:#38bdf8;--good:#34d399;--bad:#fb7185}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--tx);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+background:radial-gradient(900px 520px at 10% -6%,rgba(56,189,248,.14),transparent 60%),
+radial-gradient(760px 480px at 92% 8%,rgba(249,115,22,.08),transparent 60%)}
+.wrap{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:0 20px 70px}
+a{color:var(--accent);text-decoration:none}
+header{padding:52px 0 26px}
+.kick{font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--tx3);margin-bottom:16px}
+h1{font-size:clamp(24px,4.2vw,40px);font-weight:750;letter-spacing:-.028em;line-height:1.1;margin-bottom:14px;
+background:linear-gradient(180deg,#fff,#8fb3d9);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.hook{font-size:16px;color:var(--tx2);max-width:720px;margin-bottom:20px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.badge{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;padding:6px 10px;border-radius:999px;border:1px solid}
+.pill{font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.1em;padding:6px 10px;border-radius:999px;
+background:var(--card2);border:1px solid var(--line);color:var(--tx3)}
+.sec{margin-top:44px}
+h2{font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--tx3);margin-bottom:12px;
+display:flex;align-items:center;gap:12px}
+h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;font-size:14.6px;color:var(--tx2)}
+.panel b{color:var(--tx)}
+.qbox{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);
+border-left:3px solid var(--accent);border-radius:13px;padding:19px 21px;font-size:16px;color:#fff}
+.pathbox{display:grid;gap:10px;margin-bottom:16px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 17px}
+.pc-l{font:700 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--accent);margin-bottom:7px}
+.pc-b{font-size:14.2px;color:var(--tx2)}
+.rej-t{font:700 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--tx3);margin:18px 0 10px}
+.rj{display:grid;grid-template-columns:34px 1fr;gap:14px;align-items:start;background:var(--card);
+border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:8px}
+.rj-x{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--bad);
+border:1px solid rgba(251,113,133,.4);background:rgba(251,113,133,.1);font-size:13px}
+.rj-c{font-size:14px;color:var(--tx);margin-bottom:5px}
+.rj-t{font:600 10.5px/1.5 ui-monospace,Menlo,monospace;color:var(--tx3);margin-bottom:5px}
+.rj-r{font-size:13.2px;color:var(--tx2)}
+.code2{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.cbox{background:#0a1018;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ch{padding:9px 13px;font:600 10.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;
+border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;color:var(--tx2)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+pre{margin:0;padding:14px 15px;font:11.6px/1.75 ui-monospace,Menlo,monospace;overflow-x:auto;color:#cfe0f5;white-space:pre}
+.k{color:#c084fc}.n{color:#fbbf24}.c{color:#556b8a;font-style:italic}
+.cwhy{margin-top:10px;font-size:13.2px;color:var(--tx2);background:var(--card);border:1px solid var(--line);
+border-radius:11px;padding:13px 16px}
+.cwhy b{color:#fff}
+.nonote{background:rgba(148,163,184,.07);border:1px solid rgba(148,163,184,.3);border-radius:12px;padding:16px 18px}
+.nn-h{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:#94a3b8;margin-bottom:8px}
+.nn-b{font-size:13.6px;color:var(--tx2)}
+.ba{display:grid;gap:11px}
+.ba-row{display:grid;grid-template-columns:74px 1fr 76px;gap:13px;align-items:center}
+.ba-nm{font:700 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:var(--tx3);text-align:right}
+.track{height:28px;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.fill{height:100%;width:0;border-radius:7px 0 0 7px;animation:gw 1.4s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes gw{to{width:var(--w)}}
+.ba-v{font:700 15px/1 ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;text-align:right}
+.ba-delta{font:700 13.5px/1.6 ui-monospace,Menlo,monospace;margin-top:6px}
+.ba-delta span{font:400 13px/1.6 inherit;color:var(--tx2)}
+.none{color:var(--tx3);font-size:13.4px;background:var(--card);border:1px dashed var(--line2);border-radius:11px;padding:14px 16px}
+.simple{background:linear-gradient(150deg,rgba(249,115,22,.10),var(--card));border:1px solid rgba(249,115,22,.32);
+border-radius:15px;padding:22px 24px;font-size:15.4px;color:#fff}
+.simple .sh{font:700 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:#fb923c;margin-bottom:11px}
+.xref{display:grid;gap:8px}
+.xr{display:flex;gap:11px;align-items:baseline;background:var(--card);border:1px solid var(--line);
+border-radius:10px;padding:12px 15px;font-size:13.2px;color:var(--tx2)}
+.xr .id{font:700 11.5px/1 ui-monospace,Menlo,monospace}
+.nav{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;margin-top:52px;
+padding-top:22px;border-top:1px solid var(--line)}
+.nav a{font:600 12.5px/1.4 ui-monospace,Menlo,monospace;color:var(--tx2);transition:color .2s}
+.nav a:hover{color:var(--accent)}
+.nav .mid{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--tx3)}
+.nav a.r{text-align:right}
+.rv{opacity:0;transform:translateY(20px);transition:opacity .65s cubic-bezier(.2,.8,.2,1),transform .65s cubic-bezier(.2,.8,.2,1)}
+.rv.in{opacity:1;transform:none}
+@media(max-width:820px){.code2{grid-template-columns:1fr}.nav{grid-template-columns:1fr;text-align:center}
+.nav a.r{text-align:left}}
+</style></head><body><div class="wrap">
+<header class="rv">
+  <div class="kick"><a href="index.html">&larr; all 95 experiments</a></div>
+  <h1>E58 &middot; First host-side result on a third dataset — later withdrawn</h1>
+  <p class="hook">WITHDRAWN by E60: trace length alone beats both models, contaminating the numbers.</p>
+  <div class="meta"><span class="badge" style="color:#f43f5e;border-color:#f43f5e55;background:#f43f5e18">WITHDRAWN</span>
+    <span class="pill">PHASE 5 &middot; Beating nobody</span></div>
+</header>
+
+<section class="sec rv"><h2>1 &middot; What this experiment is, in plain words</h2>
+  <div class="qbox">This experiment was withdrawn, and it is worth reading carefully because the way it failed is the single most instructive thing on this list. It was the first host-side result on a third dataset, built to test whether an earlier finding — that reading the order of system calls beats only counting them — replicates on a different attack, a different recording method and far longer recordings. Everything looked excellent. Then a later experiment discovered that on this dataset, how long a recording is, all by itself, separates attack from normal better than either model does. That later experiment withdrew this one: the absolute scores and the striking zero-precision finding are void. The order-of-operations conclusion survives, and is larger when measured properly.</div></section>
+
+<section class="sec rv"><h2>2 &middot; The situation, with an example</h2>
+  <div class="panel">The withdrawn numbers: the sequence model scored 0.7709 plus or minus 0.0114 and the counting model 0.7226 plus or minus 0.0291, a gap of +0.0483 at 2.19 pooled standard deviations. The counting model's precision score was exactly 0.0000, which was reported as real and precisely stated: at a 10 percent false-positive operating point it detected zero of 120 attacks while the sequence model detected 25 to 43 percent. Then E60 measured the length shortcut: length alone, inverted, gives 0.8150 on this corpus — higher than either arm here.</div></section>
+
+<section class="sec rv"><h2>3 &middot; The path we chose, and why</h2><div class="pathbox">
+  <div class="pc"><div class="pc-l">THE PATH WE CHOSE</div><div class="pc-b">Withdrawn. Its absolute scores and its zero-precision finding must not be quoted. The seq-beats-count direction survives and is larger under a length-blind protocol, at +0.115 with a significance of 17.5 standard deviations.</div></div>
+  <div class="pc"><div class="pc-l">WHY</div><div class="pc-b">Because the whole trace was scored, and on this corpus trace length is a near-perfect label proxy. A one-line length feature does better than either model, so the reported scores were partly measuring recording duration rather than behaviour. The direction of the effect was masked rather than inflated, because length was helping the weaker model along with everything else.</div></div>
+</div>
+<div class="rej-t">WHAT ELSE WE COULD HAVE BELIEVED</div><div class="rj">
+  <div class="rj-x">&#10007;</div>
+  <div><div class="rj-c">The counting model's precision of exactly 0.0000 is a bug.</div>
+  <div class="rj-t">TEST &mdash; Compare the chosen thresholds (0.295 to 0.321 for the counting model against 0.813 to 0.966 for the sequence model) against the ranking implied by the area under the curve.</div>
+  <div class="rj-r">Rejected as a bug at the time — and later withdrawn along with the scores anyway. The precision was real for the contaminated numbers: none of the 120 attacks cleared the 90th percentile of validation normal traffic.</div></div></div></section>
+
+<section class="sec rv"><h2>4 &middot; What changed in the code, and why</h2>
+  <div class="code2">
+  <div class="cbox"><div class="ch"><span class="dot" style="background:#fb7185"></span>BEFORE &mdash; detection/lid_ds_loader.py</div>
+    <pre>  <span <span class="k">class</span>="c"># no loader <span class="k">for</span> host syscall traces</span>
+  <span <span class="k">class</span>="c"># host pillar read a different corpus format</span></pre></div>
+  <div class="cbox"><div class="ch"><span class="dot" style="background:#34d399"></span>AFTER</div>
+    <pre>  <span <span class="k">class</span>="c"># lid_ds_loader.py: reads .sc syscall traces <span class="k">from</span> the</span>
+  <span <span class="k">class</span>="c"># third corpus, labels <span class="k">from</span> each recording's JSON sidecar</span>
+  <span <span class="k">class</span>="c"># (<span class="n">1</span>,<span class="n">148</span>/<span class="n">1</span>,<span class="n">148</span> resolved, zero path fallbacks)</span></pre></div>
+</div>
+<div class="cwhy"><b>WHY:</b> The loader shipped in the detector package and is what made the third corpus usable at all; E60 later extended it with a family field.</div></section>
+
+<section class="sec rv"><h2>5 &middot; Before, and now</h2><div class="ba">
+  <div class="ba-row"><div class="ba-nm">BEFORE</div>
+    <div class="track"><div class="fill" style="width:93.7%;background:#fb7185"></div></div>
+    <div class="ba-v" style="color:#fb7185">0.7226</div></div>
+  <div class="ba-row"><div class="ba-nm">AFTER</div>
+    <div class="track"><div class="fill" style="width:100.0%;background:#34d399"></div></div>
+    <div class="ba-v" style="color:#34d399">0.7709</div></div>
+  <div class="ba-delta" style="color:#34d399">&#9650; 0.0483 &nbsp;<span>Counting model versus sequence model on this corpus, four seeds. WITHDRAWN as an absolute claim: length alone, inverted, scores 0.8150 here, higher than both.</span></div>
+</div></section>
+
+
+
+<section class="sec rv"><h2>6 &middot; The same thing, in the simplest possible words</h2>
+  <div class="simple"><div class="sh">THE SHORT VERSION</div>We tested our alarm on a brand-new kind of building and it looked great — the sequence-reading version beat the counting version. Then someone asked the obvious question: is anything about the recordings themselves cheating? Yes. Attack recordings were shorter than normal ones, so a one-line 'how long is this' test beat both our models. Our numbers are withdrawn. The direction still holds — and is actually bigger once we stopped letting the recording length in.</div></section>
+
+<div class="nav"><a href="E57.html" class="l">&larr; E57</a><a href="index.html" class="mid">INDEX</a><a href="E59.html" class="r">E59 &rarr;</a></div>
+</div><script>
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.05});
+document.querySelectorAll('.rv').forEach(e=>io.observe(e));
+document.querySelectorAll('.fill').forEach((f,i)=>{const w=f.style.width;f.style.width='0';
+  requestAnimationFrame(()=>setTimeout(()=>{f.style.transition='width 1.4s cubic-bezier(.2,.8,.2,1)';f.style.width=w;},120*i));});
+</script></body></html>

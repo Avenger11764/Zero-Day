@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E44 &mdash; Two ways an attacker could still slip past</title>
+<style>
+:root{--bg:#080b12;--card:#121a27;--card2:#18212f;--line:#243146;--line2:#35455f;
+--tx:#eaf1fb;--tx2:#a4b6cf;--tx3:#6d809c;--accent:#38bdf8;--good:#34d399;--bad:#fb7185}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--tx);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+background:radial-gradient(900px 520px at 10% -6%,rgba(56,189,248,.14),transparent 60%),
+radial-gradient(760px 480px at 92% 8%,rgba(249,115,22,.08),transparent 60%)}
+.wrap{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:0 20px 70px}
+a{color:var(--accent);text-decoration:none}
+header{padding:52px 0 26px}
+.kick{font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--tx3);margin-bottom:16px}
+h1{font-size:clamp(24px,4.2vw,40px);font-weight:750;letter-spacing:-.028em;line-height:1.1;margin-bottom:14px;
+background:linear-gradient(180deg,#fff,#8fb3d9);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.hook{font-size:16px;color:var(--tx2);max-width:720px;margin-bottom:20px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.badge{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;padding:6px 10px;border-radius:999px;border:1px solid}
+.pill{font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.1em;padding:6px 10px;border-radius:999px;
+background:var(--card2);border:1px solid var(--line);color:var(--tx3)}
+.sec{margin-top:44px}
+h2{font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--tx3);margin-bottom:12px;
+display:flex;align-items:center;gap:12px}
+h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;font-size:14.6px;color:var(--tx2)}
+.panel b{color:var(--tx)}
+.qbox{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);
+border-left:3px solid var(--accent);border-radius:13px;padding:19px 21px;font-size:16px;color:#fff}
+.pathbox{display:grid;gap:10px;margin-bottom:16px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 17px}
+.pc-l{font:700 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--accent);margin-bottom:7px}
+.pc-b{font-size:14.2px;color:var(--tx2)}
+.rej-t{font:700 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--tx3);margin:18px 0 10px}
+.rj{display:grid;grid-template-columns:34px 1fr;gap:14px;align-items:start;background:var(--card);
+border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:8px}
+.rj-x{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--bad);
+border:1px solid rgba(251,113,133,.4);background:rgba(251,113,133,.1);font-size:13px}
+.rj-c{font-size:14px;color:var(--tx);margin-bottom:5px}
+.rj-t{font:600 10.5px/1.5 ui-monospace,Menlo,monospace;color:var(--tx3);margin-bottom:5px}
+.rj-r{font-size:13.2px;color:var(--tx2)}
+.code2{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.cbox{background:#0a1018;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ch{padding:9px 13px;font:600 10.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;
+border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;color:var(--tx2)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+pre{margin:0;padding:14px 15px;font:11.6px/1.75 ui-monospace,Menlo,monospace;overflow-x:auto;color:#cfe0f5;white-space:pre}
+.k{color:#c084fc}.n{color:#fbbf24}.c{color:#556b8a;font-style:italic}
+.cwhy{margin-top:10px;font-size:13.2px;color:var(--tx2);background:var(--card);border:1px solid var(--line);
+border-radius:11px;padding:13px 16px}
+.cwhy b{color:#fff}
+.nonote{background:rgba(148,163,184,.07);border:1px solid rgba(148,163,184,.3);border-radius:12px;padding:16px 18px}
+.nn-h{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:#94a3b8;margin-bottom:8px}
+.nn-b{font-size:13.6px;color:var(--tx2)}
+.ba{display:grid;gap:11px}
+.ba-row{display:grid;grid-template-columns:74px 1fr 76px;gap:13px;align-items:center}
+.ba-nm{font:700 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:var(--tx3);text-align:right}
+.track{height:28px;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.fill{height:100%;width:0;border-radius:7px 0 0 7px;animation:gw 1.4s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes gw{to{width:var(--w)}}
+.ba-v{font:700 15px/1 ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;text-align:right}
+.ba-delta{font:700 13.5px/1.6 ui-monospace,Menlo,monospace;margin-top:6px}
+.ba-delta span{font:400 13px/1.6 inherit;color:var(--tx2)}
+.none{color:var(--tx3);font-size:13.4px;background:var(--card);border:1px dashed var(--line2);border-radius:11px;padding:14px 16px}
+.simple{background:linear-gradient(150deg,rgba(249,115,22,.10),var(--card));border:1px solid rgba(249,115,22,.32);
+border-radius:15px;padding:22px 24px;font-size:15.4px;color:#fff}
+.simple .sh{font:700 9.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:#fb923c;margin-bottom:11px}
+.xref{display:grid;gap:8px}
+.xr{display:flex;gap:11px;align-items:baseline;background:var(--card);border:1px solid var(--line);
+border-radius:10px;padding:12px 15px;font-size:13.2px;color:var(--tx2)}
+.xr .id{font:700 11.5px/1 ui-monospace,Menlo,monospace}
+.nav{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;margin-top:52px;
+padding-top:22px;border-top:1px solid var(--line)}
+.nav a{font:600 12.5px/1.4 ui-monospace,Menlo,monospace;color:var(--tx2);transition:color .2s}
+.nav a:hover{color:var(--accent)}
+.nav .mid{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--tx3)}
+.nav a.r{text-align:right}
+.rv{opacity:0;transform:translateY(20px);transition:opacity .65s cubic-bezier(.2,.8,.2,1),transform .65s cubic-bezier(.2,.8,.2,1)}
+.rv.in{opacity:1;transform:none}
+@media(max-width:820px){.code2{grid-template-columns:1fr}.nav{grid-template-columns:1fr;text-align:center}
+.nav a.r{text-align:left}}
+</style></head><body><div class="wrap">
+<header class="rv">
+  <div class="kick"><a href="index.html">&larr; all 95 experiments</a></div>
+  <h1>E44 &middot; Two ways an attacker could still slip past</h1>
+  <p class="hook">Rotating addresses buys nothing; pacing a scan slowly defeats the network detector.</p>
+  <div class="meta"><span class="badge" style="color:#fbbf24;border-color:#fbbf2455;background:#fbbf2418">PARTIAL</span>
+    <span class="pill">PHASE 4 &middot; Getting honest about precision</span></div>
+</header>
+
+<section class="sec rv"><h2>1 &middot; What this experiment is, in plain words</h2>
+  <div class="qbox">An earlier experiment showed that a reputation-based score survives when an attacker's traffic is spread out up to five times. Two evasions were left open, and this experiment built both and tested two candidate network-side fixes against them. One evasion was an attacker spreading a single scan across several source addresses so no one machine accumulates history. The other was an attacker pacing the scan so that no single time window ever looks odd, staying only suspicious in aggregate over a long period. It also corrected an earlier overclaim about where the first fix stops working.</div></section>
+
+<section class="sec rv"><h2>2 &middot; The situation, with an example</h2>
+  <div class="panel">On the undiluted control, the reputation score was 0.9689 and a slower-averaging variant gave 0.9725. Rotation across five source addresses cost almost nothing: 0.9536. But pacing the scan ten times slower collapsed the score to 0.0976 — the attacker ranked below a typical normal machine. Both candidate fixes failed: the dual-timescale version scored 0.9709 at control (inside noise) and was byte-identical at ten-times pacing, while the neighbour-overlap version scored 0.6099 at control, worse than doing nothing.</div></section>
+
+<section class="sec rv"><h2>3 &middot; The path we chose, and why</h2><div class="pathbox">
+  <div class="pc"><div class="pc-l">THE PATH WE CHOSE</div><div class="pc-b">Report the ten-times-diluted scan as the project's genuine residual weakness, fix an earlier overclaim by stating the measured limit as roughly five times, and reject both candidate network-side fixes while recording that the neighbour-overlap idea is sound but this implementation measured the wrong quantity.</div></div>
+  <div class="pc"><div class="pc-l">WHY</div><div class="pc-b">Reputation is a running average over time windows, so it needs the attack to look odd in some window. At ten-times pacing there is no per-window anomaly left to accumulate, only a cumulative one too diluted to survive being pooled with normal windows. Adding a slower channel cannot recover a signal absent at every timescale, and the overlap formula divided by the window's host count, compressing a discriminative ratio toward a constant.</div></div>
+</div>
+<div class="rej-t">WHAT ELSE WE COULD HAVE BELIEVED</div><div class="rj">
+  <div class="rj-x">&#10007;</div>
+  <div><div class="rj-c">Reputation holds at every dilution factor, so slow-drip evasion is fully closed.</div>
+  <div class="rj-t">TEST &mdash; Extend the dilution sweep past five, to ten.</div>
+  <div class="rj-r">Overturned. At ten the score collapses to 0.098. The earlier mechanism is real but its measured range is one to five times, and the archive now says so.</div></div></div><div class="rj">
+  <div class="rj-x">&#10007;</div>
+  <div><div class="rj-c">Dual-timescale reputation (fast average fused with a slow unbounded one) defends against dilution.</div>
+  <div class="rj-t">TEST &mdash; Score both timescales separately and fused at control and at ten-times pacing.</div>
+  <div class="rj-r">Rejected. +0.002 at control (inside noise) and identical at ten times. Under that much pacing a 20-window mean and a 150-window mean rank identically.</div></div></div><div class="rj">
+  <div class="rj-x">&#10007;</div>
+  <div><div class="rj-c">Neighbour overlap detects a rotated scan.</div>
+  <div class="rj-t">TEST &mdash; Score with overlap fused in, at control and rotated.</div>
+  <div class="rj-r">Rejected as implemented. 0.6099 at control is worse than doing nothing, because the formula divides by the number of hosts in the window. The idea is sound — rotation is detectable at 0.95 — but this measures the wrong quantity.</div></div></div></section>
+
+<section class="sec rv"><h2>4 &middot; What changed in the code, and why</h2>
+  <div class="nonote">
+  <div class="nn-h">&#8709;&nbsp; NO SHIPPED CODE CHANGED</div>
+  <div class="nn-b">Measurement-only. Two earlier attempts at the script were invalid and are recorded rather than deleted: one paired the clean-data checkpoint with the original testbed (measuring the cross-testbed gap, producing a nonsense control of 0.394), and one set the fast and slow caps so far apart (20 versus 200,000) that the slow channel never filled, so the dual-timescale test tested nothing.</div>
+</div></section>
+
+<section class="sec rv"><h2>5 &middot; Before, and now</h2><div class="ba">
+  <div class="ba-row"><div class="ba-nm">BEFORE</div>
+    <div class="track"><div class="fill" style="width:100.0%;background:#fb7185"></div></div>
+    <div class="ba-v" style="color:#fb7185">0.9689</div></div>
+  <div class="ba-row"><div class="ba-nm">AFTER</div>
+    <div class="track"><div class="fill" style="width:10.1%;background:#34d399"></div></div>
+    <div class="ba-v" style="color:#34d399">0.0976</div></div>
+  <div class="ba-delta" style="color:#fb7185">&#9660; 0.8713 &nbsp;<span>Reputation score on the undiluted control versus the ten-times-paced scan. The rescue has a boundary at roughly five times dilution, and past it the attacker ranks below typical normal hosts.</span></div>
+</div></section>
+
+
+
+<section class="sec rv"><h2>6 &middot; The same thing, in the simplest possible words</h2>
+  <div class="simple"><div class="sh">THE SHORT VERSION</div>We asked: can a thief get past our camera by changing tricks? Trick one: hide behind five different ID badges. That barely worked — because the amount of stuff stolen, not the badge, is what looks odd. Trick two: take the same job and do it ten times slower. That worked perfectly — nothing in any single minute looks strange, so there is nothing to average up. We tried two clever defences for trick two. Both failed. That one is a real hole, and we say so.</div></section>
+
+<div class="nav"><a href="E43.html" class="l">&larr; E43</a><a href="index.html" class="mid">INDEX</a><a href="E45.html" class="r">E45 &rarr;</a></div>
+</div><script>
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.05});
+document.querySelectorAll('.rv').forEach(e=>io.observe(e));
+document.querySelectorAll('.fill').forEach((f,i)=>{const w=f.style.width;f.style.width='0';
+  requestAnimationFrame(()=>setTimeout(()=>{f.style.transition='width 1.4s cubic-bezier(.2,.8,.2,1)';f.style.width=w;},120*i));});
+</script></body></html>
