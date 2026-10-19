@@ -215,13 +215,75 @@ def _self_test(n_dim: int = 32, epochs: int = 40, seed: int = 0):
         print(f"  attack > benign? {np.median(an) > np.median(bn)}")
 
 
+def _adfa_run(root: Path, epochs: int = 40, seed: int = 0, n_dim: int = 128):
+    """Week 6: train HostAutoencoder on 128-dim ADFA-LD host features (benign only)
+    and evaluate on held-out attack families."""
+    import sys as _sys
+    _sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from capture.host_feature_extractor import HostFeatureExtractor
+    from detection.host_features import load_adfa, load_nr_map
+
+    nr_map = load_nr_map(root / "ADFA-LD+Syscall+List.txt")
+    traces = load_adfa(root)
+    train_traces = [t for t in traces if t["split"] == "train"]
+    val_traces = [t for t in traces if t["split"] == "val_benign"]
+    attack_traces = [t for t in traces if t["split"] == "attack"]
+    families = sorted(set(t["family"] for t in attack_traces if t["family"] is not None))
+
+    print(f"[Week6] traces: train={len(train_traces)} val={len(val_traces)} attack={len(attack_traces)}")
+
+    extractor = HostFeatureExtractor()
+    extractor.fit_vocab([[str(s) for s in t["seq"]] for t in train_traces])
+
+    import numpy as np
+    X_train = np.stack([extractor.extract_from_trace_numbers(t["seq"], nr_map) for t in train_traces])
+    X_val = np.stack([extractor.extract_from_trace_numbers(t["seq"], nr_map) for t in val_traces])
+
+    # use actual feature dim
+    n_dim = X_train.shape[1]
+    print(f"[Week6] feature dim = {n_dim}")
+
+    import torch
+    from sklearn.metrics import roc_auc_score
+
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    Xb = torch.tensor(X_train, dtype=torch.float32)
+    model, scaler, losses = train(Xb, epochs=epochs, seed=seed, device=device, quiet=False)
+    print(f"[Week6] final loss {losses[-1]:.6f}")
+
+    # threshold on val at 1% FPR
+    with torch.no_grad():
+        val_scores = model.anomaly_score(scaler.transform(torch.tensor(X_val, dtype=torch.float32)).to(device)).cpu().numpy()
+    thr = float(np.percentile(val_scores, 99.0))
+
+    print(f"{'family':<18} | {'n':>4} | {'AUC':>6} | {'TPR@1%':>6}")
+    for fam in families:
+        fam_traces = [t for t in attack_traces if t["family"] == fam]
+        Xf = np.stack([extractor.extract_from_trace_numbers(t["seq"], nr_map) for t in fam_traces])
+        with torch.no_grad():
+            fs = model.anomaly_score(scaler.transform(torch.tensor(Xf, dtype=torch.float32)).to(device)).cpu().numpy()
+        y = np.array([0] * len(val_scores) + [1] * len(fs))
+        s = np.concatenate([val_scores, fs])
+        auc = roc_auc_score(y, s)
+        tpr = float(np.mean(fs > thr))
+        print(f"{fam:<18} | {len(fam_traces):>4} | {auc:>6.4f} | {tpr:>6.2%}")
+
+    torch.save({"model": model.state_dict(), "scaler": scaler.state_dict(), "n_dim": n_dim}, MODEL_PATH)
+    print(f"[Week6] saved -> {MODEL_PATH.name}")
+
+
 def main():
     ap = argparse.ArgumentParser(description="Host syscall autoencoder — Pillar 3 skeleton (week 4).")
     ap.add_argument("--n", type=int, default=32, help="host FeatureVector dim N (32 synthetic, 66 for Guo LID-DS)")
     ap.add_argument("--epochs", type=int, default=40)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--csv", default=None, help="LID-DS host CSV (not yet — uses synthetic if omitted)")
+    ap.add_argument("--root", default=None, help="ADFA-LD root dir (128-dim host features, Week 6)")
     args = ap.parse_args()
+
+    if args.root is not None:
+        _adfa_run(root=Path(args.root), epochs=args.epochs, seed=args.seed, n_dim=args.n)
+        return
 
     if args.csv is None:
         _self_test(n_dim=args.n, epochs=args.epochs, seed=args.seed)

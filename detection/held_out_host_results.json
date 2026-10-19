@@ -11,18 +11,18 @@
     "calibrated_fpr_01pct": 22360.458984375
   },
   "macro_metrics": {
-    "unigram_baseline_macro_auroc": 0.7873402058249553,
-    "rich_context_128d_macro_auroc": 0.7525322356582835,
+    "unigram_baseline_macro_auroc": 0.7873336948724398,
+    "rich_context_128d_macro_auroc": 0.7525326875741759,
     "rich_context_macro_tpr_at_1pct_fpr": 0.043939052662322814,
     "rich_context_macro_f1": 0.14560601187295563,
-    "gain_over_unigram_auroc": -0.03480797016667181
+    "gain_over_unigram_auroc": -0.03480100729826385
   },
   "by_family": {
     "Adduser": {
       "trace_count": 91,
       "unigram_baseline": {
-        "auroc": 0.8115781747986689,
-        "pr_auc": 0.0928799858885052,
+        "auroc": 0.8115429858339283,
+        "pr_auc": 0.09287135080269042,
         "tpr_at_1pct_fpr": 0.13186813186813187,
         "tpr_at_01pct_fpr": 0.0,
         "best_f1": 0.20512820512820512
@@ -47,8 +47,8 @@
         "best_f1": 0.21862348178137653
       },
       "rich_context_128d": {
-        "auroc": 0.730483266126755,
-        "pr_auc": 0.07055301284365925,
+        "auroc": 0.7304846780296612,
+        "pr_auc": 0.07055320536148332,
         "tpr_at_1pct_fpr": 0.006172839506172839,
         "tpr_at_01pct_fpr": 0.0,
         "best_f1": 0.16143497757847536
@@ -66,8 +66,8 @@
         "best_f1": 0.1954507160909857
       },
       "rich_context_128d": {
-        "auroc": 0.7455384991266738,
-        "pr_auc": 0.07757177851872904,
+        "auroc": 0.7455397987191217,
+        "pr_auc": 0.07757199175360963,
         "tpr_at_1pct_fpr": 0.028409090909090908,
         "tpr_at_01pct_fpr": 0.0,
         "best_f1": 0.16201117318435754
@@ -116,9 +116,9 @@
     "Web_Shell": {
       "trace_count": 118,
       "unigram_baseline": {
-        "auroc": 0.7962341247073054,
-        "pr_auc": 0.06356684696401396,
-        "tpr_at_1pct_fpr": 0.00847457627118644,
+        "auroc": 0.7962302479569525,
+        "pr_auc": 0.06356246733803403,
+        "tpr_at_1pct_fpr": 0.0,
         "tpr_at_01pct_fpr": 0.0,
         "best_f1": 0.13603473227206947
       },

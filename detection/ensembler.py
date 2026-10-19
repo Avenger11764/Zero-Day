@@ -159,6 +159,49 @@ def _rank01(x: np.ndarray) -> np.ndarray:
     return order / max(len(x) - 1, 1)
 
 
+def fuse_scores(scores, method: str = "rank_max"):
+    """Fuse N anomaly-score streams into one (Pillars 1+2+3).
+
+    `scores`: list/sequence of np.ndarray (all same length) OR dict name->array.
+    Each stream is percentile-calibrated against its own distribution before
+    fusion, so heterogeneous scales (M5a flow error, M5b host-window error,
+    host AE error, UEBA risk) become comparable on a 0-1 basis.
+
+    Methods:
+      - "rank_max":  max of per-stream percentile ranks (current default)
+      - "rank_mean": mean of per-stream percentile ranks
+      - "max":       max of raw scores (only valid if already calibrated)
+      - "mean":      mean of raw scores
+      - "noisyor":   1 - prod(1 - rank_i)  (soft OR)
+    Returns np.ndarray of fused scores (same length).
+    """
+    if isinstance(scores, dict):
+        arrs = [np.asarray(v, dtype=float) for v in scores.values()]
+    else:
+        arrs = [np.asarray(s, dtype=float) for s in scores]
+    if not arrs:
+        raise ValueError("fuse_scores requires at least one score stream")
+    n = arrs[0].shape[0]
+    for a in arrs:
+        if a.shape[0] != n:
+            raise ValueError("all score streams must have the same length")
+    ranks = [_rank01(a) for a in arrs]
+    if method == "rank_max":
+        return np.max(np.stack(ranks, axis=0), axis=0)
+    if method == "rank_mean":
+        return np.mean(np.stack(ranks, axis=0), axis=0)
+    if method == "max":
+        return np.max(np.stack(arrs, axis=0), axis=0)
+    if method == "mean":
+        return np.mean(np.stack(arrs, axis=0), axis=0)
+    if method == "noisyor":
+        prod = np.ones(n)
+        for r in ranks:
+            prod = prod * (1.0 - r)
+        return 1.0 - prod
+    raise ValueError(f"unknown fusion method: {method}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="M5c ensembler + ablation table.")
     ap.add_argument("--limit", type=int, default=150000)
