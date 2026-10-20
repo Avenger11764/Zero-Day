@@ -167,7 +167,8 @@ def init_drift_monitors(baseline_rel_scores: list[float], baseline_flow_scores: 
 def score_window(df: pd.DataFrame, feature_columns: list[str] | None = None,
                  threshold: float | None = None, window_seconds: int = 60, k: int = 0,
                  feature_set: str = "v2", drift: DetectorDriftMonitors | None = None,
-                 use_revived: bool = True) -> list[dict]:
+                 use_revived: bool = True,
+                 host_scores: dict[str, float] | None = None) -> list[dict]:
     """Score a window of flows with both detectors and emit ScoredAlerts.
 
     Production recipe (2026-08-25e): GNN-logscale + REVIVED 87-dim per-flow AE,
@@ -260,15 +261,28 @@ def score_window(df: pd.DataFrame, feature_columns: list[str] | None = None,
                 "relational": float((node_scores[si] + node_scores[di]) / 2.0),
                 "revived_raw": float(revived_host_score.get(src, 0.0)) if use_rev else 0.0,
                 "per_flow": float(per_host_flow_score.get(src, 0.0)) if use_m5a else 0.0,
+                "host_raw": float((host_scores or {}).get(src, 0.0)),
             })
     if not edges:
         return []
     # ---- pass 2: within-window rank fusion (noisyor; gotcha #17 batch-only)
     rel_r = _rank01(np.array([e["relational"] for e in edges]))
     rev_r = _rank01(np.array([e["revived_raw"] for e in edges])) if use_rev else None
+    host_r = _rank01(np.array([e["host_raw"] for e in edges])) if host_scores else None
+    use_host = host_scores is not None and host_r is not None
+    if use_rev and use_host:
+        from ensembler import fuse_scores
+        fused_arr = fuse_scores({"rel": rel_r, "rev": rev_r, "host": host_r}, method="rank_max")
+    elif use_rev:
+        fused_arr = None
+    else:
+        fused_arr = None
     alerts = []
     for i, e in enumerate(edges):
-        if use_rev:
+        if use_rev and use_host:
+            fused = float(fused_arr[i])
+            revived_pct = float(rev_r[i])
+        elif use_rev:
             fused = float(_noisyor(rel_r[i], rev_r[i]))
             revived_pct = float(rev_r[i])
         else:
