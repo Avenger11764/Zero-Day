@@ -1,0 +1,83 @@
+{
+  "title": "Clean Host Dataset Splits & Pre-Extracted 128-D Feature Matrices",
+  "milestone": "Checkpoint 1.5 (Week 6)",
+  "author": "Person A (Saharsh - Data & Capture / Host Telemetry)",
+  "timestamp": "2026-10-30T19:16:55Z",
+  "dataset_source": "ADFA-LD (Australian Defence Force Academy Linux Dataset)",
+  "feature_dimension": 128,
+  "conforming_schemas": [
+    "schemas/host_feature_vector.json (v1.0-frozen)",
+    "schemas/syscall_record.json (v2.0-frozen)"
+  ],
+  "split_summary": {
+    "train_benign_count": 833,
+    "val_benign_count": 2186,
+    "test_total_count": 2932,
+    "test_benign_count": 2186,
+    "test_attack_count": 746,
+    "attack_families": {
+      "Adduser": 91,
+      "Hydra_FTP": 162,
+      "Hydra_SSH": 176,
+      "Java_Meterpreter": 124,
+      "Meterpreter": 75,
+      "Web_Shell": 118
+    }
+  },
+  "artifacts": {
+    "host_train_features_128d.npy": {
+      "shape": [
+        833,
+        128
+      ],
+      "dtype": "float32",
+      "sha256": "1deb36fe8f5b498cc0aa30f55e440bacdcd50508bb4d7ffd62b3dc4f04dc9f91",
+      "description": "Benign-only baseline training matrix for Person B's HostAutoencoder."
+    },
+    "host_val_features_128d.npy": {
+      "shape": [
+        2186,
+        128
+      ],
+      "dtype": "float32",
+      "sha256": "0e7a578ce704b437adc2eab18099a5174822cbeea4fab784f4869c222a2eb653",
+      "description": "Benign validation matrix for Person B to calibrate decision thresholds (e.g. 99th, 99.9th percentile)."
+    },
+    "host_test_features_128d.npy": {
+      "shape": [
+        2932,
+        128
+      ],
+      "dtype": "float32",
+      "sha256": "86a862d5d95cf2159767f619e49e6cb8c336f5cf1b16c183a6ffb9b15d90f27a",
+      "description": "Held-out evaluation matrix containing 2,186 benign traces + 746 zero-day attack traces."
+    },
+    "host_benign_background_matrix.npy": {
+      "shape": [
+        100,
+        128
+      ],
+      "dtype": "float32",
+      "sha256": "3006c6dcd0e25362bfc3bd923dc0457b387caba835de58492e899e9d8cbd9cc2",
+      "description": "Stratified 100-trace benign background matrix for Person C's SHAP explainer (detection/host_shap_explainer.py)."
+    },
+    "host_test_labels.json": {
+      "count": 2932,
+      "sha256": "16d458ecabbb4c2e79fb5fedf8546ea131917f5820681008e4979275f3403194",
+      "description": "Ground truth labels (is_attack, family, trace_id) for every test sample."
+    },
+    "host_feature_names.json": {
+      "count": 128,
+      "sha256": "971d3db315ddc380f89d9d39fa4e43e0842f300f0f1851d5d8457c809db4d74e",
+      "description": "Ordered canonical list of 128 feature names for Person C's SHAP attribution."
+    }
+  },
+  "feature_statistics": {
+    "train_global_min": 0.0,
+    "train_global_max": 1.0,
+    "train_mean_sparsity": 0.5492947178871549,
+    "test_global_min": 0.0,
+    "test_global_max": 1.0
+  },
+  "generation_elapsed_seconds": 37.2
+}

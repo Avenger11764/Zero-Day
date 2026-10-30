@@ -1,0 +1,64 @@
+{
+  "title": "Labelled Host Attack Replay Trace",
+  "milestone": "Checkpoint 1.5 (Week 6)",
+  "author": "Person A (Saharsh - Data & Capture / Host Telemetry)",
+  "consumer": "Person D (Avinash - Adversarial Eval & Delivery / Harness)",
+  "trace_file": "host_attack_replay.jsonl",
+  "schema_version": "schemas/syscall_record.json (v2.0-frozen)",
+  "total_records": 167,
+  "attack_records": 17,
+  "benign_records": 150,
+  "duration_seconds": 44.86,
+  "hooked_tracepoints_covered": [
+    "open", "openat", "execve", "connect", "setuid", "ptrace", "clone", "init_module", "mount"
+  ],
+  "kill_chain_stages": [
+    {
+      "stage_id": "stage_1_dropper",
+      "name": "Spearphishing Email & Dropper Exec",
+      "mitre_techniques": ["T1566.001", "T1204.002"],
+      "primary_syscall": "execve",
+      "p1_p2_blindness": "P1 blind (TLS encrypted payload < 15KB); P2 blind (valid user session uid=1000).",
+      "p3_catch": "execve of unsigned shell script /tmp/.payload_dropper from user session.",
+      "record_indices": [21, 23, 24, 25]
+    },
+    {
+      "stage_id": "stage_2_injection",
+      "name": "Process Injection into Daemon via Ptrace",
+      "mitre_techniques": ["T1055.008"],
+      "primary_syscall": "ptrace",
+      "p1_p2_blindness": "P1 blind (pure intra-host memory overwrite, 0 network bytes); P2 blind (no IdP identity token modification).",
+      "p3_catch": "ptrace(PTRACE_ATTACH / PTRACE_POKETEXT) from user PID to sssd daemon.",
+      "record_indices": [49, 52, 54, 55, 56]
+    },
+    {
+      "stage_id": "stage_3_credentials",
+      "name": "OS Credential Harvesting",
+      "mitre_techniques": ["T1003.008", "T1003.001"],
+      "primary_syscall": "openat",
+      "p1_p2_blindness": "P1 blind (local disk read, 0 packets); P2 blind (local hashes extracted, no anomalous Kerberos ticket requests yet).",
+      "p3_catch": "setuid(0) privilege transition and openat on /etc/shadow by sssd daemon context.",
+      "record_indices": [75, 76, 77]
+    },
+    {
+      "stage_id": "stage_4_persistence",
+      "name": "Local Persistence via Cron & Kernel Module",
+      "mitre_techniques": ["T1547.001", "T1547.006"],
+      "primary_syscall": "init_module",
+      "p1_p2_blindness": "P1 blind (local disk write); P2 blind (local admin scope, no IdP directory schema changes).",
+      "p3_catch": "openat write to /etc/cron.d/sync_service combined with mount and init_module of stealth kernel module.",
+      "record_indices": [98, 99, 101]
+    },
+    {
+      "stage_id": "stage_5_c2_exfil",
+      "name": "HTTPS C2 Exfiltration",
+      "mitre_techniques": ["T1071.001", "T1041"],
+      "primary_syscall": "connect",
+      "p1_p2_blindness": "P1 blind (clean port 443 TLS 1.3 handshake, tiny 18 KB payload looks like cloud telemetry); P2 blind (workstation during work hours).",
+      "p3_catch": "Outbound connect() socket call initiated directly from sssd daemon context to external public IP (198.51.100.42:443).",
+      "record_indices": [133, 135]
+    }
+  ],
+  "verification_command": "python -c \"from capture.host_feature_extractor import HostFeatureExtractor, SyscallRecord; import json; recs=[SyscallRecord.from_dict(json.loads(l)) for l in open('data/replay/host_attack_replay.jsonl')]; v=HostFeatureExtractor().extract_from_records(recs); print('Extracted vector shape:', v.shape, 'Security indicators:', v[120:128])\""
+}
+
