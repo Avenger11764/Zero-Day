@@ -1,6 +1,11 @@
 {
-  "version": "3.0",
-  "description": "Fixed-length numeric vector representing one network flow with window context",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DualPlaneFeatureVectorContract",
+  "version": "3.0-multimodal",
+  "status": "frozen",
+  "freeze_milestone": "Checkpoint 1.5 (Week 6)",
+  "freeze_date": "2026-10-31",
+  "description": "Dual-plane feature representation contract unifying network flow context (87 dims) and host syscall telemetry (128 dims) across Pillars 1, 2, and 3.",
   "length": 87,
   "features": {
     "flow": {
@@ -16,8 +21,14 @@
       "checkpoint_bundles": "detection/m5a_revived_ctx.pt (flow_lo/hi + ctx_lo/hi + canonical)"
     }
   },
-  "preprocessing_summary": "76 flow dims: MinMax + 11 ctx dims: log1p+MinMax, concatenated",
-  "note": "v2.0 was 76 dims (legacy autoencoder_v2-256.pt). v3.0 is 87 dims (revived ctx AE). Legacy consumers pinned to v2.0 must stay on legacy/stub_detector.",
-  "owner_produces": "A (Data & Capture) + B (Detection — ctx builder in exp_m5a_revival.py)",
-  "owner_consumes": "B (Detection Modeling — RevivedAE in train_m5a_revived.py, served by alert_pipeline.score_window)"
+  "host_plane_block": {
+    "reference_schema": "schemas/host_feature_vector.json",
+    "length": 128,
+    "version": "1.0-frozen",
+    "status": "frozen",
+    "description": "128-dimensional host telemetry block representing process, n-gram, timing, return code, and security indicator distributions."
+  },
+  "preprocessing_summary": "Network: 76 flow dims (MinMax) + 11 ctx dims (log1p+MinMax) = 87 dims. Host: 128 host dims normalized to [0, 1]. Ingested independently by Pillar 1/2 detectors and Pillar 3 Host Autoencoder, fused at RiskFusion / Ensembler.",
+  "owner_produces": "Person A (Data & Capture — capture/host_feature_extractor.py, capture/pcap_to_flows.py)",
+  "owner_consumes": "Person B (Detection Modeling), Person C (Risk Fusion & SHAP), Person D (Harness & Delivery)"
 }

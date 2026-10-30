@@ -1,6 +1,7 @@
 /files**
 /Resources**
-/data/
+/data/practice/
+/data/splits/*.npy
 /venv/
 .vscode/
 README.md

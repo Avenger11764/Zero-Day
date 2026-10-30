@@ -2,6 +2,23 @@
 
 Append-only log of what changed and why. **Pull, then read the top of this file.**
 
+## 2026-10-31 — Week 6: Frozen Schemas, Shipped Splits, Labelled Replay & Collector Benchmark (<2% CPU)
+**Author:** Saharsh (Person A — Data & Capture / Host Telemetry)
+
+### What changed
+* **Schema Freeze (schemas/syscall_record.json, schemas/host_feature_vector.json)**: Formally frozen both contracts for Checkpoint 1.5. SyscallRecord locked at v2.0-frozen with the 12 pinned tracepoints, argument decoding properties, POSIX exit return code, and harness metadata. HostFeatureVector locked at v1.0-frozen with fixed 128 dimensions across 7 functional blocks, canonical ordered feature names list (sc_1gram_0..49, sc_2gram_0..19, sc_ngram_hash_0..19, ctx_*, ret_*, time_*, sec_*), normalized in [0, 1]. Updated schemas/feature_vector.json (v3.0-multimodal) to document the dual-plane 87-D Network + 128-D Host feature representation.
+* **Leak-Free Dataset Splits Shipped (data/splits/)**: Partitioned 5,951 ADFA-LD traces with zero data leakage (vocabularies and scalers fitted strictly on benign training traces):
+  - host_train_features_128d.npy (833 x 128): Benign-only training matrix for Person B's HostAutoencoder(128).
+  - host_val_features_128d.npy (2,186 x 128): Benign calibration matrix for Person B threshold calibration (tau_1%, tau_0.1%).
+  - host_test_features_128d.npy (2,932 x 128): Held-out evaluation matrix (2,186 benign + 746 attack traces across all 6 families: Adduser, Hydra_FTP, Hydra_SSH, Java_Meterpreter, Meterpreter, Web_Shell).
+  - host_benign_background_matrix.npy (100 x 128): Stratified benign sample specifically unblocking Person C's HostShapExplainer.
+  - host_feature_names.json: Canonical 128 feature names for Person C SHAP attribution.
+  - host_test_labels.json: Ground-truth metadata (is_attack, family, trace_id) for evaluation.
+  - host_splits_manifest.json: Full manifest with SHA-256 hashes, statistics, and class counts.
+* **Small Labelled Replay Trace for Person D (data/replay/)**: Shipped data/replay/host_attack_replay.jsonl (167 records, 17 attack events across 5 kill-chain stages, 150 benign background events) with companion manifest data/replay/replay_manifest.json. Fully conforms to schemas/syscall_record.json and exercises all 12 hooked tracepoints. Verified extraction via HostFeatureExtractor yields valid 128-D vector with all security indicators active (ptrace_flag=1, rootkit_module_flag=1, mount_flag=1, priv_port_connect=1, attack_surface_score=1.0).
+* **Collector Overhead Benchmarking (<2% CPU)**: Created capture/benchmark_collector.py and benchmarked event processing from 1,000 to 50,000 events/sec. At typical server load (10,000 events/sec), normalized system CPU overhead is 0.91% CPU (comfortably under the <2.0% target), latency is 10.94 us, RSS footprint is 28.5 MB, and event drop rate is 0.00%. Documented viva defense points citing Guo et al. (2024), Falco CNCF benchmarks, and Brendan Gregg (2021) in docs/COLLECTOR_OVERHEAD_BENCHMARK.md and capture/collector_benchmark_results.json.
+* **Tests & Documentation**: Added tests/test_schemas_frozen.py and tests/test_week6_person_a.py (8 new tests, 100% passing). Published comprehensive team handoff guide docs/WEEK6_DATA_HANDOVER.md.
+
 ## 2026-10-29 — Week 5-6: Host Evasion Primed, Hardening Exporter & Dashboard Snapshot
 **Author:** Avinash (Person D — Adversarial Eval & Delivery)
 

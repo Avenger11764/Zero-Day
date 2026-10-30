@@ -1,8 +1,12 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "SyscallRecord",
-  "version": "2.0",
-  "description": "Standardized schema for single host syscall event emitted by Person A (eBPF collector or trace replay) and consumed by Person B (host detector) and Person C/D (evaluation/harness).",
+  "version": "2.0-frozen",
+  "status": "frozen",
+  "freeze_milestone": "Checkpoint 1.5 (Week 6)",
+  "freeze_date": "2026-10-31",
+  "freeze_notice": "FROZEN SCHEMA CONTRACT for Checkpoint 1.5. No structural modifications permitted without unanimous consensus across Roles A, B, C, D.",
+  "description": "Standardized frozen schema for a single host syscall event emitted by Person A (eBPF collector or trace replay) and consumed by Person B (host detector) and Person C/D (evaluation/harness).",
   "type": "object",
   "properties": {
     "timestamp": {
@@ -28,34 +32,35 @@
     },
     "syscall": {
       "type": "string",
-      "description": "Canonical Linux syscall name (e.g. openat, execve, connect, ptrace, init_module, mount)."
+      "description": "Canonical Linux syscall name among 12 pinned tracepoints: open, openat, execve, execveat, connect, setuid, setgid, setresuid, ptrace, clone, init_module, mount."
     },
     "args": {
       "type": "object",
-      "description": "Decoded syscall arguments dictionary.",
+      "description": "Decoded syscall arguments dictionary tailored to the 12 pinned tracepoints.",
       "properties": {
-        "filename": { "type": "string" },
-        "flags": { "type": ["integer", "string"] },
-        "mode": { "type": "integer" },
-        "fd": { "type": "integer" },
-        "family": { "type": "string", "enum": ["AF_INET", "AF_INET6", "AF_UNIX"] },
-        "ip": { "type": "string" },
-        "port": { "type": "integer" },
-        "addrlen": { "type": "integer" },
-        "uid": { "type": "integer" },
-        "gid": { "type": "integer" },
-        "ruid": { "type": "integer" },
-        "euid": { "type": "integer" },
-        "suid": { "type": "integer" },
-        "request": { "type": "integer" },
-        "pid": { "type": "integer" },
-        "addr": { "type": "string" },
-        "data": { "type": "string" },
-        "clone_flags": { "type": "string" },
-        "child_stack": { "type": "string" },
-        "len": { "type": "integer" },
-        "umod": { "type": "string" },
-        "dev_name": { "type": "string" }
+        "filename": { "type": "string", "description": "Target file or executable path (open, openat, execve, execveat)." },
+        "dfd": { "type": "integer", "description": "Directory file descriptor (openat, -100 for AT_FDCWD)." },
+        "flags": { "type": ["integer", "string"], "description": "Open or mount flags." },
+        "mode": { "type": "integer", "description": "File mode / permissions." },
+        "fd": { "type": "integer", "description": "File descriptor." },
+        "family": { "type": "string", "enum": ["AF_INET", "AF_INET6", "AF_UNIX"], "description": "Socket address family (connect)." },
+        "ip": { "type": "string", "description": "Decoded IPv4 or IPv6 address string (connect)." },
+        "port": { "type": "integer", "description": "Decoded destination port (connect)." },
+        "addrlen": { "type": "integer", "description": "Socket address length (connect)." },
+        "uid": { "type": "integer", "description": "Target user ID (setuid)." },
+        "gid": { "type": "integer", "description": "Target group ID (setgid)." },
+        "ruid": { "type": "integer", "description": "Real user ID (setresuid)." },
+        "euid": { "type": "integer", "description": "Effective user ID (setresuid)." },
+        "suid": { "type": "integer", "description": "Saved user ID (setresuid)." },
+        "request": { "type": ["integer", "string"], "description": "Ptrace request code or symbol (ptrace, e.g. PTRACE_ATTACH, 16)." },
+        "pid": { "type": "integer", "description": "Target process ID (ptrace)." },
+        "addr": { "type": "string", "description": "Memory address pointer (ptrace)." },
+        "data": { "type": "string", "description": "Memory data pointer (ptrace)." },
+        "clone_flags": { "type": "string", "description": "Clone process flags (clone)." },
+        "child_stack": { "type": "string", "description": "Child process stack pointer (clone)." },
+        "len": { "type": "integer", "description": "Module binary length in bytes (init_module)." },
+        "umod": { "type": "string", "description": "Module path or memory pointer (init_module)." },
+        "dev_name": { "type": "string", "description": "Device name or mount source (mount)." }
       },
       "additionalProperties": true
     },
@@ -83,6 +88,6 @@
     }
   },
   "required": ["timestamp", "pid", "uid", "comm", "syscall", "args"],
-  "owner_produces": "Person A (Data & Capture — capture/ebpf_syscall_watcher.py, data/download_practice_datasets.py)",
-  "owner_consumes": "Person B (Detection — detection/host_features.py), Person C (ATT&CK Mapper), Person D (Harness)"
+  "owner_produces": "Person A (Data & Capture — capture/ebpf_syscall_watcher.py, data/build_host_splits.py)",
+  "owner_consumes": "Person B (Detection Modeling — detection/host_features.py), Person C (ATT&CK Mapper), Person D (Harness & Delivery)"
 }

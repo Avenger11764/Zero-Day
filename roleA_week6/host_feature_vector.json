@@ -1,0 +1,152 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "HostFeatureVector",
+  "version": "1.0-frozen",
+  "status": "frozen",
+  "freeze_milestone": "Checkpoint 1.5 (Week 6)",
+  "freeze_date": "2026-10-31",
+  "freeze_notice": "FROZEN SCHEMA CONTRACT for Checkpoint 1.5. No modifications permitted without unanimous cross-role consensus.",
+  "description": "Fixed-length 128-dimensional numerical vector representing a host syscall window/trace for host anomaly detection and ATT&CK mapping.",
+  "length": 128,
+  "blocks": {
+    "unigrams_1gram": {
+      "indices": "0..49",
+      "count": 50,
+      "description": "Top-49 pinned benign unigram syscall frequencies + out-of-vocabulary UNK bin (dim 49), L1 normalized.",
+      "names": [
+        "sc_1gram_0", "sc_1gram_1", "sc_1gram_2", "sc_1gram_3", "sc_1gram_4",
+        "sc_1gram_5", "sc_1gram_6", "sc_1gram_7", "sc_1gram_8", "sc_1gram_9",
+        "sc_1gram_10", "sc_1gram_11", "sc_1gram_12", "sc_1gram_13", "sc_1gram_14",
+        "sc_1gram_15", "sc_1gram_16", "sc_1gram_17", "sc_1gram_18", "sc_1gram_19",
+        "sc_1gram_20", "sc_1gram_21", "sc_1gram_22", "sc_1gram_23", "sc_1gram_24",
+        "sc_1gram_25", "sc_1gram_26", "sc_1gram_27", "sc_1gram_28", "sc_1gram_29",
+        "sc_1gram_30", "sc_1gram_31", "sc_1gram_32", "sc_1gram_33", "sc_1gram_34",
+        "sc_1gram_35", "sc_1gram_36", "sc_1gram_37", "sc_1gram_38", "sc_1gram_39",
+        "sc_1gram_40", "sc_1gram_41", "sc_1gram_42", "sc_1gram_43", "sc_1gram_44",
+        "sc_1gram_45", "sc_1gram_46", "sc_1gram_47", "sc_1gram_48", "sc_1gram_49"
+      ]
+    },
+    "bigrams_2gram": {
+      "indices": "50..69",
+      "count": 20,
+      "description": "Top-20 pinned benign 2-gram consecutive transition frequencies, L1 normalized.",
+      "names": [
+        "sc_2gram_0", "sc_2gram_1", "sc_2gram_2", "sc_2gram_3", "sc_2gram_4",
+        "sc_2gram_5", "sc_2gram_6", "sc_2gram_7", "sc_2gram_8", "sc_2gram_9",
+        "sc_2gram_10", "sc_2gram_11", "sc_2gram_12", "sc_2gram_13", "sc_2gram_14",
+        "sc_2gram_15", "sc_2gram_16", "sc_2gram_17", "sc_2gram_18", "sc_2gram_19"
+      ]
+    },
+    "ngram_hash_motifs": {
+      "indices": "70..89",
+      "count": 20,
+      "description": "Higher-order (3-gram to 6-gram) sequence motif hash projections across 20 MD5/polynomial rolling hash buckets.",
+      "names": [
+        "sc_ngram_hash_0", "sc_ngram_hash_1", "sc_ngram_hash_2", "sc_ngram_hash_3", "sc_ngram_hash_4",
+        "sc_ngram_hash_5", "sc_ngram_hash_6", "sc_ngram_hash_7", "sc_ngram_hash_8", "sc_ngram_hash_9",
+        "sc_ngram_hash_10", "sc_ngram_hash_11", "sc_ngram_hash_12", "sc_ngram_hash_13", "sc_ngram_hash_14",
+        "sc_ngram_hash_15", "sc_ngram_hash_16", "sc_ngram_hash_17", "sc_ngram_hash_18", "sc_ngram_hash_19"
+      ]
+    },
+    "process_context": {
+      "indices": "90..99",
+      "count": 10,
+      "description": "Process lineage, privilege transitions, and execution context metrics.",
+      "names": [
+        "ctx_is_root",
+        "ctx_uid_changes",
+        "ctx_ppid_is_init",
+        "ctx_comm_entropy",
+        "ctx_unique_pids",
+        "ctx_spawn_rate",
+        "ctx_shell_origin",
+        "ctx_priv_transition",
+        "ctx_orphan_rate",
+        "ctx_comm_len_norm"
+      ]
+    },
+    "return_distribution": {
+      "indices": "100..109",
+      "count": 10,
+      "description": "Syscall exit code, success ratio, POSIX error code ratios and error entropy.",
+      "names": [
+        "ret_success_rate",
+        "ret_error_rate",
+        "ret_eperm_ratio",
+        "ret_enoent_ratio",
+        "ret_eacces_ratio",
+        "ret_eexist_ratio",
+        "ret_econnrefused_ratio",
+        "ret_other_err_ratio",
+        "ret_mean_err_code",
+        "ret_err_entropy"
+      ]
+    },
+    "timing_dynamics": {
+      "indices": "110..119",
+      "count": 10,
+      "description": "Inter-arrival timing dynamics, burstiness, log duration, and event counts.",
+      "names": [
+        "time_mean_delta",
+        "time_std_delta",
+        "time_min_delta",
+        "time_max_delta",
+        "time_median_delta",
+        "time_burstiness",
+        "time_event_rate",
+        "time_inter_arrival_entropy",
+        "time_log_total_dur",
+        "time_log_count"
+      ]
+    },
+    "security_indicators": {
+      "indices": "120..127",
+      "count": 8,
+      "description": "Sensitive file path touches, process injection, kernel modules, mount calls, and privilege escalation flags.",
+      "names": [
+        "sec_sensitive_path_hits",
+        "sec_execve_count_norm",
+        "sec_ptrace_flag",
+        "sec_rootkit_module_flag",
+        "sec_mount_flag",
+        "sec_net_connect_rate",
+        "sec_priv_port_connect",
+        "sec_attack_surface_score"
+      ]
+    }
+  },
+  "canonical_feature_names": [
+    "sc_1gram_0", "sc_1gram_1", "sc_1gram_2", "sc_1gram_3", "sc_1gram_4",
+    "sc_1gram_5", "sc_1gram_6", "sc_1gram_7", "sc_1gram_8", "sc_1gram_9",
+    "sc_1gram_10", "sc_1gram_11", "sc_1gram_12", "sc_1gram_13", "sc_1gram_14",
+    "sc_1gram_15", "sc_1gram_16", "sc_1gram_17", "sc_1gram_18", "sc_1gram_19",
+    "sc_1gram_20", "sc_1gram_21", "sc_1gram_22", "sc_1gram_23", "sc_1gram_24",
+    "sc_1gram_25", "sc_1gram_26", "sc_1gram_27", "sc_1gram_28", "sc_1gram_29",
+    "sc_1gram_30", "sc_1gram_31", "sc_1gram_32", "sc_1gram_33", "sc_1gram_34",
+    "sc_1gram_35", "sc_1gram_36", "sc_1gram_37", "sc_1gram_38", "sc_1gram_39",
+    "sc_1gram_40", "sc_1gram_41", "sc_1gram_42", "sc_1gram_43", "sc_1gram_44",
+    "sc_1gram_45", "sc_1gram_46", "sc_1gram_47", "sc_1gram_48", "sc_1gram_49",
+    "sc_2gram_0", "sc_2gram_1", "sc_2gram_2", "sc_2gram_3", "sc_2gram_4",
+    "sc_2gram_5", "sc_2gram_6", "sc_2gram_7", "sc_2gram_8", "sc_2gram_9",
+    "sc_2gram_10", "sc_2gram_11", "sc_2gram_12", "sc_2gram_13", "sc_2gram_14",
+    "sc_2gram_15", "sc_2gram_16", "sc_2gram_17", "sc_2gram_18", "sc_2gram_19",
+    "sc_ngram_hash_0", "sc_ngram_hash_1", "sc_ngram_hash_2", "sc_ngram_hash_3", "sc_ngram_hash_4",
+    "sc_ngram_hash_5", "sc_ngram_hash_6", "sc_ngram_hash_7", "sc_ngram_hash_8", "sc_ngram_hash_9",
+    "sc_ngram_hash_10", "sc_ngram_hash_11", "sc_ngram_hash_12", "sc_ngram_hash_13", "sc_ngram_hash_14",
+    "sc_ngram_hash_15", "sc_ngram_hash_16", "sc_ngram_hash_17", "sc_ngram_hash_18", "sc_ngram_hash_19",
+    "ctx_is_root", "ctx_uid_changes", "ctx_ppid_is_init", "ctx_comm_entropy",
+    "ctx_unique_pids", "ctx_spawn_rate", "ctx_shell_origin", "ctx_priv_transition",
+    "ctx_orphan_rate", "ctx_comm_len_norm",
+    "ret_success_rate", "ret_error_rate", "ret_eperm_ratio", "ret_enoent_ratio",
+    "ret_eacces_ratio", "ret_eexist_ratio", "ret_econnrefused_ratio", "ret_other_err_ratio",
+    "ret_mean_err_code", "ret_err_entropy",
+    "time_mean_delta", "time_std_delta", "time_min_delta", "time_max_delta",
+    "time_median_delta", "time_burstiness", "time_event_rate", "time_inter_arrival_entropy",
+    "time_log_total_dur", "time_log_count",
+    "sec_sensitive_path_hits", "sec_execve_count_norm", "sec_ptrace_flag", "sec_rootkit_module_flag",
+    "sec_mount_flag", "sec_net_connect_rate", "sec_priv_port_connect", "sec_attack_surface_score"
+  ],
+  "normalization": "All features are scaled to [0, 1] via L1 frequency normalization, log1p scaling, or bounded metric clipping.",
+  "owner_produces": "Person A (Data & Capture — capture/host_feature_extractor.py, data/build_host_splits.py)",
+  "owner_consumes": "Person B (Detection Modeling — detection/host_ae.py), Person C (SHAP & ATT&CK Mapper)"
+}
