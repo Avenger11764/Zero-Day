@@ -1,0 +1,126 @@
+[
+  {
+    "family": "PortScan",
+    "file": "Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv",
+    "host_windows": 14595,
+    "malicious": 17,
+    "roc_auc": 0.924,
+    "precision_at_100": 0.04,
+    "recall_at_100": 0.235,
+    "best_rank": 5,
+    "mean_score_malicious": 9.321943070972338e-05,
+    "mean_score_benign": 4.649291895475471e-06,
+    "top_feature": "out_flows",
+    "top_feature_separation": 584.9,
+    "attackers": [
+      "172.16.0.1"
+    ]
+  },
+  {
+    "family": "DDoS",
+    "file": "Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv",
+    "host_windows": 4741,
+    "malicious": 58,
+    "roc_auc": 0.9567,
+    "precision_at_100": 0.22,
+    "recall_at_100": 0.379,
+    "best_rank": 1,
+    "mean_score_malicious": 4.711759538622573e-05,
+    "mean_score_benign": 4.480757525016088e-06,
+    "top_feature": "bytes_sent",
+    "top_feature_separation": 556.6,
+    "attackers": [
+      "172.16.0.1",
+      "192.168.10.50"
+    ]
+  },
+  {
+    "family": "Botnet",
+    "file": "Friday-WorkingHours-Morning.pcap_ISCX.csv",
+    "host_windows": 24281,
+    "malicious": 1077,
+    "roc_auc": 0.9265,
+    "precision_at_100": 0.11,
+    "recall_at_100": 0.01,
+    "best_rank": 3,
+    "mean_score_malicious": 1.4845167243038304e-05,
+    "mean_score_benign": 3.88415082852589e-06,
+    "top_feature": "bytes_sent",
+    "top_feature_separation": 72.6,
+    "attackers": [
+      "192.168.10.12",
+      "192.168.10.14",
+      "192.168.10.15",
+      "192.168.10.17",
+      "192.168.10.5"
+    ]
+  },
+  {
+    "family": "Infiltration",
+    "file": "Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv",
+    "host_windows": 19718,
+    "malicious": 124,
+    "roc_auc": 0.9138,
+    "precision_at_100": 0.0,
+    "recall_at_100": 0.0,
+    "best_rank": 199,
+    "mean_score_malicious": 1.4181021469994448e-05,
+    "mean_score_benign": 5.172934379515937e-06,
+    "top_feature": "unique_dst_ports",
+    "top_feature_separation": 72.3,
+    "attackers": [
+      "192.168.10.8"
+    ]
+  },
+  {
+    "family": "WebAttacks",
+    "file": "Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv",
+    "host_windows": 26443,
+    "malicious": 71,
+    "roc_auc": 0.9651,
+    "precision_at_100": 0.36,
+    "recall_at_100": 0.507,
+    "best_rank": 1,
+    "mean_score_malicious": 0.00014117149112280458,
+    "mean_score_benign": 4.026010628876975e-06,
+    "top_feature": "bytes_sent",
+    "top_feature_separation": 18.2,
+    "attackers": [
+      "172.16.0.1"
+    ]
+  },
+  {
+    "family": "Patator (FTP/SSH)",
+    "file": "Tuesday-WorkingHours.pcap_ISCX.csv",
+    "host_windows": 34066,
+    "malicious": 63,
+    "roc_auc": 0.9858,
+    "precision_at_100": 0.24,
+    "recall_at_100": 0.381,
+    "best_rank": 31,
+    "mean_score_malicious": 9.847457840805873e-05,
+    "mean_score_benign": 3.873751666105818e-06,
+    "top_feature": "out_flows",
+    "top_feature_separation": 30.1,
+    "attackers": [
+      "172.16.0.1"
+    ]
+  },
+  {
+    "family": "DoS / Heartbleed",
+    "file": "Wednesday-workingHours.pcap_ISCX.csv",
+    "host_windows": 17022,
+    "malicious": 65,
+    "roc_auc": 0.9147,
+    "precision_at_100": 0.15,
+    "recall_at_100": 0.231,
+    "best_rank": 16,
+    "mean_score_malicious": 3.332617416162975e-05,
+    "mean_score_benign": 3.2092764286062447e-06,
+    "top_feature": "out_flows",
+    "top_feature_separation": 321.3,
+    "attackers": [
+      "172.16.0.1"
+    ]
+  }
+]
