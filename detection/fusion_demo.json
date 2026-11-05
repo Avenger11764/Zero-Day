@@ -1,0 +1,47 @@
+{
+  "Botnet": {
+    "network": 0.9265,
+    "host": 0.6172,
+    "fused": 0.9655
+  },
+  "DDoS": {
+    "network": 0.9567,
+    "host": 0.5,
+    "fused": 0.8924
+  },
+  "DoS": {
+    "network": 0.9147,
+    "host": 0.5,
+    "fused": 0.8557
+  },
+  "Infiltration": {
+    "network": 0.9138,
+    "host": 0.5,
+    "fused": 0.8414
+  },
+  "Java_Meterpreter": {
+    "network": 0.92,
+    "host": 0.5737,
+    "fused": 0.9648
+  },
+  "Meterpreter": {
+    "network": 0.92,
+    "host": 0.5768,
+    "fused": 0.9645
+  },
+  "Patator": {
+    "network": 0.9858,
+    "host": 0.5,
+    "fused": 0.9363
+  },
+  "PortScan": {
+    "network": 0.924,
+    "host": 0.5,
+    "fused": 0.8535
+  },
+  "WebAttacks": {
+    "network": 0.9651,
+    "host": 0.5,
+    "fused": 0.8991
+  }
+}
