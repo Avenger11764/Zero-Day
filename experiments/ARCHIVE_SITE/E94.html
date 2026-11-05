@@ -1,0 +1,144 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E94 &mdash; The same finding on a completely different dataset</title><style>
+:root{--bg:#080b12;--bg2:#0b1019;--tx:#f2f7ff;--tx2:#b6c6dd;--tx3:#7286a3;--accent:#38bdf8;--good:#34d399;--bad:#fb7185}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+.narrow{max-width:820px;margin:0 auto;padding:0 24px}
+
+/* one idea per screen */
+.slide{min-height:100vh;display:flex;flex-direction:column;justify-content:center;
+padding:90px 0;border-bottom:1px solid #141c29}
+.slide.tint{background:var(--bg2)}
+.slide.hot{background:linear-gradient(170deg,#1a1207,#0b1019)}
+.kick{font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--tx3);margin-bottom:26px}
+.kick a{color:var(--tx3)}
+.kick a:hover{color:var(--accent)}
+.step{font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--accent);margin-bottom:22px}
+h2.big{font-size:clamp(28px,5.4vw,54px);font-weight:750;letter-spacing:-.032em;line-height:1.06;margin-bottom:26px}
+p.lead{font-size:clamp(17px,2.1vw,22px);line-height:1.62;color:var(--tx2);max-width:680px}
+p.lead b{color:var(--tx);font-weight:600}
+.giant{font-size:clamp(88px,20vw,190px);font-weight:800;letter-spacing:-.06em;line-height:.82;
+background:linear-gradient(180deg,#fff,#7d9ec4);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.badge{font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;padding:9px 15px;border-radius:999px;
+border:1px solid;display:inline-block;margin-bottom:24px}
+h1{font-size:clamp(26px,4.6vw,46px);font-weight:750;letter-spacing:-.03em;line-height:1.1;margin-bottom:22px}
+.hint{margin-top:56px;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--tx3)}
+.hint::after{content:"\2193";display:block;margin-top:12px;font-size:18px}
+
+/* the one visual */
+.viz{margin-top:44px}
+.axisvg{width:100%;height:auto;max-width:860px;overflow:visible}
+.ax{font:600 12px/1 ui-monospace,Menlo,monospace}
+.axv{font:800 26px/1 ui-monospace,Menlo,monospace}
+.axl{font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;fill:#7286a3}
+.axd{font:800 20px/1 ui-monospace,Menlo,monospace}
+.axt{font:500 11px/1 ui-monospace,Menlo,monospace;fill:#4d5f7a}
+
+/* collapsible detail */
+.more{display:inline-block;margin-top:22px;font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;
+color:var(--tx3);background:none;border:1px solid #243146;border-radius:999px;padding:11px 18px;cursor:pointer;transition:all .2s}
+.more:hover{border-color:var(--accent);color:var(--accent)}
+.detail{margin-top:22px;padding-top:22px;border-top:1px solid #1c2634;font-size:15.5px;color:var(--tx3);max-width:680px}
+.detail[hidden]{display:none}
+
+/* path */
+.pc{margin-bottom:34px}
+.pc-l{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:var(--accent);margin-bottom:12px}
+.pc-b{font-size:clamp(17px,2vw,21px);line-height:1.6;color:var(--tx)}
+.rj{display:flex;gap:16px;align-items:flex-start;padding:20px 0;border-top:1px solid #1c2634}
+.rj-x{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid rgba(251,113,133,.45);
+color:var(--bad);display:grid;place-items:center;font-size:12px;margin-top:3px}
+.rj-c{font-size:17px;color:var(--tx3);text-decoration:line-through;margin-bottom:7px}
+.rj-t{font:600 11px/1.5 ui-monospace,Menlo,monospace;color:#4d5f7a;margin-bottom:6px;letter-spacing:.08em}
+.rj-r{font-size:15.5px;color:var(--tx2)}
+
+/* code */
+.code2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:8px}
+.cbox{background:#0a1018;border:1px solid #1c2634;border-radius:14px;overflow:hidden}
+.ch{padding:12px 15px;font:600 10.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--tx3);
+border-bottom:1px solid #1c2634}
+pre{margin:0;padding:17px 16px;font:12.5px/1.85 ui-monospace,Menlo,monospace;overflow-x:auto;color:#d3e2f7;white-space:pre}
+.k{color:#c084fc}.n{color:#fbbf24}.cc{color:#5b7a9c;font-style:italic}
+.cwhy{margin-top:26px;font-size:15px;color:var(--tx2)}
+.cwhy b{color:var(--tx)}
+.quiet{font-size:clamp(17px,2vw,21px);color:var(--tx2);line-height:1.6}
+.quiet b{color:var(--tx)}
+
+/* links */
+.xr{display:flex;gap:14px;align-items:baseline;padding:18px 0;border-top:1px solid #1c2634;font-size:16px;color:var(--tx2)}
+.xr .id{font:700 12px/1 ui-monospace,Menlo,monospace;flex:none}
+.nav{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;padding:44px 24px 60px;
+border-top:1px solid #141c29;font:600 13px/1 ui-monospace,Menlo,monospace}
+.nav a{color:var(--tx3)}
+.nav a:hover{color:var(--accent)}
+.nav .mid{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:#3f5068}
+.nav a.r{text-align:right}
+@media(max-width:760px){.code2{grid-template-columns:1fr}.nav{grid-template-columns:1fr;text-align:center}.nav a.r{text-align:left}}
+</style></head><body>
+
+<section class="slide rv"><div class="narrow">
+  <div class="kick"><a href="index.html">&larr; all 95</a></div>
+  <div class="giant">E94</div>
+  <div style="height:34px"></div>
+  <span class="badge" style="color:#34d399;border-color:#34d39955;background:#34d39918">PASS</span>
+  <h1>The same finding on a completely different dataset</h1>
+  <p class="lead">The gain holds on a different dataset, but 5 beat 30 on one direction.</p>
+  <div class="viz"><svg class="axisvg" viewBox="0 0 760 210" role="img" aria-label="score scale"><defs><linearGradient id="gbar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1b2434"/><stop offset="100%" stop-color="#25344a"/></linearGradient></defs><rect x="54" y="72" width="680" height="16" rx="8" fill="url(#gbar)"/><line x1="248.3" y1="56" x2="248.3" y2="104" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4"/><text x="248.3" y="50" class="ax" text-anchor="middle" fill="#94a3b8">coin flip 0.50</text><circle cx="376.3" cy="80" r="9" fill="#fb7185" stroke="#080b12" stroke-width="3"/><circle cx="566.4" cy="80" r="9" fill="#34d399" stroke="#080b12" stroke-width="3"/><text x="376.3" y="54" class="axv" text-anchor="middle" fill="#fb7185">0.6318</text><text x="376.3" y="68" class="axl" text-anchor="middle">BEFORE</text><text x="566.4" y="110" class="axv" text-anchor="middle" fill="#34d399">0.8275</text><text x="566.4" y="124" class="axl" text-anchor="middle">AFTER</text><text x="471.4" y="154" class="axd" text-anchor="middle" fill="#34d399">+0.1957</text><text x="54.0" y="120" class="axt" text-anchor="middle">0.3</text><text x="248.3" y="120" class="axt" text-anchor="middle">0.5</text><text x="442.6" y="120" class="axt" text-anchor="middle">0.7</text><text x="636.9" y="120" class="axt" text-anchor="middle">0.9</text><text x="734.0" y="120" class="axt" text-anchor="middle">1.0</text></svg></div>
+  <div class="hint">SCROLL</div>
+</div></section>
+
+<section class="slide tint rv"><div class="narrow">
+  <div class="step">1 &middot; THE IDEA</div>
+  <h2 class="big">What this is,<br>simply</h2>
+  <p class="lead">The remaining untested assumption was the dataset itself. This experiment takes the graph-arm finding to a different capture with different malware and completely different labelling, where the positives genuinely contain the attack.</p><button class="more" data-t="da">READ MORE</button><div class="detail" id="da" hidden>Only half the earlier result can travel: the blending rules need two components that this dataset simply does not have, and building them would be a project rather than a run. But the graph-arm half is where most of the gain lives, roughly 0.21 of a total 0.245, so that is what gets tested. Two directions are run first, benign-only training on one capture, evaluation on the other, so no cell ever trains and tests on the same capture. The gain replicates. The interesting part is that the best edge count does not.</div>
+</div></section>
+
+<section class="slide rv"><div class="narrow">
+  <div class="step">2 &middot; EVERYDAY</div>
+  <h2 class="big">A picture<br>you already know</h2>
+  <p class="lead">Neris to Rbot: 0.6318 at zero edges, 0.8662 at 5, 0.8275 at 30, so the gain over zero is +0.1957 and 5 beats 30. Rbot to Neris: 0.7942, 0.9315, 0.9570, a gain of +0.1628 with 30 beating 5. Two seeds per cell.</p><button class="more" data-t="db">READ MORE</button><div class="detail" id="db" hidden>The explanation for the difference is density: graphs on this dataset carry 8 to 15 edges at zero where the other dataset carries 149, so 30 edges lands it at 69 to 253, well below the roughly 1600-edge point where the crossover experiment found similarity starts beating random. Two further captures were downloaded, one of which carries a second infected machine on a different address, roughly twelve times more normal traffic than any other capture, and 116,887 normal flows.</div>
+</div></section>
+
+<section class="slide tint rv"><div class="narrow">
+  <div class="step">3 &middot; THE DECISION</div>
+  <h2 class="big">What we believed,<br>and what we threw away</h2>
+  <div class="pc"><div class="pc-l">WE CHOSE</div><div class="pc-b">Test the graph-arm half of the finding on the second dataset in two cross-capture directions, and label the captures by reading each file's own label column rather than trusting any scenario-to-family table.</div></div>
+  <div class="pc"><div class="pc-l">BECAUSE</div><div class="pc-b">The second dataset's labels are per-connection and 100% pure, so it is the honest place to test whether the gain is real rather than an artefact of a broken target. The cross-capture design also rules out single-machine memorisation, because no cell ever trains and tests on the same capture. Labelling by reading each file's own label column was deliberate: the documentation served at that path is a 482-byte stub with no mapping, so a scenario-to-family table would have been invention, and this report uses capture numbers and claims no malware family names.</div></div>
+  <div class="pc-l" style="margin-top:48px">WHAT ELSE COULD HAVE BEEN TRUE</div>
+  <div class="rj"><div class="rj-x">&#10007;</div><div><div class="rj-c">30 auxiliary edges is the right value and transplants across datasets.</div><div class="rj-t">Compare 5 against 30 in both directions on the second dataset.</div><div class="rj-r">Rejected, and this is the useful part. On one direction 5 beats 30 (0.8662 against 0.8275); on the other, 30 wins (0.9570 against 0.9315). The best value depends on how dense the graph already is, so the transferable claim is 'a higher edge count helps', not '30 is right'. The other dataset's value should not be transplanted.</div></div></div><div class="rj"><div class="rj-x">&#10007;</div><div><div class="rj-c">The full blending rule can be validated here too.</div><div class="rj-t">Check which components the rules need.</div><div class="rj-r">Cannot be done, structurally. The blending rules require two arms that this dataset does not have, which is also why an earlier transfer experiment had to build its own harness. So '30 edges on the graph arm: yes, validated on a second dataset' and 'the new blending rule over the old one: no, cannot be' is the honest summary.</div></div></div><div class="rj"><div class="rj-x">&#10007;</div><div><div class="rj-c">A second infected machine is unambiguously better evidence.</div><div class="rj-t">Think about what within-window ranking then has to do.</div><div class="rj-r">Held as a two-edged fact. It is the first real test against single-machine results, but with two positives the ranking must separate the two infected machines from each other as well as from 116,000 normal flows. A lower score there would be information rather than a failure, and the next experiment found exactly that this is the one capture where the higher edge count hurts.</div></div></div>
+</div></section>
+
+<section class="slide rv"><div class="narrow">
+  <div class="step">4 &middot; THE CODE</div>
+  <h2 class="big">What changed</h2>
+  <p class="quiet">No shipped detection/ code changed. This is an experiment-harness result: the second dataset is loaded through an experiment-local harness and scored at the connection level under the shipped ranking, not the machine-level collapse that produced an earlier spurious result. No detection/ file was modified.</p>
+</div></section>
+
+<section class="slide tint rv"><div class="narrow">
+  <div class="step">5 &middot; THE SCORE</div>
+  <h2 class="big">Before, and now</h2>
+  <div class="viz"><svg class="axisvg" viewBox="0 0 760 210" role="img" aria-label="score scale"><defs><linearGradient id="gbar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1b2434"/><stop offset="100%" stop-color="#25344a"/></linearGradient></defs><rect x="54" y="72" width="680" height="16" rx="8" fill="url(#gbar)"/><line x1="248.3" y1="56" x2="248.3" y2="104" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4"/><text x="248.3" y="50" class="ax" text-anchor="middle" fill="#94a3b8">coin flip 0.50</text><circle cx="376.3" cy="80" r="9" fill="#fb7185" stroke="#080b12" stroke-width="3"/><circle cx="566.4" cy="80" r="9" fill="#34d399" stroke="#080b12" stroke-width="3"/><text x="376.3" y="54" class="axv" text-anchor="middle" fill="#fb7185">0.6318</text><text x="376.3" y="68" class="axl" text-anchor="middle">BEFORE</text><text x="566.4" y="110" class="axv" text-anchor="middle" fill="#34d399">0.8275</text><text x="566.4" y="124" class="axl" text-anchor="middle">AFTER</text><text x="471.4" y="154" class="axd" text-anchor="middle" fill="#34d399">+0.1957</text><text x="54.0" y="120" class="axt" text-anchor="middle">0.3</text><text x="248.3" y="120" class="axt" text-anchor="middle">0.5</text><text x="442.6" y="120" class="axt" text-anchor="middle">0.7</text><text x="636.9" y="120" class="axt" text-anchor="middle">0.9</text><text x="734.0" y="120" class="axt" text-anchor="middle">1.0</text></svg></div>
+  <p class="lead" style="margin-top:34px;color:var(--good)">+0.1957 &nbsp;<span style="color:var(--tx3)">The graph arm on a different capture with different malware and 100% pure labels: 0.6318 at zero auxiliary edges against 0.8275 at 30, a gain of +0.1957. The other direction gives 0.7942 to 0.9570, +0.1628. Two seeds per cell. The ceiling caveat is different here: on this target a perfect per-connection detector scores 1.0000, not 0.5169, because the labels are clean.</span></p>
+</div></section>
+
+
+
+<section class="slide hot rv"><div class="narrow">
+  <div class="step">6 &middot; THE SHORT VERSION</div>
+  <h2 class="big">If you remember<br>one thing</h2>
+  <p class="lead" style="color:#fff;font-size:clamp(18px,2.3vw,24px)">The big question left was whether any of this was specific to one dataset. We took the model to a completely different set of recordings, with a different kind of malware and clean labels, training on one recording's normal traffic and testing on another.</p><button class="more" data-t="dc">READ MORE</button><div class="detail" id="dc" hidden>It still helped, by about 0.16 to 0.20. But 5 connections beat 30 in one direction and lost in the other, so 30 is not a magic number, it depends on how crowded the graph already is. We can say more connections help. We cannot say 30 is right.</div>
+  <div class="hint">END</div>
+</div></section>
+
+<div class="nav"><a href="E93.html">&larr; E93</a><a href="index.html" class="mid">INDEX</a><a href="E95.html" class="r">E95 &rarr;</a></div>
+<script>
+document.querySelectorAll('.more').forEach(b=>b.onclick=()=>{
+  const d=document.getElementById(b.dataset.t);
+  const open=d.hasAttribute('hidden');
+  if(open){d.removeAttribute('hidden');b.textContent='SHOW LESS';}
+  else{d.setAttribute('hidden','');b.textContent='READ MORE';}
+});
+</script></body></html>

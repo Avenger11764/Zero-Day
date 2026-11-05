@@ -1,0 +1,155 @@
+{
+ "feature_validation": {
+  "picks": [
+   "v3",
+   "v3",
+   "v2",
+   "v3"
+  ],
+  "v3_picked": 3,
+  "mean_delta": -0.0105,
+  "verdict": "v3 does NOT generalise -- it wins only where it was designed to"
+ },
+ "refusion": {
+  "per_family": {
+   "fused_v3|Patator": {
+    "mean": 0.9715,
+    "sd": 0.0062,
+    "n": 3
+   },
+   "single_vae_v3|Patator": {
+    "mean": 0.9709,
+    "sd": 0.0021,
+    "n": 3
+   },
+   "single_gnn_ae|Patator": {
+    "mean": 0.949,
+    "sd": 0.0124,
+    "n": 3
+   },
+   "fused_v3|DoS": {
+    "mean": 0.9043,
+    "sd": 0.0005,
+    "n": 3
+   },
+   "fused_v3|Heartbleed": {
+    "mean": 0.9043,
+    "sd": 0.0005,
+    "n": 3
+   },
+   "single_vae_v3|DoS": {
+    "mean": 0.9096,
+    "sd": 0.0016,
+    "n": 3
+   },
+   "single_vae_v3|Heartbleed": {
+    "mean": 0.9096,
+    "sd": 0.0016,
+    "n": 3
+   },
+   "single_gnn_ae|DoS": {
+    "mean": 0.8748,
+    "sd": 0.006,
+    "n": 3
+   },
+   "single_gnn_ae|Heartbleed": {
+    "mean": 0.8748,
+    "sd": 0.006,
+    "n": 3
+   },
+   "fused_v3|Infiltration": {
+    "mean": 0.9444,
+    "sd": 0.0086,
+    "n": 3
+   },
+   "fused_v3|WebAttacks": {
+    "mean": 0.9814,
+    "sd": 0.006,
+    "n": 3
+   },
+   "single_vae_v3|Infiltration": {
+    "mean": 0.9496,
+    "sd": 0.0041,
+    "n": 3
+   },
+   "single_vae_v3|WebAttacks": {
+    "mean": 0.9918,
+    "sd": 0.0027,
+    "n": 3
+   },
+   "single_gnn_ae|Infiltration": {
+    "mean": 0.9029,
+    "sd": 0.038,
+    "n": 3
+   },
+   "single_gnn_ae|WebAttacks": {
+    "mean": 0.9303,
+    "sd": 0.0345,
+    "n": 3
+   },
+   "fused_v3|Botnet": {
+    "mean": 0.9029,
+    "sd": 0.0197,
+    "n": 3
+   },
+   "fused_v3|DDoS": {
+    "mean": 0.9697,
+    "sd": 0.007,
+    "n": 3
+   },
+   "fused_v3|PortScan": {
+    "mean": 0.9697,
+    "sd": 0.007,
+    "n": 3
+   },
+   "single_vae_v3|Botnet": {
+    "mean": 0.9126,
+    "sd": 0.0019,
+    "n": 3
+   },
+   "single_vae_v3|DDoS": {
+    "mean": 0.9712,
+    "sd": 0.0031,
+    "n": 3
+   },
+   "single_vae_v3|PortScan": {
+    "mean": 0.9712,
+    "sd": 0.0031,
+    "n": 3
+   },
+   "single_gnn_ae|Botnet": {
+    "mean": 0.8584,
+    "sd": 0.0501,
+    "n": 3
+   },
+   "single_gnn_ae|DDoS": {
+    "mean": 0.9522,
+    "sd": 0.0162,
+    "n": 3
+   },
+   "single_gnn_ae|PortScan": {
+    "mean": 0.9522,
+    "sd": 0.0162,
+    "n": 3
+   }
+  },
+  "picks": [
+   "single_vae_v3",
+   "single_vae_v3",
+   "single_vae_v3",
+   "single_vae_v3",
+   "single_vae_v3",
+   "single_vae_v3",
+   "single_vae_v3",
+   "single_vae_v3"
+  ],
+  "wins": 0,
+  "losses": 0,
+  "mean_delta": 0.0,
+  "means": {
+   "fused_v3": 0.9435,
+   "single_gnn_ae": 0.9118,
+   "single_vae_v3": 0.9483
+  }
+ }
+}

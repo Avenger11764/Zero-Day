@@ -1,0 +1,60 @@
+{
+ "overlap": {
+  "cross_day": 0.9945321077217834,
+  "same_day_prefix": 1.0,
+  "same_day_all": 1.0
+ },
+ "botnet": {
+  "cross_day": {
+   "desc": "Monday benign (SHIPPED)",
+   "auc": {
+    "m5b": 0.4422,
+    "m5a": 0.5856,
+    "repfuse": 0.7092,
+    "mean3": 0.6177,
+    "max2": 0.4925
+   },
+   "sd": {
+    "m5b": 0.017,
+    "m5a": 0.0074,
+    "repfuse": 0.0246,
+    "mean3": 0.018,
+    "max2": 0.0107
+   }
+  },
+  "same_day_prefix": {
+   "desc": "Friday benign before first Botnet flow",
+   "auc": {
+    "m5b": 0.4578,
+    "m5a": 0.5856,
+    "repfuse": 0.6836,
+    "mean3": 0.6133,
+    "max2": 0.5064
+   },
+   "sd": {
+    "m5b": 0.009,
+    "m5a": 0.0074,
+    "repfuse": 0.0378,
+    "mean3": 0.0207,
+    "max2": 0.0108
+   }
+  },
+  "same_day_all": {
+   "desc": "Friday all benign",
+   "auc": {
+    "m5b": 0.4598,
+    "m5a": 0.5856,
+    "repfuse": 0.6977,
+    "mean3": 0.6131,
+    "max2": 0.5059
+   },
+   "sd": {
+    "m5b": 0.038,
+    "m5a": 0.0074,
+    "repfuse": 0.0451,
+    "mean3": 0.0368,
+    "max2": 0.0258
+   }
+  }
+ }
+}

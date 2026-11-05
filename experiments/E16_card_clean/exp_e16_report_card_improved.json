@@ -1,0 +1,93 @@
+{
+ "Patator": {
+  "edges": 59391,
+  "graphs": 487,
+  "n_atk_edges": 126,
+  "edge_auc": 0.9825719561988862,
+  "ci95": [
+   0.9664853450726245,
+   0.9986585673251478
+  ],
+  "verdict": "quotable",
+  "best_attacker_rank": 3,
+  "recall_at_100": 0.19047619047619047
+ },
+ "DoS": {
+  "edges": 58535,
+  "graphs": 508,
+  "n_atk_edges": 78,
+  "edge_auc": 0.9914495555137394,
+  "ci95": [
+   0.9770317985468161,
+   1.0
+  ],
+  "verdict": "quotable",
+  "best_attacker_rank": 18,
+  "recall_at_100": 0.14102564102564102
+ },
+ "WebAttacks": {
+  "edges": 55202,
+  "graphs": 486,
+  "n_atk_edges": 62,
+  "edge_auc": 0.9309654603531188,
+  "ci95": [
+   0.8871450780533199,
+   0.9747858426529177
+  ],
+  "verdict": "quotable",
+  "best_attacker_rank": 37,
+  "recall_at_100": 0.04838709677419355
+ },
+ "Infiltration": {
+  "edges": 55202,
+  "graphs": 486,
+  "n_atk_edges": 866,
+  "edge_auc": 0.7599939164776112,
+  "ci95": [
+   0.7412348177628982,
+   0.7787530151923241
+  ],
+  "verdict": "quotable",
+  "best_attacker_rank": 14,
+  "recall_at_100": 0.008083140877598153
+ },
+ "Botnet": {
+  "edges": 53082,
+  "graphs": 483,
+  "n_atk_edges": 2376,
+  "edge_auc": 0.4175177678054557,
+  "ci95": [
+   0.40644523909142805,
+   0.4285902965194833
+  ],
+  "verdict": "quotable",
+  "best_attacker_rank": 305,
+  "recall_at_100": 0.0
+ },
+ "PortScan": {
+  "edges": 53082,
+  "graphs": 483,
+  "n_atk_edges": 27,
+  "edge_auc": 0.9707857324858551,
+  "ci95": [
+   0.9262010458868839,
+   1.0
+  ],
+  "verdict": "DIAGNOSTIC-ONLY: 27 positives < 30 \u2014 quote the pooled ALL number with its CI, not this slice.",
+  "best_attacker_rank": 41,
+  "recall_at_100": 0.037037037037037035
+ },
+ "DDoS": {
+  "edges": 53082,
+  "graphs": 483,
+  "n_atk_edges": 26,
+  "edge_auc": 0.9733133931056881,
+  "ci95": [
+   0.9298042689339167,
+   1.0
+  ],
+  "verdict": "DIAGNOSTIC-ONLY: 26 positives < 30 \u2014 quote the pooled ALL number with its CI, not this slice.",
+  "best_attacker_rank": 300,
+  "recall_at_100": 0.0
+ }
+}

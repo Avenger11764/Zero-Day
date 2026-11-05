@@ -1,0 +1,93 @@
+{
+ "Patator": {
+  "edges": 226210,
+  "graphs": 1964,
+  "n_atk_edges": 126,
+  "edge_auc": 0.9815816806957267,
+  "ci95": [
+   0.9650574361093276,
+   0.9981059252821258
+  ],
+  "verdict": "quotable",
+  "best_attacker_rank": 19,
+  "recall_at_100": 0.05555555555555555
+ },
+ "DoS": {
+  "edges": 226210,
+  "graphs": 1964,
+  "n_atk_edges": 78,
+  "edge_auc": 0.9909468295576851,
+  "ci95": [
+   0.9761171440222095,
+   1.0
+  ],
+  "verdict": "quotable",
+  "best_attacker_rank": 18,
+  "recall_at_100": 0.05128205128205128
+ },
+ "WebAttacks": {
+  "edges": 226210,
+  "graphs": 1964,
+  "n_atk_edges": 62,
+  "edge_auc": 0.9306611656540079,
+  "ci95": [
+   0.8867579867924916,
+   0.9745643445155242
+  ],
+  "verdict": "quotable",
+  "best_attacker_rank": 525,
+  "recall_at_100": 0.0
+ },
+ "Infiltration": {
+  "edges": 226210,
+  "graphs": 1964,
+  "n_atk_edges": 866,
+  "edge_auc": 0.7569293416546252,
+  "ci95": [
+   0.738161218308682,
+   0.7756974650005685
+  ],
+  "verdict": "quotable",
+  "best_attacker_rank": 1,
+  "recall_at_100": 0.0023094688221709007
+ },
+ "Botnet": {
+  "edges": 226210,
+  "graphs": 1964,
+  "n_atk_edges": 2376,
+  "edge_auc": 0.4203428423793739,
+  "ci95": [
+   0.40947443193095234,
+   0.4312112528277955
+  ],
+  "verdict": "quotable",
+  "best_attacker_rank": 1434,
+  "recall_at_100": 0.0
+ },
+ "PortScan": {
+  "edges": 226210,
+  "graphs": 1964,
+  "n_atk_edges": 27,
+  "edge_auc": 0.9708431766411367,
+  "ci95": [
+   0.9263011713492658,
+   1.0
+  ],
+  "verdict": "DIAGNOSTIC-ONLY: 27 positives < 30 \u2014 quote the pooled ALL number with its CI, not this slice.",
+  "best_attacker_rank": 556,
+  "recall_at_100": 0.0
+ },
+ "DDoS": {
+  "edges": 226210,
+  "graphs": 1964,
+  "n_atk_edges": 26,
+  "edge_auc": 0.9733737882568039,
+  "ci95": [
+   0.9299126290484037,
+   1.0
+  ],
+  "verdict": "DIAGNOSTIC-ONLY: 26 positives < 30 \u2014 quote the pooled ALL number with its CI, not this slice.",
+  "best_attacker_rank": 1582,
+  "recall_at_100": 0.0
+ }
+}

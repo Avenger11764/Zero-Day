@@ -1,0 +1,144 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E50 &mdash; Can the system tell which window depth to use, without labels?</title><style>
+:root{--bg:#080b12;--bg2:#0b1019;--tx:#f2f7ff;--tx2:#b6c6dd;--tx3:#7286a3;--accent:#38bdf8;--good:#34d399;--bad:#fb7185}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+.narrow{max-width:820px;margin:0 auto;padding:0 24px}
+
+/* one idea per screen */
+.slide{min-height:100vh;display:flex;flex-direction:column;justify-content:center;
+padding:90px 0;border-bottom:1px solid #141c29}
+.slide.tint{background:var(--bg2)}
+.slide.hot{background:linear-gradient(170deg,#1a1207,#0b1019)}
+.kick{font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--tx3);margin-bottom:26px}
+.kick a{color:var(--tx3)}
+.kick a:hover{color:var(--accent)}
+.step{font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--accent);margin-bottom:22px}
+h2.big{font-size:clamp(28px,5.4vw,54px);font-weight:750;letter-spacing:-.032em;line-height:1.06;margin-bottom:26px}
+p.lead{font-size:clamp(17px,2.1vw,22px);line-height:1.62;color:var(--tx2);max-width:680px}
+p.lead b{color:var(--tx);font-weight:600}
+.giant{font-size:clamp(88px,20vw,190px);font-weight:800;letter-spacing:-.06em;line-height:.82;
+background:linear-gradient(180deg,#fff,#7d9ec4);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.badge{font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;padding:9px 15px;border-radius:999px;
+border:1px solid;display:inline-block;margin-bottom:24px}
+h1{font-size:clamp(26px,4.6vw,46px);font-weight:750;letter-spacing:-.03em;line-height:1.1;margin-bottom:22px}
+.hint{margin-top:56px;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--tx3)}
+.hint::after{content:"\2193";display:block;margin-top:12px;font-size:18px}
+
+/* the one visual */
+.viz{margin-top:44px}
+.axisvg{width:100%;height:auto;max-width:860px;overflow:visible}
+.ax{font:600 12px/1 ui-monospace,Menlo,monospace}
+.axv{font:800 26px/1 ui-monospace,Menlo,monospace}
+.axl{font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;fill:#7286a3}
+.axd{font:800 20px/1 ui-monospace,Menlo,monospace}
+.axt{font:500 11px/1 ui-monospace,Menlo,monospace;fill:#4d5f7a}
+
+/* collapsible detail */
+.more{display:inline-block;margin-top:22px;font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;
+color:var(--tx3);background:none;border:1px solid #243146;border-radius:999px;padding:11px 18px;cursor:pointer;transition:all .2s}
+.more:hover{border-color:var(--accent);color:var(--accent)}
+.detail{margin-top:22px;padding-top:22px;border-top:1px solid #1c2634;font-size:15.5px;color:var(--tx3);max-width:680px}
+.detail[hidden]{display:none}
+
+/* path */
+.pc{margin-bottom:34px}
+.pc-l{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:var(--accent);margin-bottom:12px}
+.pc-b{font-size:clamp(17px,2vw,21px);line-height:1.6;color:var(--tx)}
+.rj{display:flex;gap:16px;align-items:flex-start;padding:20px 0;border-top:1px solid #1c2634}
+.rj-x{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid rgba(251,113,133,.45);
+color:var(--bad);display:grid;place-items:center;font-size:12px;margin-top:3px}
+.rj-c{font-size:17px;color:var(--tx3);text-decoration:line-through;margin-bottom:7px}
+.rj-t{font:600 11px/1.5 ui-monospace,Menlo,monospace;color:#4d5f7a;margin-bottom:6px;letter-spacing:.08em}
+.rj-r{font-size:15.5px;color:var(--tx2)}
+
+/* code */
+.code2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:8px}
+.cbox{background:#0a1018;border:1px solid #1c2634;border-radius:14px;overflow:hidden}
+.ch{padding:12px 15px;font:600 10.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--tx3);
+border-bottom:1px solid #1c2634}
+pre{margin:0;padding:17px 16px;font:12.5px/1.85 ui-monospace,Menlo,monospace;overflow-x:auto;color:#d3e2f7;white-space:pre}
+.k{color:#c084fc}.n{color:#fbbf24}.cc{color:#5b7a9c;font-style:italic}
+.cwhy{margin-top:26px;font-size:15px;color:var(--tx2)}
+.cwhy b{color:var(--tx)}
+.quiet{font-size:clamp(17px,2vw,21px);color:var(--tx2);line-height:1.6}
+.quiet b{color:var(--tx)}
+
+/* links */
+.xr{display:flex;gap:14px;align-items:baseline;padding:18px 0;border-top:1px solid #1c2634;font-size:16px;color:var(--tx2)}
+.xr .id{font:700 12px/1 ui-monospace,Menlo,monospace;flex:none}
+.nav{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;padding:44px 24px 60px;
+border-top:1px solid #141c29;font:600 13px/1 ui-monospace,Menlo,monospace}
+.nav a{color:var(--tx3)}
+.nav a:hover{color:var(--accent)}
+.nav .mid{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:#3f5068}
+.nav a.r{text-align:right}
+@media(max-width:760px){.code2{grid-template-columns:1fr}.nav{grid-template-columns:1fr;text-align:center}.nav a.r{text-align:left}}
+</style></head><body>
+
+<section class="slide rv"><div class="narrow">
+  <div class="kick"><a href="index.html">&larr; all 95</a></div>
+  <div class="giant">E50</div>
+  <div style="height:34px"></div>
+  <span class="badge" style="color:#fb7185;border-color:#fb718555;background:#fb718518">NEGATIVE</span>
+  <h1>Can the system tell which window depth to use, without labels?</h1>
+  <p class="lead">No label-free signal predicts which window depth will win, so automatic routing is not implementable.</p>
+  <div class="viz"><svg class="axisvg" viewBox="0 0 760 210" role="img" aria-label="score scale"><defs><linearGradient id="gbar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1b2434"/><stop offset="100%" stop-color="#25344a"/></linearGradient></defs><rect x="54" y="72" width="680" height="16" rx="8" fill="url(#gbar)"/><line x1="248.3" y1="56" x2="248.3" y2="104" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4"/><text x="248.3" y="50" class="ax" text-anchor="middle" fill="#94a3b8">coin flip 0.50</text><line x1="264.7" y1="60" x2="264.7" y2="100" stroke="#f43f5e" stroke-width="2" stroke-dasharray="4 4"/><text x="264.7" y="120" class="ax" text-anchor="middle" fill="#f43f5e">a PERFECT detector = 0.5169</text><circle cx="54.0" cy="80" r="9" fill="#38bdf8" stroke="#080b12" stroke-width="3"/><text x="54.0" y="54" class="axv" text-anchor="middle" fill="#38bdf8">0.2498</text><text x="54.0" y="68" class="axl" text-anchor="middle">corr(persistence, </text><text x="54.0" y="138" class="axt" text-anchor="middle">0.3</text><text x="248.3" y="138" class="axt" text-anchor="middle">0.5</text><text x="442.6" y="138" class="axt" text-anchor="middle">0.7</text><text x="636.9" y="138" class="axt" text-anchor="middle">0.9</text><text x="734.0" y="138" class="axt" text-anchor="middle">1.0</text></svg></div>
+  <div class="hint">SCROLL</div>
+</div></section>
+
+<section class="slide tint rv"><div class="narrow">
+  <div class="step">1 &middot; THE IDEA</div>
+  <h2 class="big">What this is,<br>simply</h2>
+  <p class="lead">The best window depth runs in opposite directions across attack types, which is only a deployment problem if the regime can be recognised without already knowing the attack. If identifying the regime needs the label you are trying to detect, routing is circular.</p><button class="more" data-t="da">READ MORE</button><div class="detail" id="da" hidden>This experiment asked the precise question: is there anything computable at inference time, with no labels, that predicts whether a short or a long window is currently the better judge? It cut each day into blocks of 40 windows, swept the depth inside each block, and tested two natural label-free candidates against the winner.</div>
+</div></section>
+
+<section class="slide rv"><div class="narrow">
+  <div class="step">2 &middot; EVERYDAY</div>
+  <h2 class="big">A picture<br>you already know</h2>
+  <p class="lead">The premise is real: within a single family, Botnet's best depth across thirteen blocks was 4, 1, 8, 1, 1, 4, 3, 1, 1, 1, 1, 4, 1 — all six grid values appear inside one family. But across 53 blocks pooled, the correlation between persistence (how many windows the top-scoring edges had been seen for) and the best depth was -0.2498, and the correlation between clustering (whether high scores arrive in clumps) and the best depth was +0.0009.</p>
+</div></section>
+
+<section class="slide tint rv"><div class="narrow">
+  <div class="step">3 &middot; THE DECISION</div>
+  <h2 class="big">What we believed,<br>and what we threw away</h2>
+  <div class="pc"><div class="pc-l">WE CHOSE</div><div class="pc-b">Drop the routing idea at its root and keep the recommendation the previous experiment already pointed to: tune the depth on the deployment's own labelled traffic and accept that a fixed value is a compromise.</div></div>
+  <div class="pc"><div class="pc-l">BECAUSE</div><div class="pc-b">A router needs a decision variable, and the two natural candidates carry essentially no information about which depth will win. Building a router on either would be fitting noise, not signal.</div></div>
+  <div class="pc-l" style="margin-top:48px">WHAT ELSE COULD HAVE BEEN TRUE</div>
+  <div class="rj"><div class="rj-x">&#10007;</div><div><div class="rj-c">How long the flagged machines have persisted tells you whether to judge them short or long.</div><div class="rj-t">Correlate median window-observations-so-far of top-decile-scoring edges against the block's best depth.</div><div class="rj-r">Rejected. Correlation -0.2498, and in the wrong direction — higher persistence goes with a smaller depth, the opposite of the proposed mechanism.</div></div></div><div class="rj"><div class="rj-x">&#10007;</div><div><div class="rj-c">Whether the high scores arrive in clumps tells you which depth to use.</div><div class="rj-t">Correlate clustering of the top decile against the block's best depth.</div><div class="rj-r">Rejected. Correlation +0.0009, essentially zero.</div></div></div>
+</div></section>
+
+<section class="slide rv"><div class="narrow">
+  <div class="step">4 &middot; THE CODE</div>
+  <h2 class="big">What changed</h2>
+  <p class="quiet">Measurement-only and seed 0 only — a feasibility probe of whether any observable works, not a banded result. Two candidate observables were tried and only two; the honest verdict is 'no observable of this form predicts it', not 'no observable can'.</p>
+</div></section>
+
+<section class="slide tint rv"><div class="narrow">
+  <div class="step">5 &middot; THE SCORE</div>
+  <h2 class="big">Before, and now</h2>
+  <div class="viz"><svg class="axisvg" viewBox="0 0 760 210" role="img" aria-label="score scale"><defs><linearGradient id="gbar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1b2434"/><stop offset="100%" stop-color="#25344a"/></linearGradient></defs><rect x="54" y="72" width="680" height="16" rx="8" fill="url(#gbar)"/><line x1="248.3" y1="56" x2="248.3" y2="104" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4"/><text x="248.3" y="50" class="ax" text-anchor="middle" fill="#94a3b8">coin flip 0.50</text><line x1="264.7" y1="60" x2="264.7" y2="100" stroke="#f43f5e" stroke-width="2" stroke-dasharray="4 4"/><text x="264.7" y="120" class="ax" text-anchor="middle" fill="#f43f5e">a PERFECT detector = 0.5169</text><circle cx="54.0" cy="80" r="9" fill="#38bdf8" stroke="#080b12" stroke-width="3"/><text x="54.0" y="54" class="axv" text-anchor="middle" fill="#38bdf8">0.2498</text><text x="54.0" y="68" class="axl" text-anchor="middle">corr(persistence, </text><text x="54.0" y="138" class="axt" text-anchor="middle">0.3</text><text x="248.3" y="138" class="axt" text-anchor="middle">0.5</text><text x="442.6" y="138" class="axt" text-anchor="middle">0.7</text><text x="636.9" y="138" class="axt" text-anchor="middle">0.9</text><text x="734.0" y="138" class="axt" text-anchor="middle">1.0</text></svg></div>
+  <p class="lead" style="margin-top:34px;color:var(--tx3)">This one measured something rather than moving a number.</p>
+</div></section>
+
+
+
+<section class="slide hot rv"><div class="narrow">
+  <div class="step">6 &middot; THE SHORT VERSION</div>
+  <h2 class="big">If you remember<br>one thing</h2>
+  <p class="lead" style="color:#fff;font-size:clamp(18px,2.3vw,24px)">We hoped the alarm could work out for itself whether to judge a suspicious machine over the last minute or the last ten, without being told what attack it was. So we tried two clues: has this machine been noisy for a long time, and do the scores arrive in bursts or steadily.</p><button class="more" data-t="dc">READ MORE</button><div class="detail" id="dc" hidden>Neither clue had any relationship to which setting won — one was dead flat, the other pointed backwards. The variation we were trying to exploit is just noise. So: pick a compromise setting, and re-tune it on your own network.</div>
+  <div class="hint">END</div>
+</div></section>
+
+<div class="nav"><a href="E49.html">&larr; E49</a><a href="index.html" class="mid">INDEX</a><a href="E51.html" class="r">E51 &rarr;</a></div>
+<script>
+document.querySelectorAll('.more').forEach(b=>b.onclick=()=>{
+  const d=document.getElementById(b.dataset.t);
+  const open=d.hasAttribute('hidden');
+  if(open){d.removeAttribute('hidden');b.textContent='SHOW LESS';}
+  else{d.setAttribute('hidden','');b.textContent='READ MORE';}
+});
+</script></body></html>

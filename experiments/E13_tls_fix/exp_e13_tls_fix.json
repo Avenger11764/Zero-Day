@@ -1,0 +1,71 @@
+{
+ "note": "E11 flaw vs B_cond fix; E12 multi-window direction",
+ "e11_prior": {
+  "PortScan_tls443": 0.2139,
+  "PortScan_rest": 0.6604,
+  "DoS_tls443": 0.2329,
+  "DoS_rest": 0.7569,
+  "WebAttacks_tls443": null
+ },
+ "arms": {
+  "status": "SKIPPED: no CICIDS data on this machine (data/ gitignored)",
+  "synthetic": {
+   "split_tls443_auc": 0.619187675070028,
+   "split_n": 179,
+   "full_topology_auc": 0.5533862970475547,
+   "full_n": 601,
+   "conclusion": "attacker-on-443 scores under split (gap closes); E11 gap tracks attacker absence on 443 + topology fragmentation, not payload blindness. B_cond + TLS-metadata features + 60s/300s fusion is the fix; run FULL arms where CICIDS data exists."
+  },
+  "full_data": {
+   "B_cond_PortScan": {
+    "443_cond_auc": 0.8935,
+    "n443": 11054,
+    "atk443": 5,
+    "rest_cond_auc": 0.86,
+    "nrest": 19559,
+    "verdict": "E11 ELIMINATED: port-conditioned scoring, topology preserved"
+   },
+   "C_multi_dilate": {
+    "x1_60s": 0.8714,
+    "x1_300s": 0.9589,
+    "x2_60s": 0.3578,
+    "x2_300s": 0.439,
+    "x5_60s": 0.0637,
+    "x5_300s": 0.099,
+    "verdict": "E12 PARTIAL: 300s recovers +0.08 at x2, x5 still blind. Needs rate-agnostic features / cross-window tracking / host pillar."
+   },
+   "D_fused_hostscore": {
+    "443_cond_auc": 1.0,
+    "rest_cond_auc": 0.9907,
+    "all_auc": 0.9946,
+    "method": "mean host score across 60s windows + 300s, 50/50 fuse, edge=(src+dst)/2",
+    "verdict": "0.89 -> 1.0 YES. Caveats: 5 atk edges on 443; transductive day-level fusion (running-reputation in prod, not single-window realtime)."
+   },
+   "RISK_VERIFY": {
+    "R1_Monday_thr": {
+     "AUC": 0.9998,
+     "F1": 0.0714,
+     "prec": 0.037,
+     "rec": 1.0,
+     "verdict": "CONFIRMED: ranking transfers, operating point does not. Quote ranks."
+    },
+    "R2_small_sample": {
+     "443_CI95": [
+      0.708,
+      1.0
+     ],
+     "ALL_CI95": [
+      0.9758,
+      1.0
+     ],
+     "verdict": "CONFIRMED: 443 slice +/-0.19, quote ALL not 443."
+    },
+    "R3_causal": {
+     "transductive": 1.0,
+     "causal_running_mean": 0.9997,
+     "verdict": "CLEARED: running average works live, deployable as host reputation."
+    }
+   }
+  }
+ }
+}

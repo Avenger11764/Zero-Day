@@ -1,0 +1,376 @@
+{
+ "per_seed": {
+  "Botnet": {
+   "0": {
+    "repfuse_SHIPPED": 0.7232837811900464,
+    "single_m5b": 0.46748520015775136,
+    "presence_only": 0.38691811208243504,
+    "presence_f_only": 0.38691811208243504,
+    "span_only": 0.4488069708747623,
+    "mean_rep_pres": 0.5818550044193678,
+    "mean_rep_span": 0.6192266184497034,
+    "mean_rep_presf": 0.5818550044193678,
+    "mean3_rep_pres_span": 0.5279696234834953,
+    "mean_all5": 0.5457573373855799,
+    "max_rep_pres": 0.541523441104578,
+    "_n_atk": 26382
+   },
+   "1": {
+    "repfuse_SHIPPED": 0.6748462385118443,
+    "single_m5b": 0.4329894808257929,
+    "presence_only": 0.38691811208243504,
+    "presence_f_only": 0.38691811208243504,
+    "span_only": 0.4488069708747623,
+    "mean_rep_pres": 0.5497939712895837,
+    "mean_rep_span": 0.5868632767148865,
+    "mean_rep_presf": 0.5497939712895837,
+    "mean3_rep_pres_span": 0.5072442651143655,
+    "mean_all5": 0.5191118753082413,
+    "max_rep_pres": 0.5137331725438721,
+    "_n_atk": 26382
+   },
+   "2": {
+    "repfuse_SHIPPED": 0.7083395840484815,
+    "single_m5b": 0.43664940018404336,
+    "presence_only": 0.38691811208243504,
+    "presence_f_only": 0.38691811208243504,
+    "span_only": 0.4488069708747623,
+    "mean_rep_pres": 0.5714688861177337,
+    "mean_rep_span": 0.6100975213777866,
+    "mean_rep_presf": 0.5714688861177337,
+    "mean3_rep_pres_span": 0.5216809199439977,
+    "mean_all5": 0.5314403043216674,
+    "max_rep_pres": 0.5290739891317341,
+    "_n_atk": 26382
+   },
+   "3": {
+    "repfuse_SHIPPED": 0.730166519874946,
+    "single_m5b": 0.43152275115509753,
+    "presence_only": 0.38691811208243504,
+    "presence_f_only": 0.38691811208243504,
+    "span_only": 0.4488069708747623,
+    "mean_rep_pres": 0.5863396008003414,
+    "mean_rep_span": 0.6254990421627276,
+    "mean_rep_presf": 0.5863396008003414,
+    "mean3_rep_pres_span": 0.531196476743166,
+    "mean_all5": 0.5414124401582399,
+    "max_rep_pres": 0.5443487920347463,
+    "_n_atk": 26382
+   }
+  },
+  "PortScan": {
+   "0": {
+    "repfuse_SHIPPED": 0.9526462917341112,
+    "single_m5b": 0.9628954401536847,
+    "presence_only": 0.6056233212970704,
+    "presence_f_only": 0.6056233212970704,
+    "span_only": 0.24137469094078512,
+    "mean_rep_pres": 0.8384027197210908,
+    "mean_rep_span": 0.6784486783827532,
+    "mean_rep_presf": 0.8384027197210908,
+    "mean3_rep_pres_span": 0.6741938334904569,
+    "mean_all5": 0.8689474421458936,
+    "max_rep_pres": 0.9323315960796171,
+    "_n_atk": 170
+   },
+   "1": {
+    "repfuse_SHIPPED": 0.9559800178765185,
+    "single_m5b": 0.958343820594461,
+    "presence_only": 0.6056233212970704,
+    "presence_f_only": 0.6056233212970704,
+    "span_only": 0.24137469094078512,
+    "mean_rep_pres": 0.8381478014550241,
+    "mean_rep_span": 0.6806857445881286,
+    "mean_rep_presf": 0.8381478014550241,
+    "mean3_rep_pres_span": 0.6756817646169444,
+    "mean_all5": 0.8622096733310802,
+    "max_rep_pres": 0.9370610914459525,
+    "_n_atk": 170
+   },
+   "2": {
+    "repfuse_SHIPPED": 0.9542475075152528,
+    "single_m5b": 0.9628660906455113,
+    "presence_only": 0.6056233212970704,
+    "presence_f_only": 0.6056233212970704,
+    "span_only": 0.24137469094078512,
+    "mean_rep_pres": 0.837587492662623,
+    "mean_rep_span": 0.6801222117967236,
+    "mean_rep_presf": 0.837587492662623,
+    "mean3_rep_pres_span": 0.6741005042779131,
+    "mean_all5": 0.8703287589604938,
+    "max_rep_pres": 0.9345946210355929,
+    "_n_atk": 170
+   },
+   "3": {
+    "repfuse_SHIPPED": 0.9479967848947864,
+    "single_m5b": 0.9604867237944468,
+    "presence_only": 0.6056233212970704,
+    "presence_f_only": 0.6056233212970704,
+    "span_only": 0.24137469094078512,
+    "mean_rep_pres": 0.8354301926394991,
+    "mean_rep_span": 0.6759977165193262,
+    "mean_rep_presf": 0.8354301926394991,
+    "mean3_rep_pres_span": 0.6720967333108024,
+    "mean_all5": 0.866547286059873,
+    "max_rep_pres": 0.9279373410234975,
+    "_n_atk": 170
+   }
+  },
+  "DDoS": {
+   "0": {
+    "repfuse_SHIPPED": 0.9526462917341112,
+    "single_m5b": 0.9628954401536847,
+    "presence_only": 0.6056233212970704,
+    "presence_f_only": 0.6056233212970704,
+    "span_only": 0.24137469094078512,
+    "mean_rep_pres": 0.8384027197210908,
+    "mean_rep_span": 0.6784486783827532,
+    "mean_rep_presf": 0.8384027197210908,
+    "mean3_rep_pres_span": 0.6741938334904569,
+    "mean_all5": 0.8689474421458936,
+    "max_rep_pres": 0.9323315960796171,
+    "_n_atk": 170
+   },
+   "1": {
+    "repfuse_SHIPPED": 0.9559800178765185,
+    "single_m5b": 0.958343820594461,
+    "presence_only": 0.6056233212970704,
+    "presence_f_only": 0.6056233212970704,
+    "span_only": 0.24137469094078512,
+    "mean_rep_pres": 0.8381478014550241,
+    "mean_rep_span": 0.6806857445881286,
+    "mean_rep_presf": 0.8381478014550241,
+    "mean3_rep_pres_span": 0.6756817646169444,
+    "mean_all5": 0.8622096733310802,
+    "max_rep_pres": 0.9370610914459525,
+    "_n_atk": 170
+   },
+   "2": {
+    "repfuse_SHIPPED": 0.9542475075152528,
+    "single_m5b": 0.9628660906455113,
+    "presence_only": 0.6056233212970704,
+    "presence_f_only": 0.6056233212970704,
+    "span_only": 0.24137469094078512,
+    "mean_rep_pres": 0.837587492662623,
+    "mean_rep_span": 0.6801222117967236,
+    "mean_rep_presf": 0.837587492662623,
+    "mean3_rep_pres_span": 0.6741005042779131,
+    "mean_all5": 0.8703287589604938,
+    "max_rep_pres": 0.9345946210355929,
+    "_n_atk": 170
+   },
+   "3": {
+    "repfuse_SHIPPED": 0.9479967848947864,
+    "single_m5b": 0.9604867237944468,
+    "presence_only": 0.6056233212970704,
+    "presence_f_only": 0.6056233212970704,
+    "span_only": 0.24137469094078512,
+    "mean_rep_pres": 0.8354301926394991,
+    "mean_rep_span": 0.6759977165193262,
+    "mean_rep_presf": 0.8354301926394991,
+    "mean3_rep_pres_span": 0.6720967333108024,
+    "mean_all5": 0.866547286059873,
+    "max_rep_pres": 0.9279373410234975,
+    "_n_atk": 170
+   }
+  },
+  "Infiltration": {
+   "0": {
+    "repfuse_SHIPPED": 0.6386481863869532,
+    "single_m5b": 0.6285511826750692,
+    "presence_only": 0.34917343273394297,
+    "presence_f_only": 0.34917343273394297,
+    "span_only": 0.4695331183086269,
+    "mean_rep_pres": 0.4898722701175356,
+    "mean_rep_span": 0.5689094685227907,
+    "mean_rep_presf": 0.4898722701175356,
+    "mean3_rep_pres_span": 0.4783561895475667,
+    "mean_all5": 0.559103851304569,
+    "max_rep_pres": 0.5180587928311207,
+    "_n_atk": 7236
+   },
+   "1": {
+    "repfuse_SHIPPED": 0.6860439693359358,
+    "single_m5b": 0.6373583470090651,
+    "presence_only": 0.34917343273394297,
+    "presence_f_only": 0.34917343273394297,
+    "span_only": 0.4695331183086269,
+    "mean_rep_pres": 0.5227715685242037,
+    "mean_rep_span": 0.6004849298195767,
+    "mean_rep_presf": 0.5227715685242037,
+    "mean3_rep_pres_span": 0.4993084573196045,
+    "mean_all5": 0.5779161649696266,
+    "max_rep_pres": 0.556946281762554,
+    "_n_atk": 7236
+   },
+   "2": {
+    "repfuse_SHIPPED": 0.6979278909602613,
+    "single_m5b": 0.6343072565658092,
+    "presence_only": 0.34917343273394297,
+    "presence_f_only": 0.34917343273394297,
+    "span_only": 0.4695331183086269,
+    "mean_rep_pres": 0.5325451299147842,
+    "mean_rep_span": 0.609567400872467,
+    "mean_rep_presf": 0.5325451299147842,
+    "mean3_rep_pres_span": 0.5053573899786717,
+    "mean_all5": 0.5828681161478693,
+    "max_rep_pres": 0.5720065192898407,
+    "_n_atk": 7236
+   },
+   "3": {
+    "repfuse_SHIPPED": 0.6508113849737908,
+    "single_m5b": 0.6329746376688832,
+    "presence_only": 0.34917343273394297,
+    "presence_f_only": 0.34917343273394297,
+    "span_only": 0.4695331183086269,
+    "mean_rep_pres": 0.49766052242367087,
+    "mean_rep_span": 0.5769851990239908,
+    "mean_rep_presf": 0.49766052242367087,
+    "mean3_rep_pres_span": 0.4831392699573659,
+    "mean_all5": 0.5654986604663101,
+    "max_rep_pres": 0.5278456680792898,
+    "_n_atk": 7236
+   }
+  },
+  "WebAttacks": {
+   "0": {
+    "repfuse_SHIPPED": 0.7984235949682477,
+    "single_m5b": 0.8885428885519624,
+    "presence_only": 0.7516763372615141,
+    "presence_f_only": 0.7516763372615141,
+    "span_only": 0.48632487516032874,
+    "mean_rep_pres": 0.8463264479724564,
+    "mean_rep_span": 0.7063827392484634,
+    "mean_rep_presf": 0.8463264479724564,
+    "mean3_rep_pres_span": 0.7563203492009547,
+    "mean_all5": 0.8719443129184886,
+    "max_rep_pres": 0.7667394046447819,
+    "_n_atk": 99
+   },
+   "1": {
+    "repfuse_SHIPPED": 0.8044977110817446,
+    "single_m5b": 0.8834332655630952,
+    "presence_only": 0.7516763372615141,
+    "presence_f_only": 0.7516763372615141,
+    "span_only": 0.48632487516032874,
+    "mean_rep_pres": 0.849598832086174,
+    "mean_rep_span": 0.7110087866670993,
+    "mean_rep_presf": 0.849598832086174,
+    "mean3_rep_pres_span": 0.7603528341872896,
+    "mean_all5": 0.8805816728525111,
+    "max_rep_pres": 0.7733710624932518,
+    "_n_atk": 99
+   },
+   "2": {
+    "repfuse_SHIPPED": 0.8085486188674763,
+    "single_m5b": 0.9038648833396851,
+    "presence_only": 0.7516763372615141,
+    "presence_f_only": 0.7516763372615141,
+    "span_only": 0.48632487516032874,
+    "mean_rep_pres": 0.849990202003704,
+    "mean_rep_span": 0.7137073143279702,
+    "mean_rep_presf": 0.849990202003704,
+    "mean3_rep_pres_span": 0.7607263312397334,
+    "mean_all5": 0.8860064998569255,
+    "max_rep_pres": 0.7788762715626953,
+    "_n_atk": 99
+   },
+   "3": {
+    "repfuse_SHIPPED": 0.783065487827479,
+    "single_m5b": 0.8966876906553511,
+    "presence_only": 0.7516763372615141,
+    "presence_f_only": 0.7516763372615141,
+    "span_only": 0.48632487516032874,
+    "mean_rep_pres": 0.8431292215478194,
+    "mean_rep_span": 0.7002798432393917,
+    "mean_rep_presf": 0.8431292215478194,
+    "mean3_rep_pres_span": 0.7534298944657727,
+    "mean_all5": 0.8734417840455624,
+    "max_rep_pres": 0.7524331385282695,
+    "_n_atk": 99
+   }
+  }
+ },
+ "rows": {
+  "repfuse_SHIPPED": {
+   "Botnet": 0.7091590309063296,
+   "PortScan": 0.9527176505051672,
+   "DDoS": 0.9527176505051672,
+   "Infiltration": 0.6683578579142353,
+   "WebAttacks": 0.7986338531862369
+  },
+  "single_m5b": {
+   "Botnet": 0.44216170808067123,
+   "PortScan": 0.961148018797026,
+   "DDoS": 0.961148018797026,
+   "Infiltration": 0.6332978559797067,
+   "WebAttacks": 0.8931321820275234
+  },
+  "presence_only": {
+   "Botnet": 0.38691811208243504,
+   "PortScan": 0.6056233212970704,
+   "DDoS": 0.6056233212970704,
+   "Infiltration": 0.34917343273394297,
+   "WebAttacks": 0.7516763372615141
+  },
+  "presence_f_only": {
+   "Botnet": 0.38691811208243504,
+   "PortScan": 0.6056233212970704,
+   "DDoS": 0.6056233212970704,
+   "Infiltration": 0.34917343273394297,
+   "WebAttacks": 0.7516763372615141
+  },
+  "span_only": {
+   "Botnet": 0.4488069708747623,
+   "PortScan": 0.24137469094078512,
+   "DDoS": 0.24137469094078512,
+   "Infiltration": 0.4695331183086269,
+   "WebAttacks": 0.48632487516032874
+  },
+  "mean_rep_pres": {
+   "Botnet": 0.5723643656567567,
+   "PortScan": 0.8373920516195593,
+   "DDoS": 0.8373920516195593,
+   "Infiltration": 0.5107123727450485,
+   "WebAttacks": 0.8472611759025385
+  },
+  "mean_rep_span": {
+   "Botnet": 0.610421614676276,
+   "PortScan": 0.678813587821733,
+   "DDoS": 0.678813587821733,
+   "Infiltration": 0.5889867495597063,
+   "WebAttacks": 0.7078446708707312
+  },
+  "mean_rep_presf": {
+   "Botnet": 0.5723643656567567,
+   "PortScan": 0.8373920516195593,
+   "DDoS": 0.8373920516195593,
+   "Infiltration": 0.5107123727450485,
+   "WebAttacks": 0.8472611759025385
+  },
+  "mean3_rep_pres_span": {
+   "Botnet": 0.5220228213212561,
+   "PortScan": 0.6740182089240293,
+   "DDoS": 0.6740182089240293,
+   "Infiltration": 0.49154032670080217,
+   "WebAttacks": 0.7577073522734376
+  },
+  "mean_all5": {
+   "Botnet": 0.5344304892934321,
+   "PortScan": 0.8670082901243351,
+   "DDoS": 0.8670082901243351,
+   "Infiltration": 0.5713466982220937,
+   "WebAttacks": 0.8779935674183719
+  },
+  "max_rep_pres": {
+   "Botnet": 0.5321698487037325,
+   "PortScan": 0.932981162396165,
+   "DDoS": 0.932981162396165,
+   "Infiltration": 0.5437143154907014,
+   "WebAttacks": 0.7678549693072496
+  }
+ },
+ "selected_excluding_botnet": "single_m5b",
+ "botnet_shipped": 0.7091590309063296,
+ "botnet_selected": 0.44216170808067123
+}

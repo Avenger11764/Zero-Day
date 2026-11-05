@@ -1,0 +1,79 @@
+{
+ "monday": {
+  "day": "monday",
+  "window": 60,
+  "feature_set": "v2",
+  "n_features": 19,
+  "flows_before_attempted_filter": 371624,
+  "flows_after": 371624,
+  "graphs": 486,
+  "malicious_hosts": 0,
+  "malicious_nodes": 0,
+  "total_nodes": 66450,
+  "families": []
+ },
+ "tuesday": {
+  "day": "tuesday",
+  "window": 60,
+  "feature_set": "v2",
+  "n_features": 19,
+  "flows_before_attempted_filter": 322078,
+  "flows_after": 322039,
+  "graphs": 487,
+  "malicious_hosts": 1,
+  "malicious_nodes": 138,
+  "total_nodes": 53558,
+  "families": [
+   "Patator"
+  ]
+ },
+ "wednesday": {
+  "day": "wednesday",
+  "window": 60,
+  "feature_set": "v2",
+  "n_features": 19,
+  "flows_before_attempted_filter": 496641,
+  "flows_after": 490765,
+  "graphs": 508,
+  "malicious_hosts": 1,
+  "malicious_nodes": 185,
+  "total_nodes": 53233,
+  "families": [
+   "DoS",
+   "Heartbleed"
+  ]
+ },
+ "thursday": {
+  "day": "thursday",
+  "window": 60,
+  "feature_set": "v2",
+  "n_features": 19,
+  "flows_before_attempted_filter": 362076,
+  "flows_after": 360079,
+  "graphs": 486,
+  "malicious_hosts": 3,
+  "malicious_nodes": 843,
+  "total_nodes": 50026,
+  "families": [
+   "Infiltration",
+   "WebAttacks"
+  ]
+ },
+ "friday": {
+  "day": "friday",
+  "window": 60,
+  "feature_set": "v2",
+  "n_features": 19,
+  "flows_before_attempted_filter": 547557,
+  "flows_after": 543490,
+  "graphs": 483,
+  "malicious_hosts": 6,
+  "malicious_nodes": 2203,
+  "total_nodes": 48528,
+  "families": [
+   "Botnet",
+   "DDoS",
+   "PortScan"
+  ]
+ }
+}

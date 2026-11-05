@@ -1,0 +1,21 @@
+{
+ "train": "Neris",
+ "test": "Rbot",
+ "v2_graph": {
+  "auc": 0.9973,
+  "hosts": 186244,
+  "pos": 1
+ },
+ "supervised_ridge": {
+  "auc": 0.9997,
+  "pos": 1
+ },
+ "v3_temporal_ae": {
+  "auc": 0.9998,
+  "pos": 1
+ },
+ "flow_port_rule": {
+  "auc": 0.7184,
+  "port": 25
+ }
+}

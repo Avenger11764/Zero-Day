@@ -1,0 +1,22 @@
+{
+ "captures": {
+  "Neris": {
+   "auc": 0.8020916395301817,
+   "n_pos_edges": 7085
+  },
+  "Rbot": {
+   "auc": 0.6386817051000291,
+   "n_pos_edges": 966
+  }
+ },
+ "transfer": {
+  "Neris->Rbot": {
+   "auc": 0.6299019752896933,
+   "n_pos_edges": 966
+  },
+  "Rbot->Neris": {
+   "auc": 0.7870529110941391,
+   "n_pos_edges": 7085
+  }
+ }
+}

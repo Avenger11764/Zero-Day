@@ -217,7 +217,7 @@ def _window_key(df: pd.DataFrame, window_seconds: int) -> pd.Series:
     return (epoch // window_seconds).astype(int)
 
 
-def build_graph(window_df: pd.DataFrame, k: int = 0,
+def build_graph(window_df: pd.DataFrame, k: int = 30,
                 feature_set: str = "v1") -> Data | None:
     """Turn one time window of flows into a PyG graph.
 
@@ -326,7 +326,7 @@ def build_graph(window_df: pd.DataFrame, k: int = 0,
     return data
 
 
-def build_graphs(df: pd.DataFrame, window_seconds: int = 60, k: int = 0,
+def build_graphs(df: pd.DataFrame, window_seconds: int = 60, k: int = 30,
                  feature_set: str = "v1") -> list[Data]:
     """Full pipeline: raw flow dataframe -> list of per-window graphs.
 

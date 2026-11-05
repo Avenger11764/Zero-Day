@@ -1,0 +1,14 @@
+{
+ "CTU13_Rbot_edge": {
+  "n_flows": 0.9018,
+  "n_dst": 0.8337,
+  "n_edges": 0.9018,
+  "proto_entropy": 0.5732
+ },
+ "CICIDS_friday_edge_CONTROL_broken_target": {
+  "n_flows": 0.5561,
+  "n_dst": 0.6184,
+  "n_edges": 0.5561,
+  "proto_entropy": 0.6155
+ }
+}

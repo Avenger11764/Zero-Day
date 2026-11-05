@@ -1,0 +1,26 @@
+{
+ "picks": [
+  "w0.5_0.5_0.0",
+  "w0.4_0.6_0.0",
+  "w0.4_0.6_0.0",
+  "w0.4_0.6_0.0",
+  "w0.4_0.6_0.0",
+  "w0.4_0.6_0.0",
+  "w0.4_0.6_0.0",
+  "rule_noisyor3"
+ ],
+ "distinct": [
+  "rule_noisyor3",
+  "w0.4_0.6_0.0",
+  "w0.5_0.5_0.0"
+ ],
+ "wins": 7,
+ "losses": 1,
+ "mean_delta_vs_single": 0.0061,
+ "mean_delta_vs_unweighted": -0.0053,
+ "in_sample_best": "w0.4_0.6_0.0",
+ "in_sample_best_mean": 0.93005,
+ "unweighted_mean": 0.9295625000000001,
+ "best_single": 0.9181625,
+ "verdict": "selection spans 2 rule families -- NOT established"
+}

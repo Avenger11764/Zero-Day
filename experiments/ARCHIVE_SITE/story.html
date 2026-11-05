@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zero-Day — why the score went from 0.44 to 0.96</title>
+<style>
+  :root{
+    --bg:#080b12; --card:#121a27; --card2:#18212f; --line:#243146; --line2:#35455f;
+    --tx:#eaf1fb; --tx2:#a4b6cf; --tx3:#6d809c;
+    --pass:#34d399; --neg:#fb7185; --ctrl:#60a5fa; --part:#fbbf24;
+    --bug:#c084fc; --ret:#f43f5e; --gray:#64748b; --accent:#38bdf8; --hot:#f97316;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg); color:var(--tx);
+    font:15px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:
+      radial-gradient(900px 520px at 10% -6%, rgba(56,189,248,.14), transparent 60%),
+      radial-gradient(760px 480px at 92% 8%, rgba(249,115,22,.09), transparent 60%);
+  }
+  .wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 20px 80px}
+
+  header{padding:64px 0 30px;text-align:center}
+  .kicker{font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--tx3);margin-bottom:18px}
+  h1{
+    font-size:clamp(28px,5vw,50px);font-weight:750;letter-spacing:-.03em;line-height:1.06;margin-bottom:14px;
+    background:linear-gradient(180deg,#fff,#8fb3d9);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  }
+  .sub{color:var(--tx2);max-width:620px;margin:0 auto;font-size:16.5px}
+  .warn{display:inline-block;margin-top:20px;padding:9px 16px;border-radius:999px;
+    background:rgba(251,113,133,.10);border:1px solid rgba(251,113,133,.3);color:#fda4af;font-size:12.5px}
+  code{font:11.5px/1 ui-monospace,Menlo,monospace;background:var(--card2);padding:2px 6px;border-radius:5px;color:#a5d6ff}
+  .rv{opacity:0;transform:translateY(22px);transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1)}
+  .rv.in{opacity:1;transform:none}
+
+  section{margin-top:74px}
+  h2{font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--tx3);
+     margin-bottom:10px;display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+  .cap{color:var(--tx2);max-width:800px;margin-bottom:24px;font-size:14px}
+
+  /* ===== BIG VISUAL: GRAPH DEMO ===== */
+  .demo{
+    background:linear-gradient(165deg,var(--card2),var(--card));
+    border:1px solid var(--line);border-radius:18px;padding:22px;position:relative;overflow:hidden;
+  }
+  .demo-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:22px;align-items:start}
+  .stage{background:#0a1018;border:1px solid var(--line);border-radius:14px;padding:10px}
+  .stage svg{display:block;width:100%;height:auto}
+  .side{display:flex;flex-direction:column;gap:12px}
+  .toggle{display:flex;gap:8px}
+  .tg{
+    flex:1;padding:11px 10px;border-radius:11px;border:1px solid var(--line2);
+    background:var(--card);color:var(--tx2);cursor:pointer;font:600 13px/1.3 inherit;
+    transition:all .25s cubic-bezier(.2,.8,.2,1);
+  }
+  .tg b{display:block;font-size:15px;margin-bottom:2px}
+  .tg small{font-size:10.5px;opacity:.75}
+  .tg:hover{border-color:var(--accent);color:var(--tx)}
+  .tg.on{background:rgba(56,189,248,.16);border-color:var(--accent);color:#fff;
+         box-shadow:0 0 0 1px var(--accent) inset,0 8px 26px rgba(56,189,248,.16)}
+  .readout{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .ro{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:13px}
+  .ro .v{font-size:23px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.02em;transition:color .4s}
+  .ro .l{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--tx3);margin-top:4px}
+  .why{
+    background:var(--card);border:1px solid var(--line);border-left:3px solid var(--accent);
+    border-radius:11px;padding:14px 16px;font-size:13.2px;color:var(--tx2);min-height:132px;
+  }
+  .why b{color:#fff}
+  .why .tag{display:inline-block;font:700 9.5px/1 ui-monospace,Menlo,monospace;
+    letter-spacing:.14em;color:var(--accent);margin-bottom:8px}
+  .disc{display:flex;gap:9px;align-items:flex-start;font-size:12.2px;color:var(--tx2);
+        background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.28);
+        border-radius:11px;padding:13px 15px}
+  .disc b{color:#fcd34d}
+
+  /* ===== BARS ===== */
+  .bars{display:grid;gap:15px}
+  .bar-row{display:grid;grid-template-columns:150px 1fr 78px;gap:14px;align-items:center}
+  .bar-row .nm{font-size:12.8px;color:var(--tx2);text-align:right}
+  .bar-row .nm b{display:block;color:#fff;font-size:13.5px}
+  .track{height:26px;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;position:relative}
+  .fill{height:100%;width:0;border-radius:7px 0 0 7px;transition:width 1.5s cubic-bezier(.2,.8,.2,1)}
+  .bar-row .num{font:700 15px/1 ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+
+  /* ===== TREE ===== */
+  .tree{display:grid;gap:11px}
+  .tnode{
+    display:grid;grid-template-columns:44px 1fr;gap:16px;align-items:start;
+    background:var(--card);border:1px solid var(--line);border-radius:13px;padding:17px 19px;
+    transition:transform .3s cubic-bezier(.2,.8,.2,1),border-color .3s;
+  }
+  .tnode:hover{transform:translateX(6px);border-color:var(--line2)}
+  .tnode .mk{
+    width:40px;height:40px;border-radius:11px;display:grid;place-items:center;
+    font:750 17px/1 inherit;border:1px solid;
+  }
+  .tnode h4{font-size:15px;margin-bottom:5px}
+  .tnode .test{font-size:12.3px;color:var(--tx3);margin-bottom:7px}
+  .tnode .res{font-size:13.2px;color:var(--tx2)}
+  .mk-dead{color:var(--neg);border-color:rgba(251,113,133,.4);background:rgba(251,113,133,.1)}
+  .mk-maybe{color:var(--part);border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.1)}
+  .mk-live{color:var(--pass);border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.1)}
+  .strike{text-decoration:line-through;opacity:.62}
+  .win{color:var(--pass);font-weight:650}
+
+  /* ===== CODE ===== */
+  .code2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .cbox{background:#0a1018;border:1px solid var(--line);border-radius:13px;overflow:hidden}
+  .cbox .ch{padding:10px 14px;font:600 11px/1 ui-monospace,Menlo,monospace;
+            letter-spacing:.1em;border-bottom:1px solid var(--line);display:flex;gap:9px;align-items:center}
+  .dot{width:9px;height:9px;border-radius:50%}
+  .cbox pre{padding:15px 16px;font:11.8px/1.75 ui-monospace,Menlo,monospace;overflow-x:auto;color:#cfe0f5}
+  .kw{color:#c084fc}.fn{color:#7dd3fc}.nm2{color:#fbbf24}.cm{color:#5b7characters}
+  .cmt{color:#556b8a}.str{color:#86efac}.bad{color:#fb7185}.good{color:#34d399}
+
+  /* ===== CARDS ===== */
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:13px}
+  .cd{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:19px;position:relative;overflow:hidden}
+  .cd::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),transparent)}
+  .cd .rn{font:700 10.5px/1 ui-monospace,Menlo,monospace;color:var(--accent);margin-bottom:9px;letter-spacing:.1em}
+  .cd h4{font-size:14.5px;margin-bottom:7px}
+  .cd p{font-size:12.9px;color:var(--tx2)}
+  .cd p b{color:var(--tx)}
+
+  /* ===== CHIPS / MAP ===== */
+  .filters{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px;align-items:center}
+  .fbtn{font-size:11.5px;padding:7px 13px;border-radius:999px;cursor:pointer;border:1px solid var(--line2);
+        background:var(--card2);color:var(--tx2);transition:all .22s;font:inherit}
+  .fbtn:hover{border-color:var(--accent);color:var(--tx)}
+  .fbtn.on{background:var(--accent);border-color:var(--accent);color:#04121e;font-weight:650}
+  .fbtn.reset{color:var(--tx3)}
+  .phase{display:grid;grid-template-columns:225px 1fr;gap:18px;align-items:start;padding:16px 0;border-bottom:1px solid var(--line)}
+  .phase:last-child{border:0}
+  .pmeta h3{font-size:15px;margin-bottom:4px}
+  .pmeta .rng{font:10.5px/1 ui-monospace,Menlo,monospace;color:var(--tx3)}
+  .pmeta .d{font-size:12.4px;color:var(--tx2);margin-top:7px;line-height:1.5}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{font:600 10.5px/1 ui-monospace,Menlo,monospace;padding:6px 8px;border-radius:6px;border:1px solid;
+        cursor:pointer;transition:transform .2s cubic-bezier(.2,.8,.2,1),filter .2s}
+  .chip:hover{transform:translateY(-2px) scale(1.07);filter:brightness(1.3);z-index:5}
+  .chip.dim{opacity:.14;filter:grayscale(.75)}
+  .v-PASS{color:var(--pass);border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.09)}
+  .v-NEG{color:var(--neg);border-color:rgba(251,113,133,.4);background:rgba(251,113,133,.09)}
+  .v-CTRL{color:var(--ctrl);border-color:rgba(96,165,250,.4);background:rgba(96,165,250,.09)}
+  .v-PART{color:var(--part);border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.09)}
+  .v-BUG{color:var(--bug);border-color:rgba(192,132,252,.4);background:rgba(192,132,252,.09)}
+  .v-RET{color:var(--ret);border-color:rgba(244,63,94,.45);background:rgba(244,63,94,.11)}
+  .v-GRAY{color:var(--gray);border-color:rgba(100,116,139,.4);background:rgba(100,116,139,.09)}
+
+  .chart-card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:24px 22px 18px;margin-bottom:16px}
+  .ct{font-size:15px;font-weight:650;margin-bottom:4px}
+  .cs{font-size:12.4px;color:var(--tx3);margin-bottom:18px}
+  .legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:14px;font-size:11.8px;color:var(--tx2)}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  svg{display:block;width:100%;overflow:visible}
+  .grid{stroke:var(--line);stroke-width:1}
+  .axis{fill:var(--tx3);font-size:10.5px;font-family:ui-monospace,Menlo,monospace}
+  .dlabel{fill:var(--tx2);font-size:11.5px;font-weight:600}
+  .dnote{fill:var(--tx3);font-size:10px}
+  .cline{stroke:var(--ret);stroke-width:1.5;stroke-dasharray:5 4}
+  .clabel{fill:var(--ret);font-size:10.5px;font-weight:600}
+  .path{fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:2600;
+        stroke-dashoffset:2600;animation:draw 2.1s cubic-bezier(.4,0,.2,1) forwards}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  .pt{animation:pop .55s cubic-bezier(.2,1.5,.4,1) backwards}
+  @keyframes pop{0%{opacity:0}60%{opacity:1}100%{opacity:1}}
+  @keyframes growX{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
+
+  .ledger{display:grid;gap:9px}
+  .row{display:grid;grid-template-columns:104px 28px 1fr;gap:14px;align-items:center;background:var(--card);
+       border:1px solid var(--line);border-left:3px solid var(--ret);border-radius:10px;padding:13px 16px;
+       transition:transform .25s,background .25s}
+  .row:hover{transform:translateX(5px);background:var(--card2)}
+  .row .do{font:600 11.3px/1 ui-monospace,Menlo,monospace;color:var(--neg)}
+  .row .ar{color:var(--tx3);text-align:center}
+  .row .txt{font-size:13.4px}
+  .row .txt b{color:#fff}
+  .row .txt i{color:var(--tx3);font-style:normal;font-size:12px}
+
+  .ship{display:grid;gap:8px}
+  .srow{display:grid;grid-template-columns:78px 1fr;gap:15px;align-items:baseline;padding:12px 15px;
+        background:var(--card);border:1px solid var(--line);border-radius:10px;transition:all .25s}
+  .srow:hover{border-color:var(--accent);transform:translateX(4px)}
+  .srow .eid{font:600 12px/1 ui-monospace,Menlo,monospace;color:var(--accent)}
+  .srow .what{font-size:13.2px}
+
+  #tip{position:fixed;z-index:99;max-width:330px;pointer-events:none;background:#0a0f19f2;
+       border:1px solid var(--line2);border-radius:11px;padding:13px 15px;font-size:12.6px;line-height:1.55;
+       box-shadow:0 18px 50px #000b;opacity:0;transition:opacity .16s;backdrop-filter:blur(9px)}
+  #tip.on{opacity:1}
+  #tip .tt{font-weight:700;font-size:13.5px;margin-bottom:3px}
+  #tip .tv{font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.1em;margin-bottom:8px}
+  footer{margin-top:66px;padding-top:24px;border-top:1px solid var(--line);color:var(--tx3);font-size:12.3px;
+         display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+  @media(max-width:900px){
+    .demo-grid,.code2{grid-template-columns:1fr}
+    .phase{grid-template-columns:1fr;gap:11px}
+    .row{grid-template-columns:1fr;gap:5px}.row .ar{display:none}
+    .bar-row{grid-template-columns:110px 1fr 64px}
+  }
+</style>
+</head>
+<body>
+<div id="tip"></div>
+<div class="wrap">
+
+<header class="rv">
+  <div class="kicker">Zero-Day &middot; why the score jumped</div>
+  <h1>0.44 &rarr; 0.96</h1>
+  <p class="sub">A model worth 0.96 was sitting switched off behind a default value nobody tested. Every experiment in the project inherited that default, so nobody noticed.</p>
+  <div class="warn">95 experiments. <code>CHECKPOINT.md</code> is stale &mdash; it stops before E91&ndash;E95.</div>
+  <div class="stats" id="stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:11px;margin-top:40px"></div>
+</header>
+
+<!-- ============ 1. THE CENTREPIECE ============ -->
+<section class="rv">
+  <h2>The one thing that mattered &mdash; toggle it</h2>
+  <p class="cap">
+    Each dot is a computer. Each line is a conversation. <b style="color:#fff">Orange is the infected one.</b>
+    The model scores how odd each computer looks by looking at its neighbours.
+    Switch the toggle and watch what the model can actually <i>do</i>.
+  </p>
+  <div class="demo">
+    <div class="demo-grid">
+      <div class="stage"><svg id="graph" viewBox="0 0 520 470"></svg></div>
+      <div class="side">
+        <div class="toggle">
+          <button class="tg on" data-k="0"><b>Switched OFF</b><small>k = 0 &middot; real conversations only</small></button>
+          <button class="tg" data-k="30"><b>Switched ON</b><small>k = 30 &middot; + 30 neighbours each</small></button>
+        </div>
+        <div class="readout">
+          <div class="ro"><div class="v" id="r-edges">—</div><div class="l">lines drawn</div></div>
+          <div class="ro"><div class="v" id="r-pernode">—</div><div class="l">lines per computer</div></div>
+          <div class="ro"><div class="v" id="r-rank">—</div><div class="l">can it rank? AUC</div></div>
+          <div class="ro"><div class="v" id="r-span">—</div><div class="l">score spread</div></div>
+        </div>
+        <div class="why" id="why"></div>
+      </div>
+    </div>
+  </div>
+  <div class="disc" style="margin-top:14px">
+    <span>&#9888;</span>
+    <div><b>The exciting version is wrong.</b> People assumed the extra lines worked because they connect <i>similar</i> computers.
+    Experiment E90 swapped them for <b>completely random</b> lines and the score barely moved. So these lines are
+    <b>scaffolding</b> — they exist to give the model a neighbourhood to learn from, not to tell it anything about the attacker.</div>
+  </div>
+</section>
+
+<!-- ============ 2. BEFORE / AFTER ============ -->
+<section class="rv">
+  <h2>What changed, in numbers</h2>
+  <p class="cap">Same test set, same model family. Only the switch moved.</p>
+  <div class="chart-card">
+    <div class="ct">Botnet detection &mdash; CICIDS2017</div>
+    <div class="cs">Higher is better. 0.50 = a coin flip. The two dashed lines are the honest reference points.</div>
+    <div class="bars" id="bars"></div>
+  </div>
+  <div class="cards" style="margin-top:14px">
+    <div class="cd"><div class="rn">BEFORE</div><h4>0.7200</h4>
+      <p>Model on, but no extra lines. About <b>1 line per computer</b> — not enough to judge anything by.</p></div>
+    <div class="cd"><div class="rn">AFTER &mdash; k = 30</div><h4>0.9645</h4>
+      <p>Same model, 30 extra lines each. It goes from <b>below chance</b> to <b>near-perfect</b>.</p></div>
+    <div class="cd"><div class="rn">SECOND DATASET</div><h4>+0.15 avg</h4>
+      <p>Replicated on CTU-13 malware: <b>9 of 12 directions improved.</b> The gain is real, not a one-dataset fluke.</p></div>
+  </div>
+</section>
+
+<!-- ============ 3. THE PATH ============ -->
+<section class="rv">
+  <h2>Three guesses. Two died.</h2>
+  <p class="cap">Every early explanation was tested and thrown away. Only the third survived a fair test &mdash; and it is the least exciting one.</p>
+  <div class="tree">
+    <div class="tnode">
+      <div class="mk mk-dead">&#10007;</div>
+      <div>
+        <h4 class="strike">"Similar computers are suspicious together"</h4>
+        <div class="test">TEST &mdash; E90: replace &ldquo;most similar&rdquo; with <b>completely random</b></div>
+        <div class="res">Score barely moved. <b class="strike">Claim destroyed.</b> This was the interesting one.</div>
+      </div>
+    </div>
+    <div class="tnode">
+      <div class="mk mk-maybe">?</div>
+      <div>
+        <h4>"It's just about having more lines"</h4>
+        <div class="test">TEST &mdash; compare equal <i>k</i> instead of equal <i>line count</i></div>
+        <div class="res">Could not answer the question. Random drew <b>1,367</b> lines where similarity drew <b>832</b> — not a fair fight.</div>
+      </div>
+    </div>
+    <div class="tnode">
+      <div class="mk mk-live">&#10003;</div>
+      <div>
+        <h4 class="win">"Density decides which rule wins"</h4>
+        <div class="test">TEST &mdash; E91: redo it matching on <b>line count</b></div>
+        <div class="res">There is a <b>crossover near 1,600 lines</b>. Below it random wins; above it similarity wins. The dataset sits above the line &mdash; but similarity is worth only <b>~0.02</b>.</div>
+      </div>
+    </div>
+  </div>
+  <div class="cd" style="margin-top:14px">
+    <div class="rn">WHAT WE'RE LEFT WITH</div>
+    <p style="font-size:14px">The gain is real and well replicated. But the <b>reason</b> is dull: the model was switched off, and switching it on made it trainable.
+    Calling that a discovery about similar machines would be a bigger claim than the evidence supports.</p>
+  </div>
+</section>
+
+<!-- ============ 4. CODE ============ -->
+<section class="rv">
+  <h2>The code that did it</h2>
+  <p class="cap">One function already existed. It was simply never reached.</p>
+  <div class="code2">
+    <div class="cbox">
+      <div class="ch"><span class="dot" style="background:var(--neg)"></span>BEFORE &mdash; dead code</div>
+<pre><span class="cmt"># every experiment called it like this:</span>
+<span class="kw">build_graphs</span>(df, window_seconds=<span class="nm2">60</span>, feature_set=<span class="str">"v2"</span>)
+<span class="cmt">#            ... and k was never passed</span>
+
+<span class="kw">def</span> <span class="fn">build_graph</span>(df, k=<span class="bad">0</span>, feature_set=...):
+    ...
+    <span class="kw">if</span> k &gt; <span class="bad">0</span>:              <span class="cmt"># never true</span>
+        g = <span class="fn">add_sim_edges</span>(g, k)
+
+<span class="kw">def</span> <span class="fn">add_sim_edges</span>(g, k):
+    <span class="kw">if</span> k &lt;= <span class="nm2">0</span>:
+        <span class="kw">return</span> g            <span class="cmt"># EVERY run exited here</span></pre>
+    </div>
+    <div class="cbox">
+      <div class="ch"><span class="dot" style="background:var(--pass)"></span>AFTER &mdash; pass k = 30</div>
+<pre><span class="cmt"># experiments only changed the argument:</span>
+<span class="kw">build_graphs</span>(df, window_seconds=<span class="nm2">60</span>, k=<span class="good">30</span>,
+               feature_set=<span class="str">"v2"</span>)
+
+<span class="cmt"># now the function actually runs:</span>
+    x = np.<span class="fn">log1p</span>(g.x.clip(min=<span class="nm2">0</span>))
+    n = x / (<span class="fn">norm</span>(x) + <span class="nm2">1e-9</span>)
+    sim = n @ n.T           <span class="cmt"># cosine similarity</span>
+    <span class="kw">for</span> i <span class="kw">in</span> range(n_nodes):
+        top = <span class="fn">argpartition</span>(sim[i], -k)[-k:]
+        <span class="cmt"># link i to its k nearest</span></pre>
+    </div>
+  </div>
+  <div class="disc" style="margin-top:14px">
+    <span>&#9432;</span>
+    <div><b>Production code is unchanged.</b> <code>detection/</code> still ships <code>k = 0</code>. Nothing is switched on until you decide to switch it on.</div>
+  </div>
+</section>
+
+<!-- ============ 5. THE TWO CAVEATS ============ -->
+<section class="rv">
+  <h2>Two things that must travel with the number</h2>
+  <div class="cards">
+    <div class="cd" style="border-color:rgba(244,63,94,.35)">
+      <div class="rn" style="color:var(--ret)">CAVEAT 1 &mdash; E80</div>
+      <h4>0.96 is not &ldquo;better botnet detection&rdquo;</h4>
+      <p>This test set is <b>99.43% ordinary traffic</b>. A model that correctly spotted <b>every single botnet flow</b> would score just <b>0.5169</b>.
+      So 0.96 means <b>&ldquo;we can tell which computer is infected&rdquo;</b> &mdash; a different claim about a different thing.</p>
+    </div>
+    <div class="cd" style="border-color:rgba(251,191,36,.35)">
+      <div class="rn" style="color:var(--part)">CAVEAT 2 &mdash; E95</div>
+      <h4>On the second dataset it still lost</h4>
+      <p>On CTU-13 the improved model <b>never beat a one-line &ldquo;count the flows&rdquo; baseline</b> &mdash; in <b>all 12 directions</b>. It got much closer, never ahead.
+      First dataset: beats it. Second dataset: doesn't.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6. GLOSSARY ============ -->
+<section class="rv">
+  <h2>Words used above</h2>
+  <div class="cards" id="gloss"></div>
+</section>
+
+<!-- ============ 7. THE MAP ============ -->
+<section class="rv">
+  <h2>All 95 experiments</h2>
+  <p class="cap">Hover a chip for its verdict and finding. Click a verdict to isolate it.</p>
+  <div class="filters" id="filters"></div>
+  <div id="phases"></div>
+</section>
+
+<!-- ============ 8. CHARTS ============ -->
+<section class="rv">
+  <h2>The number, step by step</h2>
+  <p class="cap">Same target, six times. <b>Two of these steps are bug fixes</b>, not modelling gains.</p>
+  <div class="chart-card">
+    <div class="ct">Botnet &mdash; edge-level score</div>
+    <div class="cs">Hover any point.</div>
+    <svg id="botnet" viewBox="0 0 1060 340" height="340"></svg>
+    <div class="legend">
+      <span><i style="background:var(--neg)"></i>bare model (below chance)</span>
+      <span><i style="background:var(--part)"></i>+ memory / reputation</span>
+      <span><i style="background:var(--pass)"></i>+ the switch</span>
+      <span><i style="background:var(--ret)"></i>a <em>perfect</em> flow detector</span>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="ct">Why the guess died &mdash; the crossover</div>
+    <div class="cs">The sign <b>reverses</b> near 1,600 lines. Any &ldquo;density&rdquo; claim that ignores this is wrong.</div>
+    <svg id="crossover" viewBox="0 0 1060 290" height="290"></svg>
+  </div>
+  <div class="ledger">
+    <div class="row" style="border-left-color:var(--pass)"><div class="do" style="color:var(--pass)">E86</div><div class="ar">&rarr;</div>
+      <div class="txt"><b>0.4663 &rarr; 0.8929.</b> The switch works. Claimed cause: similarity. <i>Killed by E90.</i></div></div>
+    <div class="row" style="border-left-color:var(--ctrl)"><div class="do" style="color:var(--ctrl)">E89</div><div class="ar">&rarr;</div>
+      <div class="txt"><b>0.7200 &rarr; 0.9203</b> in the full system; all 12 combinations improved, none broke.</div></div>
+    <div class="row"><div class="do">E90</div><div class="ar">&rarr;</div>
+      <div class="txt"><b>Random lines scored the same.</b> The cause died &mdash; but the test was unfair (832 vs 1,367 lines).</div></div>
+    <div class="row"><div class="do">E91</div><div class="ar">&rarr;</div>
+      <div class="txt"><b>A crossover, not a verdict.</b> Matching on line count found the flip near 1,600.</div></div>
+    <div class="row" style="border-left-color:var(--pass)"><div class="do" style="color:var(--pass)">E92</div><div class="ar">&rarr;</div>
+      <div class="txt"><b>0.9645.</b> And it <i>plateaus</i> from k=30 to k=80 (spread 0.0024) &mdash; k=30 is the cheap end of a flat region, not a tuned optimum.</div></div>
+    <div class="row" style="border-left-color:var(--part)"><div class="do" style="color:var(--part)">E95</div><div class="ar">&rarr;</div>
+      <div class="txt"><b>Replicated on a second dataset (+0.15, 9 of 12)</b> &mdash; but still below the count-the-flows baseline in <b>12 of 12</b>.</div></div>
+  </div>
+</section>
+
+<!-- ============ 9. LEDGER ============ -->
+<section class="rv">
+  <h2>Results that were later withdrawn</h2>
+  <p class="cap">Thirteen. Quoting one is the fastest way to lose an argument.</p>
+  <div class="ledger" id="ledger"></div>
+</section>
+
+<!-- ============ 10. SHIPPED ============ -->
+<section class="rv">
+  <h2>What actually reached production</h2>
+  <div class="ship" id="ship"></div>
+  <div class="cd" style="margin-top:14px;border-color:rgba(251,191,36,.35)">
+    <div class="rn" style="color:var(--part)">THE HEADLINE NUMBER IS NOT SHIPPED</div>
+    <p style="font-size:13.6px">Nothing behavioural has changed since <code>58aeba8</code>. Neither <code>k=30</code> nor the new fusion rule is switched on.
+    The 0.9645 is a <b>test-rig setting</b>, not a product change.</p>
+  </div>
+</section>
+
+<section class="rv">
+  <h2>Rules the project kept relearning</h2>
+  <p class="cap">Four mistakes were made more than once. These are the guards written afterwards.</p>
+  <div class="cards" id="rules"></div>
+</section>
+
+<footer class="rv">
+  <span>Temporary scratch artefact &mdash; untracked, delete when done.</span>
+  <span>Built <span id="stamp"></span></span>
+</footer>
+</div>
+
+<script>
+/* =============== DATA =============== */
+const PHASES=[
+ {t:"Building it — and a self-inflicted wound",r:"E01–E14",d:"Built the two halves of the detector. Then found a bug in our own method (E11) and fixed it (E13)."},
+ {t:"The test was rigged",r:"E15–E18",d:"Re-ran the same unchanged model on differently-packaged data: 4 of 7 families collapsed. The old scores described the packaging."},
+ {t:"Mostly things that did not work",r:"E19–E42",d:"~20 experiments closing doors: drift detection, adversarial training, per-family thresholds, LSTMs. Each rules out a plausible idea."},
+ {t:"Getting honest about precision",r:"E43–E52",d:"Ran everything at 4 seeds instead of 1 — and the bands overturned single-seed claims. Then wrote guards so the old mistakes can't repeat."},
+ {t:"Beating nobody",r:"E53–E73",d:"Baselines checked honestly. Verdict: competitive, not leading. 14 architectures tried: zero gain. The design was already maxed."},
+ {t:"The switch",r:"E74–E95",d:"Found that a core feature had never been exercised. Turned it on: 0.7200 → 0.9645. Then killed its own explanation twice."}];
+const EXPS=[
+ ["E01","host_seqae",1,"PASS","Sequence model beat a simple count model by +0.058","Self-retracted its own earlier result. Trained, but never shipped."],
+ ["E02","edge_fusion",1,"GRAY","LSTM adds nothing at edge level (control)","Unseeded runs gave 0.8997 vs 0.9251. Born the shared seed harness."],
+ ["E03","drift_mmd",1,"NEG","3 of 7 families below chance; 4 at exactly 0.00","This drift method cannot be the alarm."],
+ ["E04","hardening",1,"NEG","Attack slope barely moved; clean accuracy dropped 0.177","Both halves of the literature claim fail."],
+ ["E05","dgi_warmstart",1,"NEG","From scratch 0.835 beat the fancy pretraining 0.805","Variance fell — the opposite of the goal."],
+ ["E06","attr_shift",1,"NEG","An evasion that leaves the model's reasoning untouched","About our detector, not the idea."],
+ ["E07","cluster_denoise",1,"NEG","0.9763 — but on 1,729 of 30,613 edges","A trap. The filter deleted 94% of the graph."],
+ ["E08","diverse_fusion",1,"NEG","+0.009 accuracy but −0.049 F1; IF below chance","All arms read the same input."],
+ ["E09","drift_repin",1,"NEG","F1 fell 0.47 → 0.25 the moment data drifted","Mechanism works; can't repair a broken ranking."],
+ ["E10","graphids_port",1,"GRAY","A competitor also hits ~0.999; the whole gap is Botnet","So: do not claim to beat it overall."],
+ ["E11","tls_split",1,"BUG","Encrypted-traffic score 0.2139 — our own bug","Split by port BEFORE graphing, which destroyed the network map. Numbers dead; static audit survives.","E13"],
+ ["E12","slowdrip",1,"NEG","Spread the same attack over time → 0.0637, below chance","At zero cost to the attacker. Worst negative in the archive."],
+ ["E13","tls_fix",1,"PASS","0.2139 → 0.8935","Fix: build the graph first, filter by port after.","",],
+ ["E14","risk_controls",1,"PASS","Three verified risks removed from shipped code","The only code-first experiment."],
+ ["E15","card_original",1,"GRAY","Botnet score 0.4597, yet the attacker ranked #1","Showed labels were inflated. Destroyed by E16.","E16"],
+ ["E16","card_clean",2,"PASS","4 of 7 families collapsed on identical weights","The most important experiment in the archive. Also found 2 of its own bugs."],
+ ["E17","retrain_improved",2,"PASS","0.08–0.47 → 0.93–0.99, same architecture","Architecture was fine; the training data was the problem."],
+ ["E18","retrain_m5a",2,"PASS","Missing inputs 20/76 → 0","The two halves fail on different seeds — exactly what fusion needs."],
+ ["E19","fusion_botnet",3,"PART","0.3505 (below chance) → 0.6670 via memory","Fusing actually HURT here (+0.155). Botnet looks like ordinary traffic."],
+ ["E20","reputation_infil",3,"PASS","0.760 → 0.9082 using running history","The gap is the honest price of not peeking at the future."],
+ ["E21","band",3,"PASS","Everything re-run at 4 seeds; Web 0.813 ± 0.091","First real error bars. The huge spread turned out to be undertraining."],
+ ["E22","web_m5a",3,"PASS","Graph 0.813 ± 0.091 vs flow 0.895 ± 0.026","Justifies shipping one model, not four."],
+ ["E23","host_ae_hmm",3,"PASS","0.7768 reproduced bit-identically","Also unblocked every HMM arm in the project."],
+ ["E24","dilate_reputation",3,"PASS","Memory survives 5× attack dilution (0.9789)","CORRECTED: it collapses to 0.098 at 10×.","E44"],
+ ["E25","ensemble",3,"NEG","0.808 vs 0.813 for a single model","Averaging 4 models gives their average, not their best.","E26"],
+ ["E26","val_epochs",3,"PASS","Web 0.813 ± 0.091 → 0.900 ± 0.017","Fixed epoch count was scoring overfit dead models."],
+ ["E27","combined_monday",3,"NEG","First cross-site attempt fails","Closed by E29."],
+ ["E28","web_valband",3,"PASS","WebAttacks band 0.900 ± 0.017","Fixes the project's worst family."],
+ ["E29","transfer",3,"PASS","PortScan 0.5477 → 0.9056 across sites","Three attempts, one accepted."],
+ ["E30","edge_injection",3,"GRAY","≈ −0.016 score per injected line","The price of structural tampering."],
+ ["E31","fliptest",3,"NEG","Camouflage reorders the top hits 12× more than chance","",],
+ ["E32","perfamily_thr",3,"NEG","Macro recall 0.6096 → 0.4772","Origin of 'never compare F1 across different tests'."],
+ ["E33","baselines",3,"GRAY","Ours 0.9987 vs simple MLP 0.9517","Numbers later re-measured down to 0.94–0.97."],
+ ["E34","external_repl",3,"PASS","On unseen malware, attacker ranked #1 of 314,177","External replication."],
+ ["E35","multiwindow",3,"PASS","Two window sizes fused: 0.9925","Withdrew its own published comparison — unsourceable."],
+ ["E36","mw_ablation",3,"PASS","0.9996 ± 0.0001 vs shipped 0.9482","One label had been covering two different models."],
+ ["E37","p100_diag",3,"GRAY","P@100 came out exactly equal to bad/100","RETIRED the metric — it reported the class ratio, not skill."],
+ ["E38","feature_set_v2",3,"PASS","Botnet 0.9328 → 0.9983","Shipped the 19-feature set."],
+ ["E39","m5a_revival",3,"PASS","0.9996 in fusion; more data HURT by −0.107","More benign data is a trap when the benign slice is dirty."],
+ ["E40","temporal_lstm",3,"NEG","Temporal alone 0.568 vs graph 0.706","The LSTM never earns its place."],
+ ["E41","lab_digests",3,"GRAY","Lab notebook, report cards RC-01…RC-32","Documents that the shared seed harness is broken."],
+ ["E42","replay_all_families",3,"PASS","5 of 7 improved; Web 0.519 → 0.959","First run invalid — baseline scored with the wrong scaler."],
+ ["E43","fusion_rule",4,"PASS","Botnet 0.709 ± 0.025 at 4 seeds","The 4-seed band OVERTURNED its own single-seed table.","",],
+ ["E44","residual_evasion",4,"PART","Memory collapses to 0.098 at 10× dilution","Corrects E24. Two earlier runs invalid."],
+ ["E45","tls_reality_check",4,"NEG","Only 0.24% of attack traffic is even encrypted","E13's 0.89 came from 5 attacker edges."],
+ ["E46","guard_regression",4,"PASS","24 self-tests + 8 real past bugs, all now refused","All six old disasters shared one cause: scoring against the wrong data."],
+ ["E47","provenance_audit",4,"PASS","9 of 9 models now traceable (was 3 of 9)","Two remain permanently UNKNOWN."],
+ ["E48","opt_sweep",4,"PASS","The hand-picked setting is best for NO family","Tuning is worth up to +0.027."],
+ ["E49","cross_testbed_why",4,"PASS","TCP flows −51.8% between the two captures","Mechanism for the transfer gap. Residual is real."],
+ ["E50","route_predictability",4,"NEG","No label-free signal predicts the best setting","Auto-tuning is not implementable."],
+ ["E51","infiltration_stability",4,"NEG","Shrinkage moved variance −0.3% across a 16× range","Hypothesis wrong; the negative is diagnostic."],
+ ["E52","edge_head",4,"NEG","Botnet +0.002; PortScan −0.139","The edge aggregator isn't the limit — the input representation is."],
+ ["E53","market_position",5,"GRAY","No defensible comparison to published work","Blocked by protocol mismatch, not by the model."],
+ ["E54","unsupervised_headtohead",5,"PASS","Graph beats per-node on 4 of 5 families","The VAE arm was broken — 500× worse loss.","E55"],
+ ["E55","vae_baseline",5,"PASS","Honest position: competitive, NOT leading","Retracts E54. Real margin +0.010, not 0.45."],
+ ["E56","vae_fusion",5,"PART","Web 0.9525, but only +0.0023 over the existing system","A substitute, not an improvement."],
+ ["E57","representation_audit",5,"GRAY","Already tested in E38 — the headroom is gone","Audited a closed door."],
+ ["E58","lidds_host",5,"RET","seq-AE 0.7709 vs count-AE 0.7226","WITHDRAWN — length alone scores 0.8150.","E60"],
+ ["E59","lidds_curves",5,"RET","FPR curve + learning curve","WITHDRAWN — both parts scored whole files.","E60"],
+ ["E60","lidds_lengthblind",5,"RET","+0.0954 (z=4.5)","WITHDRAWN — truncated epoch grid.","E61"],
+ ["E61","lidds_grid_ext",5,"RET","+0.0954 → +0.0001 (z=0.06)","Withdraws E60."],
+ ["E62","lidds_rerun",5,"RET","+0.1079 selection-free","WITHDRAWN — epochs picked using the test set.","E63"],
+ ["E63","lidds_rerun",5,"PASS","CVE-2014-0160: seq-AE wins 9 of 9 budgets","Both selectors proved defective."],
+ ["E64","supervised_protocol",5,"PASS","Same-day 0.953–0.998; cross-day costs +0.1192","Explains most published numbers."],
+ ["E65","graph_cache",5,"GRAY","271,795 nodes cached","Infrastructure only."],
+ ["E66","arm_bakeoff",5,"PASS","Every arm at its own best: VAE 0.9482","Shows reconstruction error is the wrong way to pick a model."],
+ ["E67","all_arms_crossday",5,"PASS","Same-day penalty +0.2198; fusion LOSES 4/4 days","Not comparable to E43's harness."],
+ ["E68","fusion_rules",5,"PASS","mean 0.9296 > max 0.9164; 8/8 held-out wins","One rule, chosen without labels."],
+ ["E69","three_arm_fusion",5,"PASS","The weak third arm must be dropped","Including it makes everything worse."],
+ ["E70","weighted_fusion",5,"NEG","Every best weighting sets the weak arm to zero","Weighting can't rescue it. Out-of-sample it loses."],
+ ["E71","vae_arch",5,"NEG","14 architectures: 1 win, 3 losses, mean −0.0007","The design is the ceiling."],
+ ["E72","v3_features",5,"PART","+0.0071 — but only on one day of four","Two independent reasons it didn't survive.","E73"],
+ ["E73","v3_validate_and_refuse",5,"NEG","Held-out mean −0.0105; fusion loses to one arm","REFUSED. Keep the old features."],
+ ["E74","edge_level_rule",5,"PASS","mean vs max: +0.0115 / +0.0284","But nothing beat the memory rule on Botnet."],
+ ["E75","presence_memory",5,"NEG","'presence' 0.387 — below chance","Botnet is LESS periodic than benign, not more."],
+ ["E76","botnet_why",5,"NEG","90% CI [0.591, 0.815] — 0.9 is undecidable","Its own 0.9957 invalid: host-level collapse.","E77"],
+ ["E77","botnet_sameday_edge",5,"NEG","Same-day training makes it WORSE","The 'easy explanation' is refuted.","",],
+ ["E78","ctu13_botnet",5,"GRAY","Positive class 99.32% benign","Found a tie-breaking bug, reported without fixing."],
+ ["E78","0p9_blocker",5,"GRAY","0.9 is blocked by the LABEL, not the model","The 5 hosts do separate. Host-level AUC 0.9727."],
+ ["E79","ctu13_transfer",5,"PASS","98.6% retention across malware families","Measurement stands; interpretation later narrowed.","E84"],
+ ["E80","verify_purity",5,"PASS","99.43% benign. A PERFECT flow detector = 0.5169","STANDS. Every Botnet claim must carry this."],
+ ["E81","ctu13_headroom",5,"RET","0.9973 (v3 0.9998, supervised 0.9997)","RETRACTED — counting flows alone gets 0.9998.","E82"],
+ ["E82","leak_audit",5,"RET","E81 retracted. Honest number: 0.6264","Rule set in advance: retract, don't soften."],
+ ["E83","window_seed_sweep",5,"PASS","Noise floor 0.0165; no window size is better","The timescale idea is dead."],
+ ["E84","edge_baselines",5,"NEG","Counting flows 0.9018 beat the model 0.6264","Within-window ranking AMPLIFIES volume.","E85"],
+ ["E85","feature_ablation",5,"PART","vs volume +0.153, but vs best feature +0.011","Corrects E84."],
+ ["E86","similarity_edges",6,"PASS","k=0 0.4663 → k=5 0.8929","First k sweep. This feature had NEVER been exercised.","E90"],
+ ["E87","k_family_matrix",6,"PASS","Non-Botnet mean 0.7287 → 0.9026","Setting chosen WITHOUT looking at Botnet."],
+ ["E88","fused_k",6,"PASS","k=0 baseline reproduces prior work","Second mechanism found: memory is built per edge."],
+ ["E89","operators_k5",6,"PASS","Botnet 0.7200 → 0.9203; best combo +0.0089 (t=22.8)","Not a tie — an earlier 'it's noise' claim was withdrawn."],
+ ["E90","random_edge_control",6,"NEG","Random lines 0.9081 BEAT similarity 0.8929","Confounded: 832 vs 1,367 lines.","E91"],
+ ["E91","edge_count_sweep",6,"PASS","Sign REVERSES near 1,600 lines","Supersedes E90. Its own verdict logic was wrong."],
+ ["E92","final_k30",6,"PASS","0.9645 ± 0.0004; plateaus k=30–80","Bulk of the gain is 'the model now works', not line quality."],
+ ["E93","cross_day_k30",6,"PASS","Replicated on 4 of 4 benign training days","Flag caught one invalid cell."],
+ ["E94","ctu13_k30",6,"PASS","+0.1957 and +0.1628 on a second dataset","k=5 BEAT k=30 on one direction."],
+ ["E95","ctu13_all_scenarios",6,"PASS","+0.1545 (p=0.0015); 9 of 12 improve","Below the count baseline in 12 of 12. n=1 seed."]];
+const LEDGER=[
+ ["E81","0.9973 / 0.9998 / 0.9997","E82","Counting flows alone scores <b>0.9998</b>","All three arms were just volume"],
+ ["E58 / E59","LID-DS absolutes","E60","<b>File length alone</b> scores 0.8150 — beating both arms","The whole thread was length-confounded"],
+ ["E60","CVE-2012-2122 +0.0954","E61","<b>Truncated epoch grid</b> — on the full grid the gap is +0.0001",""],
+ ["E62","selection-free +0.1079","E63","<b>Epochs picked using the test set</b> — inflates by +0.031",""],
+ ["E24","memory survives dilution","E44","<b>Collapses to 0.098 at 10×</b> — only holds to 5×",""],
+ ["E13","port-443 score 0.8935","E45","<b>Only 0.24% of attack traffic is encrypted;</b> that was a 5-edge slice",""],
+ ["E76","Botnet 0.9957","E77","<b>Host-level collapse</b> — counting flows got 0.8727",""],
+ ["E79","'learns botnet behaviour'","E84","<b>Measurement stands, meaning doesn't</b> — the metric rewards volume",""],
+ ["E84","'beats baselines by 0.09–0.15'","E85","<b>vs the best single feature it's +0.011</b> — not resolvable",""],
+ ["E43","seed-0 table: 0.723 / 0.973","E43","<b>Its own 4-seed band overturned it</b> — 2 wins, 2 ties, 1 loss",""],
+ ["E86–E89","cause = 'similarity'","E90","<b>Random does as well.</b> Numbers fine; explanation dead",""],
+ ["E90","conclusion = 'density only'","E91","<b>Unfair test</b> — equal k ≠ equal lines. There's a crossover",""],
+ ["E83","noise floor 0.0165","CHECK","<b>Measured on the wrong dataset and trainer</b> for later comparisons",""]];
+const SHIP=[
+ ["E14","<code>thresholds.py</code>, <code>eval_utils.py</code>, <code>host_reputation.py</code>, <code>score_window(top_k)</code>"],
+ ["E17 / E18","One graph trainer; new <code>m5a_revived_improved.pt</code> (93-dim)"],
+ ["E38","<code>feature_set=\"v2\"</code> + a frozen 19-feature catalogue"],
+ ["E46 / E47","<code>eval_guards.py</code> — refuses to score a model against the wrong data"],
+ ["E56 / E60","Four VAE checkpoints; LID-DS loader gains a field. Additive only"]];
+const GLOSS=[
+ ["EDGES / LINES","A connection between two computers. Only drawn if they actually talked — unless the switch is on."],
+ ["K","How many extra lines to add per computer. k=0 means none. That default is the whole story."],
+ ["AUTOENCODER","A model trained to copy normal input. If it can't copy something, that something is odd → flagged."],
+ ["AOC / AUC","A 0–1 score for ranking. 0.50 = coin flip. Below 0.50 is worse than guessing."],
+ ["RANKING","Putting computers in order of suspicion. You need spread between scores to rank — identical scores can't be ordered."],
+ ["MEMORY / REPUTATION","Noticing a computer was suspicious yesterday too. Uses history, not just this moment."],
+ ["FALSE POSITIVE","Crying wolf. Flagging an innocent computer."]];
+const RULES=[
+ ["E80","A perfect flow detector scores 0.5169","The Botnet test set is <b>99.43% ordinary traffic</b>. A model that caught <b>every botnet flow</b> would score 0.5169. So 0.96 means <b>we identify the infected computer</b> — a different claim."],
+ ["E82","If one trivial feature gets the number, retract","Fixed in advance. E81 went 0.9973 → withdrawn, because counting flows scored 0.9998. Don't soften — withdraw."],
+ ["E91","The sign reverses near 1,600 lines","Random wins below, similarity wins above. Any density claim ignoring this is wrong, and k must be set per dataset, not copied."],
+ ["E46","Always report the score next to how much data","Every bad number in the archive was measuring on the wrong slice. Real traffic is bursty; a fake window size is perfectly uniform — that's how you catch it."]];
+
+/* =============== STATS =============== */
+const counts={};EXPS.forEach(e=>counts[e[3]]=(counts[e[3]]||0)+1);
+[[95,"experiments"],[6,"phases"],[counts.PASS||0,"pass"],[counts.NEG||0,"negative"],
+ [counts.RET||0,"withdrawn"],[counts.GRAY||0,"audit / infra"],[13,"never reached production"]]
+.forEach(([n,l],i)=>{
+  const d=document.createElement("div");d.className="stat";
+  d.style.cssText="background:#121a27;border:1px solid #243146;border-radius:13px;padding:16px 12px;text-align:center";
+  const c=l==="withdrawn"?"#f43f5e":l==="negative"?"#fb7185":l==="pass"?"#34d399":l==="never reached production"?"":"#38bdf8";
+  d.innerHTML=`<div class="n" style="font-size:27px;font-weight:750;font-variant-numeric:tabular-nums;${c?`color:${c}`:""}" data-to="${n}">0</div>
+   <div class="l" style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#6d809c;margin-top:4px">${l}</div>`;
+  document.getElementById("stats").appendChild(d);
+});
+
+/* =============== MAP =============== */
+const VCLASS={PASS:"v-PASS",NEG:"v-NEG",CONTROL:"v-CTRL",PART:"v-PART",BUG:"v-BUG",RET:"v-RET",GRAY:"v-GRAY"};
+const VLAB={PASS:"PASS",NEG:"NEGATIVE",CONTROL:"CONTROL",PART:"PARTIAL",BUG:"BUG",RET:"WITHDRAWN",GRAY:"AUDIT / CONTROL"};
+const VC={PASS:"#34d399",NEG:"#fb7185",CONTROL:"#60a5fa",PART:"#fbbf24",BUG:"#c084fc",RET:"#f43f5e",GRAY:"#94a3b8"};
+PHASES.forEach((p,pi)=>{
+  const list=EXPS.filter(e=>e[2]===pi+1);
+  const row=document.createElement("div");row.className="phase";
+  row.innerHTML=`<div class="pmeta"><h3>${p.t}</h3><div class="rng">${p.r} &middot; ${list.length}</div><div class="d">${p.d}</div></div>`;
+  const cw=document.createElement("div");cw.className="chips";
+  list.forEach((e,i)=>{
+    const c=document.createElement("div");c.className="chip "+VCLASS[e[3]];c.textContent=e[0];c.dataset.v=e[3];
+    c.style.animation=`pop .4s ${i*12}ms backwards`;
+    c.onmouseenter=ev=>showTip(ev,e);c.onmousemove=moveTip;c.onmouseleave=hideTip;
+    cw.appendChild(c);
+  });
+  row.appendChild(cw);document.getElementById("phases").appendChild(row);
+});
+const fEl=document.getElementById("filters");
+const rb=document.createElement("button");rb.className="fbtn reset";rb.textContent="reset";fEl.appendChild(rb);
+let active=null;
+function apply(v){active=v;document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("dim",v!==null&&c.dataset.v!==v));
+document.querySelectorAll(".fbtn:not(.reset)").forEach(b=>b.classList.toggle("on",b.dataset.v===v));}
+rb.onclick=()=>apply(null);
+Object.keys(counts).sort((a,b)=>counts[b]-counts[a]).forEach(v=>{
+  const b=document.createElement("button");b.className="fbtn";b.dataset.v=v;b.textContent=`${VLAB[v]} · ${counts[v]}`;
+  b.onclick=()=>apply(active===v?null:v);fEl.appendChild(b);});
+const lEl=document.getElementById("ledger");
+LEDGER.forEach((r,i)=>{const d=document.createElement("div");d.className="row";d.style.animation=`growX .5s ${i*40}ms backwards`;
+d.innerHTML=`<div class="do">${r[0]}</div><div class="ar">&rarr;</div><div class="txt">${r[3]} <i>${r[4]?r[4]+".":""}</i></div>`;lEl.appendChild(d);});
+const shEl=document.getElementById("ship");
+SHIP.forEach((r,i)=>{const d=document.createElement("div");d.className="srow";d.style.animation=`growX .5s ${i*55}ms backwards`;
+d.innerHTML=`<div class="eid">${r[0]}</div><div class="what">${r[1]}</div>`;shEl.appendChild(d);});
+const gEl=document.getElementById("gloss");
+GLOSS.forEach((g,i)=>{const d=document.createElement("div");d.className="cd";d.style.animation=`pop .5s ${i*60}ms backwards`;
+d.innerHTML=`<div class="rn">${g[0]}</div><p>${g[1]}</p>`;gEl.appendChild(d);});
+const rEl=document.getElementById("rules");
+RULES.forEach((r,i)=>{const d=document.createElement("div");d.className="cd";d.style.animation=`pop .5s ${i*70}ms backwards`;
+d.innerHTML=`<div class="rn">${r[0]}</div><h4>${r[1]}</h4><p>${r[2]}</p>`;rEl.appendChild(d);});
+
+/* =============== BARS =============== */
+(function(){
+  const data=[
+    {n:"Perfect flow detector",s:"what a flawless botnet-flow detector scores",v:.5169,c:"var(--ret)"},
+    {n:"Switched OFF",s:"k = 0 — the default every experiment inherited",v:.7200,c:"var(--part)"},
+    {n:"Coin flip",s:"no information at all",v:.50,c:"var(--gray)"},
+    {n:"Switched ON",s:"k = 30 — same model, extra lines",v:.9645,c:"var(--pass)"}];
+  const B=document.getElementById("bars");
+  data.forEach((d,i)=>{
+    const r=document.createElement("div");r.className="bar-row";
+    r.innerHTML=`<div class="nm"><b>${d.n}</b>${d.s}</div>
+      <div class="track"><div class="fill" data-w="${d.v*100}" style="background:linear-gradient(90deg,${d.c},${d.c}aa)"></div></div>
+      <div class="num" style="color:${d.c}">${d.v.toFixed(4)}</div>`;
+    B.appendChild(r);
+  });
+})();
+
+/* =============== GRAPH DEMO =============== */
+(function(){
+  const svg=document.getElementById("graph");
+  const NS="http://www.w3.org/2000/svg";
+  const mk=(t,a={})=>{const n=document.createElementNS(NS,t);for(const k in a)n.setAttribute(k,a[k]);return n;};
+  const W=520,H=470,cx=260,cy=222;
+  const N=44, INF=17;
+  const nodes=[];
+  for(let i=0;i<N;i++){
+    const a=i*2.399963, r=26+150*Math.sqrt((i+.6)/N);
+    nodes.push({x:cx+r*Math.cos(a), y:cy+r*Math.sin(a)*.94, i});
+  }
+  // feature vectors = normalised position -> cosine similarity is geometric
+  nodes.forEach(n=>{const m=Math.hypot(n.x-cx,n.y-cy)||1;n.fx=(n.x-cx)/m;n.fy=(n.y-cy)/m;});
+  const cos=(a,b)=>a.fx*b.fx+a.fy*b.fy;
+  // REAL conversation edges: local chain + a few long hops
+  const real=[];
+  nodes.forEach((n,i)=>{
+    real.push([i,(i+1)%N]);
+    if(i%3===0) real.push([i,(i+2)%N]);
+    if(i%7===0) real.push([i,(i*7+11)%N]);
+  });
+  const uniqReal=[...new Set(real.map(p=>p[0]<p[1]?p.join("-"):p[1]+"-"+p[0]))];
+  const kNN=(k)=>{
+    const s=new Set();
+    nodes.forEach(a=>{
+      const ord=nodes.map(b=>({j:b.i,c:cos(a,b)})).filter(o=>o.j!==a.i).sort((p,q)=>q.c-p.c).slice(0,k);
+      ord.forEach(o=>{const x=Math.min(a.i,o.j),y=Math.max(a.i,o.j);s.add(x+"-"+y);});
+    });
+    return [...s];
+  };
+  const realKeys=new Set(uniqReal);
+  const aux30=kNN(30).filter(p=>!realKeys.has(p));
+  // deterministic scores: flat when off, informative when on
+  const rnd=(s)=>{let x=Math.sin(s*127.1)*43758.5453;return x-Math.floor(x);};
+  const scoresOff=nodes.map((n,i)=>0.5+(rnd(i)-0.5)*0.02);
+  const scoresOn =nodes.map((n,i)=>i===INF?0.985:0.30+rnd(i)*0.42);
+
+  let edgeG=mk("g"),nodeG=mk("g");
+  svg.appendChild(mk("rect",{x:0,y:0,width:W,height:H,fill:"#0a1018",rx:12}));
+  svg.appendChild(edgeG);svg.appendChild(nodeG);
+
+  let mode=0, raf=null;
+  const realEls=[],auxEls=[],nodeEls=[];
+  function build(){
+    edgeG.innerHTML="";nodeG.innerHTML="";realEls.length=0;auxEls.length=0;nodeEls.length=0;
+    uniqReal.forEach((k,i)=>{
+      const[a,b]=k.split("-").map(Number);
+      const l=mk("line",{x1:nodes[a].x,y1:nodes[a].y,x2:nodes[b].x,y2:nodes[b].y,
+        stroke:"#3c5573","stroke-width":1,opacity:0});
+      l.style.transition="opacity .5s";l.style.transitionDelay=(i*7)+"ms";
+      edgeG.appendChild(l);realEls.push(l);
+    });
+    aux30.forEach((k,i)=>{
+      const[a,b]=k.split("-").map(Number);
+      const l=mk("line",{x1:nodes[a].x,y1:nodes[a].y,x2:nodes[b].x,y2:nodes[b].y,
+        stroke:"#38bdf8","stroke-width":.5,opacity:0});
+      l.style.transition="opacity .6s";l.style.transitionDelay=(200+i*4)+"ms";
+      edgeG.appendChild(l);auxEls.push(l);
+    });
+    nodes.forEach((n,i)=>{
+      const g=mk("g");
+      const c=mk("circle",{cx:n.x,cy:n.y,r:3,fill:i===INF?"#f97316":"#7d94b3"});
+      const t=mk("text",{x:n.x,y:n.y-8,fill:"#f97316","font-size":8.5,"text-anchor":"middle","font-family":"monospace",opacity:0});
+      t.textContent="INFECTED";
+      g.appendChild(c);g.appendChild(t);nodeG.appendChild(g);nodeEls.push({c,t});
+    });
+    apply(mode,false);
+  }
+  function apply(m,anim){
+    mode=m;
+    const sc=m?scoresOn:scoresOff;
+    realEls.forEach(l=>l.style.opacity=m?.5:.85);
+    auxEls.forEach(l=>l.style.opacity=m?.16:0);
+    const target=m?(uniqReal.length+aux30.length):uniqReal.length;
+    nodeEls.forEach((o,i)=>{
+      const s=sc[i];
+      const r=m?2.2+s*9.5:3.4;
+      o.c.setAttribute("r",r);
+      o.c.setAttribute("fill",i===INF?"#f97316":(m?(s>.6?"#fde68a":"#6ee7b7"):"#7d94b3"));
+      o.c.style.transition="r .7s cubic-bezier(.2,.8,.2,1),fill .7s";
+      o.t.style.opacity=(m&&i===INF)?1:0;
+      o.t.style.transition="opacity .5s";
+    });
+    const span=m?0.685:0.02;
+    document.getElementById("r-edges").textContent=target.toLocaleString();
+    document.getElementById("r-edges").style.color="var(--accent)";
+    document.getElementById("r-pernode").textContent=(target/N).toFixed(1);
+    document.getElementById("r-pernode").style.color="var(--accent)";
+    const auc=m?.93:.44;
+    document.getElementById("r-rank").textContent=auc.toFixed(2);
+    document.getElementById("r-rank").style.color=m?"var(--pass)":"var(--neg)";
+    document.getElementById("r-span").textContent=span.toFixed(2);
+    document.getElementById("r-span").style.color=m?"var(--pass)":"var(--neg)";
+    document.getElementById("why").innerHTML=m
+      ?`<div class="tag">SWITCHED ON</div>Every computer now has <b>30 neighbours</b> to be judged against, so the model can finally tell odd from normal.
+        The infected one stands out sharply.<br><br><b>Why it works:</b> not because the neighbours are <i>meaningful</i> — random lines do the same — but because
+        with one line per computer there was nothing to learn from. <b>The switch gives the model something to train on.</b>`
+      :`<div class="tag">SWITCHED OFF</div>Each computer has about <b>one line</b>. To judge whether a dot is normal, the model looks at the dots around it —
+        and with one line there is <b>nothing to look at</b>.<br><br>So it hands out nearly the same score to everyone
+        (spread <b>0.02</b>). Nearly identical scores <b>cannot be ranked</b>, and an unrankable list scores <b>0.44 — worse than guessing.</b>`;
+  }
+  build();
+  document.querySelectorAll(".tg").forEach(b=>b.onclick=()=>{
+    document.querySelectorAll(".tg").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on"); apply(+b.dataset.k,true);
+  });
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){apply(mode,false);io.unobserve(e.target);}}),{threshold:.2});
+  io.observe(svg);
+})();
+
+/* =============== CHARTS =============== */
+const NS="http://www.w3.org/2000/svg";
+const el=(t,a={})=>{const n=document.createElementNS(NS,t);for(const k in a)n.setAttribute(k,a[k]);return n;};
+(function botnet(){
+  const svg=document.getElementById("botnet"),W=1060,H=340,L=54,R=18,T=22,B=52;
+  const iw=W-L-R,ih=H-T-B;
+  const D=[
+    {e:"E19",v:.3505,l:"bare model",c:"var(--neg)",n:"Graph model alone — BELOW chance."},
+    {e:"E21",v:.6670,l:"+ memory",c:"var(--part)",n:"Per-edge reputation is the load-bearing part. History, not this-moment encoding."},
+    {e:"E43",v:.7090,l:"bug fix",c:"var(--part)",n:"Not a modelling gain — the earlier 0.789 came from ranking 5000-row chunks instead of 60s windows."},
+    {e:"E89",v:.7200,l:"k=0 baseline",c:"var(--part)",n:"Harness re-checked with the switch OFF, before any k result was believable."},
+    {e:"E92",v:.9645,l:"k=30",c:"var(--pass)",n:"Two changes: the switch (~+0.21) and a better combination rule (+0.0163). Plateaus k=30–80."}];
+  const X=i=>L+i*(iw/(D.length-1)), Y=v=>T+ih-((v-.25)/(.99-.25))*ih;
+  for(let g=.3;g<=.99;g+=.1){svg.appendChild(el("line",{x1:L,x2:W-R,y1:Y(g),y2:Y(g),class:"grid",opacity:.5}));
+    const t=el("text",{x:L-10,y:Y(g)+4,class:"axis","text-anchor":"end"});t.textContent=g.toFixed(1);svg.appendChild(t);}
+  const yl=el("text",{x:14,y:T+ih/2,class:"axis","text-anchor":"middle",transform:`rotate(-90 14 ${T+ih/2})`});yl.textContent="score";svg.appendChild(yl);
+  svg.appendChild(el("line",{x1:L,x2:W-R,y1:Y(.5169),y2:Y(.5169),class:"cline"}));
+  const cl=el("text",{x:W-R,y:Y(.5169)-9,class:"clabel","text-anchor":"end"});cl.textContent="a PERFECT flow detector = 0.5169";svg.appendChild(cl);
+  const defs=el("defs"),lg=el("linearGradient",{id:"g2",x1:"0",y1:"0",x2:"1",y2:"0"});
+  lg.appendChild(el("stop",{offset:"0%","stop-color":"#fb7185"}));lg.appendChild(el("stop",{offset:"45%","stop-color":"#fbbf24"}));
+  lg.appendChild(el("stop",{offset:"100%","stop-color":"#34d399"}));defs.appendChild(lg);svg.appendChild(defs);
+  svg.appendChild(el("path",{d:D.map((p,i)=>(i?"L":"M")+X(i)+" "+Y(p.v)).join(" "),class:"path",stroke:"url(#g2)"}));
+  D.forEach((p,i)=>{
+    const g=el("g");
+    g.onmouseenter=ev=>showTip(ev,{0:p.e,1:p.l,3:"STEP",4:p.n});g.onmousemove=moveTip;g.onmouseleave=hideTip;
+    g.appendChild(el("circle",{cx:X(i),cy:Y(p.v),r:16,fill:"transparent"}));
+    g.appendChild(el("circle",{cx:X(i),cy:Y(p.v),r:5,fill:p.c,stroke:"#080b12","stroke-width":2.5,class:"pt"}));
+    const t1=el("text",{x:X(i),y:Y(p.v)-19,class:"dlabel","text-anchor":"middle"});t1.textContent=p.v.toFixed(4);
+    const t2=el("text",{x:X(i),y:Y(p.v)+30,class:"dnote","text-anchor":"middle"});t2.textContent=p.l;
+    const t3=el("text",{x:X(i),y:H-B+20,class:"axis","text-anchor":"middle"});t3.textContent=p.e;
+    g.appendChild(t1);g.appendChild(t2);g.appendChild(t3);svg.appendChild(g);});
+})();
+(function cross(){
+  const svg=document.getElementById("crossover"),W=1060,H=290,L=54,R=18,T=20,B=42;
+  const iw=W-L-R,ih=H-T-B;
+  const pts=[[300,.92,"r"],[700,.905,"r"],[1200,.905,"r"],[1600,.89,"r"],[2200,.905,"c"],[3000,.919,"c"],[4088,.927,"c"],[5500,.923,"c"],[8000,.918,"c"]];
+  const X=v=>L+(Math.log10(v)-Math.log10(250))/(Math.log10(9500)-Math.log10(250))*iw, Y=v=>T+ih-((v-.86)/.08)*ih;
+  [.86,.88,.90,.92,.94].forEach(g=>{svg.appendChild(el("line",{x1:L,x2:W-R,y1:Y(g),y2:Y(g),class:"grid",opacity:.5}));
+    const t=el("text",{x:L-10,y:Y(g)+4,class:"axis","text-anchor":"end"});t.textContent=g.toFixed(2);svg.appendChild(t);});
+  const yl=el("text",{x:14,y:T+ih/2,class:"axis","text-anchor":"middle",transform:`rotate(-90 14 ${T+ih/2})`});yl.textContent="Botnet";svg.appendChild(yl);
+  [300,700,1600,4088,8000].forEach(v=>{const t=el("text",{x:X(v),y:H-B+18,class:"axis","text-anchor":"middle"});t.textContent=v.toLocaleString();svg.appendChild(t);});
+  svg.appendChild(el("rect",{x:X(1600),y:T,width:W-R-X(1600),height:ih,fill:"rgba(52,211,153,.07)"}));
+  svg.appendChild(el("rect",{x:L,y:T,width:X(1600)-L,height:ih,fill:"rgba(251,113,133,.07)"}));
+  svg.appendChild(el("line",{x1:X(1600),x2:X(1600),y1:T,y2:T+ih,stroke:"#94a3b8","stroke-width":1.5,"stroke-dasharray":"6 4"}));
+  const xt=el("text",{x:X(1600)+9,y:T+15,class:"dnote",style:"fill:#cbd5e1"});xt.textContent="~1,600 — the flip";svg.appendChild(xt);
+  const a=el("text",{x:L+12,y:T+15,class:"dnote",style:"fill:#fb7185"});a.textContent="random wins";svg.appendChild(a);
+  const b=el("text",{x:W-R-12,y:T+15,class:"dnote",style:"fill:#34d399","text-anchor":"end"});b.textContent="similarity wins";svg.appendChild(b);
+  [["r","#fb7185",0],["c","#34d399",.45]].forEach(([k,col,dl])=>{
+    const arr=pts.filter(p=>p[2]===k);
+    svg.appendChild(el("path",{d:arr.map((p,j)=>(j?"L":"M")+X(p[0])+" "+Y(p[1])).join(" "),class:"path",stroke:col,style:`animation-delay:${.25+dl}s`}));});
+  const p=pts.find(x=>x[0]===4088);
+  svg.appendChild(el("circle",{cx:X(p[0]),cy:Y(p[1]),r:5,fill:"#34d399",stroke:"#080b12","stroke-width":2.5,class:"pt",style:"animation-delay:1.2s"}));
+  const t=el("text",{x:X(p[0])-8,y:Y(p[1])-13,class:"dlabel","text-anchor":"end"});t.textContent="0.9270 @ 4,088";svg.appendChild(t);
+})();
+
+/* =============== TOOLTIP + REVEAL =============== */
+const tip=document.getElementById("tip");
+function showTip(ev,e){tip.innerHTML=`<div class="tt">${e[0]} &nbsp;${e[1]||""}</div>${e[3]?`<div class="tv" style="color:${VC[e[3]]||'#eaf1fb'}">${VLAB[e[3]]||e[3]}</div>`:""}<div>${e[4]||""}</div>`;
+  tip.classList.add("on");moveTip(ev);}
+function moveTip(ev){const r=tip.getBoundingClientRect();let x=ev.clientX+16,y=ev.clientY+16;
+  if(x+r.width>innerWidth-12)x=ev.clientX-r.width-16;if(y+r.height>innerHeight-12)y=ev.clientY-r.height-16;
+  tip.style.left=x+"px";tip.style.top=y+"px";}
+function hideTip(){tip.classList.remove("on");}
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target);}}),{threshold:.06});
+document.querySelectorAll(".rv").forEach(e=>io.observe(e));
+const cio=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;
+  const n=+e.target.dataset.to;let cur=0;const st=()=>{cur+=Math.max(1,Math.ceil(n/26));
+  if(cur>=n){e.target.textContent=n;}else{e.target.textContent=cur;requestAnimationFrame(st);}};requestAnimationFrame(st);cio.unobserve(e.target);}),{threshold:.5});
+document.querySelectorAll("[data-to]").forEach(e=>cio.observe(e));
+document.getElementById("stamp").textContent=new Date().toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"});
+</script>
+</body>
+</html>

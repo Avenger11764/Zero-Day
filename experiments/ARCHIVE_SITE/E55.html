@@ -1,0 +1,144 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E55 &mdash; A generative model that actually trains, and the honest competitive position</title><style>
+:root{--bg:#080b12;--bg2:#0b1019;--tx:#f2f7ff;--tx2:#b6c6dd;--tx3:#7286a3;--accent:#38bdf8;--good:#34d399;--bad:#fb7185}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+.narrow{max-width:820px;margin:0 auto;padding:0 24px}
+
+/* one idea per screen */
+.slide{min-height:100vh;display:flex;flex-direction:column;justify-content:center;
+padding:90px 0;border-bottom:1px solid #141c29}
+.slide.tint{background:var(--bg2)}
+.slide.hot{background:linear-gradient(170deg,#1a1207,#0b1019)}
+.kick{font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--tx3);margin-bottom:26px}
+.kick a{color:var(--tx3)}
+.kick a:hover{color:var(--accent)}
+.step{font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--accent);margin-bottom:22px}
+h2.big{font-size:clamp(28px,5.4vw,54px);font-weight:750;letter-spacing:-.032em;line-height:1.06;margin-bottom:26px}
+p.lead{font-size:clamp(17px,2.1vw,22px);line-height:1.62;color:var(--tx2);max-width:680px}
+p.lead b{color:var(--tx);font-weight:600}
+.giant{font-size:clamp(88px,20vw,190px);font-weight:800;letter-spacing:-.06em;line-height:.82;
+background:linear-gradient(180deg,#fff,#7d9ec4);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.badge{font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;padding:9px 15px;border-radius:999px;
+border:1px solid;display:inline-block;margin-bottom:24px}
+h1{font-size:clamp(26px,4.6vw,46px);font-weight:750;letter-spacing:-.03em;line-height:1.1;margin-bottom:22px}
+.hint{margin-top:56px;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--tx3)}
+.hint::after{content:"\2193";display:block;margin-top:12px;font-size:18px}
+
+/* the one visual */
+.viz{margin-top:44px}
+.axisvg{width:100%;height:auto;max-width:860px;overflow:visible}
+.ax{font:600 12px/1 ui-monospace,Menlo,monospace}
+.axv{font:800 26px/1 ui-monospace,Menlo,monospace}
+.axl{font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;fill:#7286a3}
+.axd{font:800 20px/1 ui-monospace,Menlo,monospace}
+.axt{font:500 11px/1 ui-monospace,Menlo,monospace;fill:#4d5f7a}
+
+/* collapsible detail */
+.more{display:inline-block;margin-top:22px;font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;
+color:var(--tx3);background:none;border:1px solid #243146;border-radius:999px;padding:11px 18px;cursor:pointer;transition:all .2s}
+.more:hover{border-color:var(--accent);color:var(--accent)}
+.detail{margin-top:22px;padding-top:22px;border-top:1px solid #1c2634;font-size:15.5px;color:var(--tx3);max-width:680px}
+.detail[hidden]{display:none}
+
+/* path */
+.pc{margin-bottom:34px}
+.pc-l{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:var(--accent);margin-bottom:12px}
+.pc-b{font-size:clamp(17px,2vw,21px);line-height:1.6;color:var(--tx)}
+.rj{display:flex;gap:16px;align-items:flex-start;padding:20px 0;border-top:1px solid #1c2634}
+.rj-x{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid rgba(251,113,133,.45);
+color:var(--bad);display:grid;place-items:center;font-size:12px;margin-top:3px}
+.rj-c{font-size:17px;color:var(--tx3);text-decoration:line-through;margin-bottom:7px}
+.rj-t{font:600 11px/1.5 ui-monospace,Menlo,monospace;color:#4d5f7a;margin-bottom:6px;letter-spacing:.08em}
+.rj-r{font-size:15.5px;color:var(--tx2)}
+
+/* code */
+.code2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:8px}
+.cbox{background:#0a1018;border:1px solid #1c2634;border-radius:14px;overflow:hidden}
+.ch{padding:12px 15px;font:600 10.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--tx3);
+border-bottom:1px solid #1c2634}
+pre{margin:0;padding:17px 16px;font:12.5px/1.85 ui-monospace,Menlo,monospace;overflow-x:auto;color:#d3e2f7;white-space:pre}
+.k{color:#c084fc}.n{color:#fbbf24}.cc{color:#5b7a9c;font-style:italic}
+.cwhy{margin-top:26px;font-size:15px;color:var(--tx2)}
+.cwhy b{color:var(--tx)}
+.quiet{font-size:clamp(17px,2vw,21px);color:var(--tx2);line-height:1.6}
+.quiet b{color:var(--tx)}
+
+/* links */
+.xr{display:flex;gap:14px;align-items:baseline;padding:18px 0;border-top:1px solid #1c2634;font-size:16px;color:var(--tx2)}
+.xr .id{font:700 12px/1 ui-monospace,Menlo,monospace;flex:none}
+.nav{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;padding:44px 24px 60px;
+border-top:1px solid #141c29;font:600 13px/1 ui-monospace,Menlo,monospace}
+.nav a{color:var(--tx3)}
+.nav a:hover{color:var(--accent)}
+.nav .mid{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:#3f5068}
+.nav a.r{text-align:right}
+@media(max-width:760px){.code2{grid-template-columns:1fr}.nav{grid-template-columns:1fr;text-align:center}.nav a.r{text-align:left}}
+</style></head><body>
+
+<section class="slide rv"><div class="narrow">
+  <div class="kick"><a href="index.html">&larr; all 95</a></div>
+  <div class="giant">E55</div>
+  <div style="height:34px"></div>
+  <span class="badge" style="color:#34d399;border-color:#34d39955;background:#34d39918">PASS</span>
+  <h1>A generative model that actually trains, and the honest competitive position</h1>
+  <p class="lead">With a tuned baseline the honest position is competitive, not leading.</p>
+  <div class="viz"><svg class="axisvg" viewBox="0 0 760 210" role="img" aria-label="score scale"><defs><linearGradient id="gbar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1b2434"/><stop offset="100%" stop-color="#25344a"/></linearGradient></defs><rect x="54" y="72" width="680" height="16" rx="8" fill="url(#gbar)"/><line x1="248.3" y1="56" x2="248.3" y2="104" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4"/><text x="248.3" y="50" class="ax" text-anchor="middle" fill="#94a3b8">coin flip 0.50</text><line x1="264.7" y1="60" x2="264.7" y2="100" stroke="#f43f5e" stroke-width="2" stroke-dasharray="4 4"/><text x="264.7" y="120" class="ax" text-anchor="middle" fill="#f43f5e">a PERFECT detector = 0.5169</text><circle cx="671.1" cy="80" r="9" fill="#fb7185" stroke="#080b12" stroke-width="3"/><circle cx="377.8" cy="80" r="9" fill="#34d399" stroke="#080b12" stroke-width="3"/><text x="671.1" y="54" class="axv" text-anchor="middle" fill="#fb7185">0.9353</text><text x="671.1" y="68" class="axl" text-anchor="middle">BEFORE</text><text x="377.8" y="110" class="axv" text-anchor="middle" fill="#34d399">0.6333</text><text x="377.8" y="124" class="axl" text-anchor="middle">AFTER</text><text x="524.5" y="154" class="axd" text-anchor="middle" fill="#fb7185">-0.3020</text><text x="54.0" y="138" class="axt" text-anchor="middle">0.3</text><text x="248.3" y="138" class="axt" text-anchor="middle">0.5</text><text x="442.6" y="138" class="axt" text-anchor="middle">0.7</text><text x="636.9" y="138" class="axt" text-anchor="middle">0.9</text><text x="734.0" y="138" class="axt" text-anchor="middle">1.0</text></svg></div>
+  <div class="hint">SCROLL</div>
+</div></section>
+
+<section class="slide tint rv"><div class="narrow">
+  <div class="step">1 &middot; THE IDEA</div>
+  <h2 class="big">What this is,<br>simply</h2>
+  <p class="lead">Two flaws in the previous numbers claim were acknowledged and fixed here. First, the graph arm alone had been compared against published whole systems, which is a category error — our full fused system already sits inside the published range on those same attack types.</p><button class="more" data-t="da">READ MORE</button><div class="detail" id="da" hidden>Second, the previous experiment's generative arm was a broken straw man, and refusing to cite it was right but left the strongest baseline unanswered. This experiment retrained it properly with a sweep over how much weight the model's randomness is given, and then stated what may and may not be claimed.</div>
+</div></section>
+
+<section class="slide rv"><div class="narrow">
+  <div class="step">2 &middot; EVERYDAY</div>
+  <h2 class="big">A picture<br>you already know</h2>
+  <p class="lead">The sweep selected a low randomness weight: validation reconstruction 7.759e-04, against 1.748e-02 for the collapsed configuration — 23 times better, and 3.3e-05 for the deterministic model, so the stochastic version still reconstructs 23 times worse than its deterministic counterpart. Head to head, four seeds: the graph model led on botnets (+0.024), port scanning and flooding (+0.010), and infiltration (+0.048, the largest architectural margin measured anywhere), while the generative model won web attacks by 0.042.</p>
+</div></section>
+
+<section class="slide tint rv"><div class="narrow">
+  <div class="step">3 &middot; THE DECISION</div>
+  <h2 class="big">What we believed,<br>and what we threw away</h2>
+  <div class="pc"><div class="pc-l">WE CHOSE</div><div class="pc-b">Keep the generative checkpoints, adopt the claim 'competitive, not leading' as evidence-backed, and enumerate exactly which statements may be quoted and which must not.</div></div>
+  <div class="pc"><div class="pc-l">BECAUSE</div><div class="pc-b">The diagnosis is confirmed: with a small bottleneck on a 19-dimension input, the full randomness weight from step zero makes the model's latent state collapse toward its prior and the decoder stops reading the input at all. Once fixed, a well-tuned per-node generative model reaches 0.951 on the saturated families, so our advantage there is about 0.01, not a step change. The honest differentiator is that benign-only training with held-out days and per-family seed bands is a stricter protocol than most of the literature reporting 0.95 and above.</div></div>
+  <div class="pc-l" style="margin-top:48px">WHAT ELSE COULD HAVE BEEN TRUE</div>
+  <div class="rj"><div class="rj-x">&#10007;</div><div><div class="rj-c">We beat the generative autoencoder by 0.45 (from the previous experiment's table).</div><div class="rj-t">Rerun the generative arm with a proper randomness-weight sweep.</div><div class="rj-r">Retracted explicitly. The real margin is +0.010. Anyone still quoting 0.45 is reading the collapsed arm.</div></div></div><div class="rj"><div class="rj-x">&#10007;</div><div><div class="rj-c">We lead unsupervised state of the art.</div><div class="rj-t">Compare against the fixed generative arm under our own protocol.</div><div class="rj-r">Not supported. A per-node generative model reaches 0.951 here, inside the published 0.95 to 0.99 band.</div></div></div>
+</div></section>
+
+<section class="slide rv"><div class="narrow">
+  <div class="step">4 &middot; THE CODE</div>
+  <h2 class="big">What changed</h2>
+  <p class="quiet">Measurement-only in this folder; the fixed generative checkpoints were kept as detection/vae_improved_s{0..3}.pt per the following experiment's decision to keep them as a legitimate third view.</p>
+</div></section>
+
+<section class="slide tint rv"><div class="narrow">
+  <div class="step">5 &middot; THE SCORE</div>
+  <h2 class="big">Before, and now</h2>
+  <div class="viz"><svg class="axisvg" viewBox="0 0 760 210" role="img" aria-label="score scale"><defs><linearGradient id="gbar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1b2434"/><stop offset="100%" stop-color="#25344a"/></linearGradient></defs><rect x="54" y="72" width="680" height="16" rx="8" fill="url(#gbar)"/><line x1="248.3" y1="56" x2="248.3" y2="104" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4"/><text x="248.3" y="50" class="ax" text-anchor="middle" fill="#94a3b8">coin flip 0.50</text><line x1="264.7" y1="60" x2="264.7" y2="100" stroke="#f43f5e" stroke-width="2" stroke-dasharray="4 4"/><text x="264.7" y="120" class="ax" text-anchor="middle" fill="#f43f5e">a PERFECT detector = 0.5169</text><circle cx="671.1" cy="80" r="9" fill="#fb7185" stroke="#080b12" stroke-width="3"/><circle cx="377.8" cy="80" r="9" fill="#34d399" stroke="#080b12" stroke-width="3"/><text x="671.1" y="54" class="axv" text-anchor="middle" fill="#fb7185">0.9353</text><text x="671.1" y="68" class="axl" text-anchor="middle">BEFORE</text><text x="377.8" y="110" class="axv" text-anchor="middle" fill="#34d399">0.6333</text><text x="377.8" y="124" class="axl" text-anchor="middle">AFTER</text><text x="524.5" y="154" class="axd" text-anchor="middle" fill="#fb7185">-0.3020</text><text x="54.0" y="138" class="axt" text-anchor="middle">0.3</text><text x="248.3" y="138" class="axt" text-anchor="middle">0.5</text><text x="442.6" y="138" class="axt" text-anchor="middle">0.7</text><text x="636.9" y="138" class="axt" text-anchor="middle">0.9</text><text x="734.0" y="138" class="axt" text-anchor="middle">1.0</text></svg></div>
+  <p class="lead" style="margin-top:34px;color:var(--bad)">-0.3020 &nbsp;<span style="color:var(--tx3)">The margin that actually exists, on infiltration: graph model 0.6333 against the fixed generative model's 0.5855, a gap of +0.048. On web attacks the sign reverses and the generative model wins by 0.042, which is reported because a comparison that only lists wins is not a comparison.</span></p>
+</div></section>
+
+
+
+<section class="slide hot rv"><div class="narrow">
+  <div class="step">6 &middot; THE SHORT VERSION</div>
+  <h2 class="big">If you remember<br>one thing</h2>
+  <p class="lead" style="color:#fff;font-size:clamp(18px,2.3vw,24px)">Last time we compared ourselves to a rival that had not really trained, so we ran it again properly. Once it was actually trying, it got much better — and it also got better at being our rival: 0.951 where we score 0.961.</p><button class="more" data-t="dc">READ MORE</button><div class="detail" id="dc" hidden>So the honest summary is 'we're in the same league', not 'we're ahead'. We do clearly beat it on one type of attack, and it clearly beats us on another. We wrote down exactly which sentences we're allowed to say.</div>
+  <div class="hint">END</div>
+</div></section>
+
+<div class="nav"><a href="E54.html">&larr; E54</a><a href="index.html" class="mid">INDEX</a><a href="E56.html" class="r">E56 &rarr;</a></div>
+<script>
+document.querySelectorAll('.more').forEach(b=>b.onclick=()=>{
+  const d=document.getElementById(b.dataset.t);
+  const open=d.hasAttribute('hidden');
+  if(open){d.removeAttribute('hidden');b.textContent='SHOW LESS';}
+  else{d.setAttribute('hidden','');b.textContent='READ MORE';}
+});
+</script></body></html>

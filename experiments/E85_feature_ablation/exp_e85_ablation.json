@@ -1,0 +1,38 @@
+{
+ "n_rows": 5983,
+ "n_pos_rows": 2083,
+ "n_pos_hosts": 5,
+ "single_feature": {
+  "out_degree": 0.6184,
+  "in_degree": 0.3023,
+  "out_flows": 0.5561,
+  "in_flows": 0.3021,
+  "bytes_sent": 0.4962,
+  "bytes_recv": 0.4962,
+  "unique_dst_ports": 0.5647,
+  "mean_duration": 0.5456,
+  "bytes_ratio": 0.4962,
+  "flows_per_out_peer": 0.5414,
+  "flows_per_in_peer": 0.3021,
+  "bytes_sent_per_flow": 0.4962,
+  "bytes_recv_per_flow": 0.4962,
+  "unique_src_ports": 0.3021,
+  "dst_port_entropy": 0.5769,
+  "protocol_entropy": 0.6155,
+  "tcp_frac": 0.6545,
+  "udp_frac": 0.4069,
+  "duration_std": 0.5954
+ },
+ "aggregate": {
+  "all_19_mean_absz": 0.3736,
+  "drop_out_flows_mean_absz": 0.3723,
+  "all_19_mean_rank": 0.4788,
+  "drop_out_flows_mean_rank": 0.4699
+ },
+ "out_flows_index": 2,
+ "cross_check_out_flows_vs_E84": {
+  "graph_builder": 0.5561,
+  "E84": 0.5561,
+  "agree": true
+ }
+}

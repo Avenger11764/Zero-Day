@@ -1,0 +1,19 @@
+{
+ "picks": [
+  "h16_l16",
+  "h512_l8",
+  "h16_l16",
+  "h16_l16"
+ ],
+ "distinct": [
+  "h16_l16",
+  "h512_l8"
+ ],
+ "wins": 1,
+ "losses": 3,
+ "mean_delta": -0.0007,
+ "incumbent": "h64_l16",
+ "beta": 0.1,
+ "epochs": 600,
+ "verdict": "NOT established -- selection unstable"
+}

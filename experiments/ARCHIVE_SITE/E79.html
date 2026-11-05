@@ -1,0 +1,144 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E79 &mdash; Does it transfer to a different malware family</title><style>
+:root{--bg:#080b12;--bg2:#0b1019;--tx:#f2f7ff;--tx2:#b6c6dd;--tx3:#7286a3;--accent:#38bdf8;--good:#34d399;--bad:#fb7185}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+.narrow{max-width:820px;margin:0 auto;padding:0 24px}
+
+/* one idea per screen */
+.slide{min-height:100vh;display:flex;flex-direction:column;justify-content:center;
+padding:90px 0;border-bottom:1px solid #141c29}
+.slide.tint{background:var(--bg2)}
+.slide.hot{background:linear-gradient(170deg,#1a1207,#0b1019)}
+.kick{font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--tx3);margin-bottom:26px}
+.kick a{color:var(--tx3)}
+.kick a:hover{color:var(--accent)}
+.step{font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--accent);margin-bottom:22px}
+h2.big{font-size:clamp(28px,5.4vw,54px);font-weight:750;letter-spacing:-.032em;line-height:1.06;margin-bottom:26px}
+p.lead{font-size:clamp(17px,2.1vw,22px);line-height:1.62;color:var(--tx2);max-width:680px}
+p.lead b{color:var(--tx);font-weight:600}
+.giant{font-size:clamp(88px,20vw,190px);font-weight:800;letter-spacing:-.06em;line-height:.82;
+background:linear-gradient(180deg,#fff,#7d9ec4);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.badge{font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;padding:9px 15px;border-radius:999px;
+border:1px solid;display:inline-block;margin-bottom:24px}
+h1{font-size:clamp(26px,4.6vw,46px);font-weight:750;letter-spacing:-.03em;line-height:1.1;margin-bottom:22px}
+.hint{margin-top:56px;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--tx3)}
+.hint::after{content:"\2193";display:block;margin-top:12px;font-size:18px}
+
+/* the one visual */
+.viz{margin-top:44px}
+.axisvg{width:100%;height:auto;max-width:860px;overflow:visible}
+.ax{font:600 12px/1 ui-monospace,Menlo,monospace}
+.axv{font:800 26px/1 ui-monospace,Menlo,monospace}
+.axl{font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;fill:#7286a3}
+.axd{font:800 20px/1 ui-monospace,Menlo,monospace}
+.axt{font:500 11px/1 ui-monospace,Menlo,monospace;fill:#4d5f7a}
+
+/* collapsible detail */
+.more{display:inline-block;margin-top:22px;font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;
+color:var(--tx3);background:none;border:1px solid #243146;border-radius:999px;padding:11px 18px;cursor:pointer;transition:all .2s}
+.more:hover{border-color:var(--accent);color:var(--accent)}
+.detail{margin-top:22px;padding-top:22px;border-top:1px solid #1c2634;font-size:15.5px;color:var(--tx3);max-width:680px}
+.detail[hidden]{display:none}
+
+/* path */
+.pc{margin-bottom:34px}
+.pc-l{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:var(--accent);margin-bottom:12px}
+.pc-b{font-size:clamp(17px,2vw,21px);line-height:1.6;color:var(--tx)}
+.rj{display:flex;gap:16px;align-items:flex-start;padding:20px 0;border-top:1px solid #1c2634}
+.rj-x{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid rgba(251,113,133,.45);
+color:var(--bad);display:grid;place-items:center;font-size:12px;margin-top:3px}
+.rj-c{font-size:17px;color:var(--tx3);text-decoration:line-through;margin-bottom:7px}
+.rj-t{font:600 11px/1.5 ui-monospace,Menlo,monospace;color:#4d5f7a;margin-bottom:6px;letter-spacing:.08em}
+.rj-r{font-size:15.5px;color:var(--tx2)}
+
+/* code */
+.code2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:8px}
+.cbox{background:#0a1018;border:1px solid #1c2634;border-radius:14px;overflow:hidden}
+.ch{padding:12px 15px;font:600 10.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--tx3);
+border-bottom:1px solid #1c2634}
+pre{margin:0;padding:17px 16px;font:12.5px/1.85 ui-monospace,Menlo,monospace;overflow-x:auto;color:#d3e2f7;white-space:pre}
+.k{color:#c084fc}.n{color:#fbbf24}.cc{color:#5b7a9c;font-style:italic}
+.cwhy{margin-top:26px;font-size:15px;color:var(--tx2)}
+.cwhy b{color:var(--tx)}
+.quiet{font-size:clamp(17px,2vw,21px);color:var(--tx2);line-height:1.6}
+.quiet b{color:var(--tx)}
+
+/* links */
+.xr{display:flex;gap:14px;align-items:baseline;padding:18px 0;border-top:1px solid #1c2634;font-size:16px;color:var(--tx2)}
+.xr .id{font:700 12px/1 ui-monospace,Menlo,monospace;flex:none}
+.nav{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;padding:44px 24px 60px;
+border-top:1px solid #141c29;font:600 13px/1 ui-monospace,Menlo,monospace}
+.nav a{color:var(--tx3)}
+.nav a:hover{color:var(--accent)}
+.nav .mid{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:#3f5068}
+.nav a.r{text-align:right}
+@media(max-width:760px){.code2{grid-template-columns:1fr}.nav{grid-template-columns:1fr;text-align:center}.nav a.r{text-align:left}}
+</style></head><body>
+
+<section class="slide rv"><div class="narrow">
+  <div class="kick"><a href="index.html">&larr; all 95</a></div>
+  <div class="giant">E79</div>
+  <div style="height:34px"></div>
+  <span class="badge" style="color:#34d399;border-color:#34d39955;background:#34d39918">PASS</span>
+  <h1>Does it transfer to a different malware family</h1>
+  <p class="lead">Training on one botnet and testing on a different one kept 98.6% of the score.</p>
+  <div class="viz"><svg class="axisvg" viewBox="0 0 760 210" role="img" aria-label="score scale"><defs><linearGradient id="gbar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1b2434"/><stop offset="100%" stop-color="#25344a"/></linearGradient></defs><rect x="54" y="72" width="680" height="16" rx="8" fill="url(#gbar)"/><line x1="248.3" y1="56" x2="248.3" y2="104" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4"/><text x="248.3" y="50" class="ax" text-anchor="middle" fill="#94a3b8">coin flip 0.50</text><line x1="264.7" y1="60" x2="264.7" y2="100" stroke="#f43f5e" stroke-width="2" stroke-dasharray="4 4"/><text x="264.7" y="120" class="ax" text-anchor="middle" fill="#f43f5e">a PERFECT detector = 0.5169</text><circle cx="383.0" cy="80" r="9" fill="#fb7185" stroke="#080b12" stroke-width="3"/><circle cx="374.5" cy="80" r="9" fill="#34d399" stroke="#080b12" stroke-width="3"/><text x="383.0" y="54" class="axv" text-anchor="middle" fill="#fb7185">0.6387</text><text x="383.0" y="68" class="axl" text-anchor="middle">BEFORE</text><text x="374.5" y="110" class="axv" text-anchor="middle" fill="#34d399">0.6299</text><text x="374.5" y="124" class="axl" text-anchor="middle">AFTER</text><text x="378.7" y="154" class="axd" text-anchor="middle" fill="#fb7185">-0.0088</text><text x="54.0" y="138" class="axt" text-anchor="middle">0.3</text><text x="248.3" y="138" class="axt" text-anchor="middle">0.5</text><text x="442.6" y="138" class="axt" text-anchor="middle">0.7</text><text x="636.9" y="138" class="axt" text-anchor="middle">0.9</text><text x="734.0" y="138" class="axt" text-anchor="middle">1.0</text></svg></div>
+  <div class="hint">SCROLL</div>
+</div></section>
+
+<section class="slide tint rv"><div class="narrow">
+  <div class="step">1 &middot; THE IDEA</div>
+  <h2 class="big">What this is,<br>simply</h2>
+  <p class="lead">Every botnet number so far came from a single day, and all five infected machines were on it, so the project could not tell memorising one machine from learning botnet behaviour. This experiment downloads a second dataset from a different source, whose botnet traffic is about 32 times larger, and asks whether the detector trained on one malware family still works on a different one in a different capture session.</p><button class="more" data-t="da">READ MORE</button><div class="detail" id="da" hidden>It had to build a small amount of plumbing, because the two datasets record completely different column names, so every column was renamed explicitly by name with nothing inferred. Benign traffic from one capture is used to train, and the other capture is scored. This is the one test a single-day dataset structurally cannot offer.</div>
+</div></section>
+
+<section class="slide rv"><div class="narrow">
+  <div class="step">2 &middot; EVERYDAY</div>
+  <h2 class="big">A picture<br>you already know</h2>
+  <p class="lead">Two captures: Neris with 1,808,122 flows of which 20,941 are botnet and 9,120 normal, and Rbot with 1,121,076 flows of which 2,580 are botnet and 25,268 normal. Within-capture scores are 0.8021 for Neris on 7,085 positive connections and 0.6387 for Rbot on 966. Transfer: training on Neris and testing on Rbot gives 0.6299, retaining 98.6% of Rbot's own 0.6387; training on Rbot and testing on Neris gives 0.7871, retaining 98.1% of 0.8021.</p><button class="more" data-t="db">READ MORE</button><div class="detail" id="db" hidden>Swapping both the training capture and the malware family costs about 2% of the score, not half of it. A first attempt using the strict discipline of only benign flows before the first botnet flow gave 9 usable benign flows on Rbot and scores of 0.054 and 0.283, which measure an underfit model rather than a transfer failure, and was discarded.</div>
+</div></section>
+
+<section class="slide tint rv"><div class="narrow">
+  <div class="step">3 &middot; THE DECISION</div>
+  <h2 class="big">What we believed,<br>and what we threw away</h2>
+  <div class="pc"><div class="pc-l">WE CHOSE</div><div class="pc-b">Map columns explicitly by name, train on benign traffic from one capture, evaluate at the connection level under the shipped ranking on the other capture, and report the strict-discipline sizes alongside so the trade-off stays visible.</div></div>
+  <div class="pc"><div class="pc-l">BECAUSE</div><div class="pc-b">The block-bootstrap analysis had already shown that two captures of one machine is worse than one capture of five, so this dataset cannot deliver the tighter confidence interval that was wanted. What it can deliver is a different malware family in a different session, which is the one failure mode a single-day dataset cannot rule out. Rbot itself scores 0.6387 on its own capture, below CICIDS2017's 0.709, so transfer is not the bottleneck, within-capture detection on some families is.</div></div>
+  <div class="pc-l" style="margin-top:48px">WHAT ELSE COULD HAVE BEEN TRUE</div>
+  <div class="rj"><div class="rj-x">&#10007;</div><div><div class="rj-c">Use only normal traffic from before the first botnet flow, the strictest hygiene available.</div><div class="rj-t">Run it and check the training set size on each capture.</div><div class="rj-r">Rejected as an experimental design. Botnet starts at 1040 seconds on Rbot and only 9 of 25,268 normal flows precede it, so the strict version trains on 9 connections and produces 0.054 and 0.283. Those measure an underfit model, not transfer failure. Re-run using all normal flows, with the strict sizes reported alongside (Neris 1,465 of 9,120, or 16.1%; Rbot 9 of 25,268, or 0.04%).</div></div></div><div class="rj"><div class="rj-x">&#10007;</div><div><div class="rj-c">Retaining 98.6% proves the arm learns botnet behaviour rather than one machine's habits.</div><div class="rj-t">Look at what the retention metric rewards.</div><div class="rj-r">Overstated, and retracted as an interpretation by a later experiment. The measurement is correct, but the metric ranks connections within each window, which amplifies volume rather than removing it, and volume transfers across captures trivially. 98.6% retention is entirely consistent with 'volume transfers', which is uninteresting.</div></div></div><div class="rj"><div class="rj-x">&#10007;</div><div><div class="rj-c">This dataset can settle whether 0.709 and 0.9 are different.</div><div class="rj-t">Count the infected machines per capture.</div><div class="rj-r">No. Both captures share the same single infected machine, so two captures of one machine widen coverage without narrowing the confidence interval. That question stayed open.</div></div></div>
+</div></section>
+
+<section class="slide rv"><div class="narrow">
+  <div class="step">4 &middot; THE CODE</div>
+  <h2 class="big">What changed</h2>
+  <p class="quiet">No shipped detection/ code changed. The second dataset is loaded through an experiment-local column mapping; the shipped graph builder and features were used unchanged.</p>
+</div></section>
+
+<section class="slide tint rv"><div class="narrow">
+  <div class="step">5 &middot; THE SCORE</div>
+  <h2 class="big">Before, and now</h2>
+  <div class="viz"><svg class="axisvg" viewBox="0 0 760 210" role="img" aria-label="score scale"><defs><linearGradient id="gbar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1b2434"/><stop offset="100%" stop-color="#25344a"/></linearGradient></defs><rect x="54" y="72" width="680" height="16" rx="8" fill="url(#gbar)"/><line x1="248.3" y1="56" x2="248.3" y2="104" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4"/><text x="248.3" y="50" class="ax" text-anchor="middle" fill="#94a3b8">coin flip 0.50</text><line x1="264.7" y1="60" x2="264.7" y2="100" stroke="#f43f5e" stroke-width="2" stroke-dasharray="4 4"/><text x="264.7" y="120" class="ax" text-anchor="middle" fill="#f43f5e">a PERFECT detector = 0.5169</text><circle cx="383.0" cy="80" r="9" fill="#fb7185" stroke="#080b12" stroke-width="3"/><circle cx="374.5" cy="80" r="9" fill="#34d399" stroke="#080b12" stroke-width="3"/><text x="383.0" y="54" class="axv" text-anchor="middle" fill="#fb7185">0.6387</text><text x="383.0" y="68" class="axl" text-anchor="middle">BEFORE</text><text x="374.5" y="110" class="axv" text-anchor="middle" fill="#34d399">0.6299</text><text x="374.5" y="124" class="axl" text-anchor="middle">AFTER</text><text x="378.7" y="154" class="axd" text-anchor="middle" fill="#fb7185">-0.0088</text><text x="54.0" y="138" class="axt" text-anchor="middle">0.3</text><text x="248.3" y="138" class="axt" text-anchor="middle">0.5</text><text x="442.6" y="138" class="axt" text-anchor="middle">0.7</text><text x="636.9" y="138" class="axt" text-anchor="middle">0.9</text><text x="734.0" y="138" class="axt" text-anchor="middle">1.0</text></svg></div>
+  <p class="lead" style="margin-top:34px;color:var(--bad)">-0.0088 &nbsp;<span style="color:var(--tx3)">Rbot scored on its own capture (0.6387) against Rbot scored by a model trained only on a different malware in a different capture (0.6299). The 0.0088 loss is 1.4% of the score, which is why retention reads as 98.6%.</span></p>
+</div></section>
+
+<section class="slide rv"><div class="narrow"><div class="step">WHERE IT SITS</div><h2 class="big">Its place<br>in the chain</h2><div style="margin-top:20px"><div class="xr"><span class="id" style="color:var(--bad)">KILLED BY E84</span><span>&rarr; <a href="E84.html">Within-window ranking makes volume worse, not better</a></span></div></div></div></section>
+
+<section class="slide hot rv"><div class="narrow">
+  <div class="step">6 &middot; THE SHORT VERSION</div>
+  <h2 class="big">If you remember<br>one thing</h2>
+  <p class="lead" style="color:#fff;font-size:clamp(18px,2.3vw,24px)">All our botnet numbers came from one recording, so we could not tell learning botnet from learning one particular machine. We downloaded a second dataset with a different botnet in it, trained only on the first one's normal traffic, and tested on the second.</p><button class="more" data-t="dc">READ MORE</button><div class="detail" id="dc" hidden>We kept 98.6% of the score. That rules out simple memorisation. It also told us something uncomfortable: this harder malware only scores 0.64 on its own home capture, below our 0.71, so transfer was never the wall.</div>
+  <div class="hint">END</div>
+</div></section>
+
+<div class="nav"><a href="E78.html">&larr; E78</a><a href="index.html" class="mid">INDEX</a><a href="E80.html" class="r">E80 &rarr;</a></div>
+<script>
+document.querySelectorAll('.more').forEach(b=>b.onclick=()=>{
+  const d=document.getElementById(b.dataset.t);
+  const open=d.hasAttribute('hidden');
+  if(open){d.removeAttribute('hidden');b.textContent='SHOW LESS';}
+  else{d.setAttribute('hidden','');b.textContent='READ MORE';}
+});
+</script></body></html>

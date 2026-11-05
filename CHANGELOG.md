@@ -81,56 +81,61 @@ Append-only log of what changed and why. **Pull, then read the top of this file.
 **Author:** Avinash (Person D — Adversarial Eval & Delivery)
 
 ### What changed
-* **128-D Feature Extraction Verified**: Successfully integrated the Week 4 kill-chain trace (`harness/results/host_attack_story_trace.jsonl`) with Person A's new `capture/host_feature_extractor.py`, confirming a valid 128-D vector with zero missing values.
-* **Host Evasion Generator Built**: Created `harness/host_evasion_variants.py` to synthesize adversarial variations (feature padding, timing morphs) from the baseline trace.
-* **Scoring Blocked (Pending Person B Integration)**: Person B has released `host_autoencoder_adfa.pt`, but `host_ae.py` still only accepts a simple V+3 vector (via `host_features.py`) instead of natively ingesting the rich 128-D block. Evaluation is paused until this is bridged.
-* **3-Pillar Fusion Card**: Updated `dashboard/index.html` and `dashboard/app.js` to render the fusion metrics (Network, Identity, Host scores) in the SOC alert drawer, using `dashboard/sampleData.js` loaded with the 4 kill-chain ATT&CK techniques.
+* **E42** — replay-tune transfer applied to all 7 families, both testbeds, 4 seeds. First run invalid (base scored with the replay-mix scaler); corrected and re-run.
+* **E43** — three closes for the family-dependent fusion rule (persistence-routed, rule-rank-max, burst-aware dual-timescale). First run invalid (ranks within 5000-row chunks, not 60s windows); corrected.
+* **E44** — residual evasions: host rotation ×5, sub-threshold ×10, and both fixes. **Corrects E24**: reputation's rescue holds to ×5 (0.974) but collapses at ×10 (0.098).
+* **E45** — measured the encrypted-attack share of the whole corpus.
+* **E46** — new module `detection/eval_guards.py` + `detection/eval_guards_selftest.py` (24 tests), wired into E42/E43/E44. **Closes the archive's dominant error mode** (model paired with wrong data/scaler/rank group), which produced six wrong numbers across E07, A3, E11, E16, E42, E43.
+* Archive reorganised into numbered folders E01–E46, each with a README; root TOC with verdicts. `detection/CHECKPOINTS.md` added; loose `.pt` files catalogued.
 
+### Headline results
+* **Replay-tune transfers on 5 of 7 families** (ORIG side): Web 0.519→**0.959**, PortScan 0.408→**0.919**, DoS 0.638→**0.957**, DDoS 0.545→**0.817**, Patator 0.917→**0.975**. Fails on Infiltration and Botnet — the two already at chance, which is the recipe's stated boundary. Costs 0.04–0.20 on the clean side, so checkpoints are **site-adapted, not universal**.
+* **Fusion rule (4-seed band)**: only **2 of 5** apparent wins are real. `repfuse` wins Botnet 0.709±0.025 (gap 2.8× pooled SD); OPT3 wins WebAttacks 0.950±0.008 (2.7×). PortScan, DDoS, Infiltration are **ties inside noise** — the single-seed "OPT3 wins 4 of 5" was reading ties as wins. OPT1 rejected (last on all 5). **OPT2 (rule rank-max) is the defensible single default on worst-case regret, not mean.** Infiltration's ranking *flips with the seed* — quoting seed 0 would have inverted it.
+* **E47 provenance back-fill**: all 9 checkpoints now checkable (was 3). `gnn_autoencoder_v1_logscale_v2` — the checkpoint E44 mispaired — matches **original Monday at 14.2× margin** by scaler forensics, confirming E12's pairing and confirming E44's error. Two genuinely-unknown checkpoints marked UNKNOWN rather than guessed, so the guard *warns* on use.
+* **E44 corrects E24**: reputation holds 0.974 at ×5, **collapses to 0.098 at ×10** — a real, unfixed evasion needing Pillar 3. **IP rotation alone is NOT an evasion** (0.954 vs 0.969 control): volume, not identity, is the signal.
+* **E45: only 0.24% of attack traffic corpus-wide is on encrypted ports** (3,256 of 1,351,679), and 6 of 8 original day-files contain none. E13's "0.89 on 443" was a 5-positive slice of an almost-empty population. The public encrypted-traffic datasets (CSTNET-TLS1.3, CESNET-TLS22) are **app-classification, not IDS**. **The claim must be structural** — "no feature needs decryption" — never "evaluated on encrypted traffic".
+* **E46 guards fire on all real bugs** (8/8 regressions) and all three wired scripts reproduced their published numbers exactly.
 
-## 2026-09-30 — Week 5 Host Telemetry Feature Extractor (128-D) + Held-Out Attack-Family Protocol
-**Author:** Saharsh (Person A — Data & Capture / Host Telemetry)
-
-### What changed
-* `capture/host_feature_extractor.py` (new): 128-dimensional multi-modal Host FeatureVector extraction engine. Captures 1-gram unigrams (50 dims), 2-gram bigrams (20 dims), 3-6 gram rolling polynomial hash motifs (20 dims), process context & tree lineage (10 dims), return values & POSIX errno distributions (10 dims), inter-arrival timing dynamics & burstiness (10 dims), and critical attack-surface indicators (8 dims).
-* `schemas/syscall_record.json` (new): Canonical schema definition for raw/replayed eBPF `SyscallRecord` events (reconciled across Person D's harness and Person A's 12-tracepoint eBPF watcher).
-* `schemas/host_feature_vector.json` (new): Formal schema specification for the 128-dimensional Host FeatureVector block.
-* `detection/host_features.py`: Added dynamic dataset path discovery and integrated with `capture/host_feature_extractor.py` with fast vectorized number-sequence processing.
-* `detection/host_held_out_protocol.py` (new): Zero-day held-out attack-family evaluation protocol runner. Trained purely on benign baseline traces (`Training_Data_Master`, 833 traces), calibrated on benign validation (`Validation_Data_Master`, 4,372 traces), and tested across all 6 held-out attack families (746 traces: `Adduser`, `Hydra_FTP`, `Hydra_SSH`, `Java_Meterpreter`, `Meterpreter`, `Web_Shell`).
-* `detection/held_out_host_results.json` (new): Benchmark artifact recording family-stratified AUROC, PR-AUC, TPR @ 1% FPR, and F1 scores.
-* `docs/WEEK5_DATA_HANDOVER.md` (new): Handover documentation and contracts for Person B (host AE modeling), Person C (SHAP attribution & ATT&CK mapping), and Person D (harness trace replay).
+### Still open
+* **E49+E50+E49c — cross-testbed mechanism found and causally confirmed.**
+  Same network (host Jaccard 0.9999); extractors agree on UDP to 0.07% but
+  disagree on TCP by 52%. UDP-only graphs are a dead heat (KS 0.003, edges/node
+  1.027 vs 1.028); TCP-only graphs diverge (KS 0.427). Residual: downsampling
+  TCP to the matched count only partly closes it (KS 0.373, edges/node 1.292 vs
+  1.032), so segmentation differs too, not just density. Explains E27 pooling's
+  failure (val loss bottomed at epoch 17/400) and why 20% replay works. **E50:
+  routing the fusion rule is a measured NO** (corr(persistence, best k) = −0.25,
+  corr(clustering, best k) = 0.001 over 53 blocks) — tune `k` locally instead.
+* **E01 seq-AE — ADOPTED, and the first result was retracted.** After 3 machine kills, split the HMM arm off the torch arm (`hmmlearn` has no 3.14 wheel was forcing the whole job onto CPU-only `venv312`). The {10,20,40} grid gave seq-AE 0.7799±0.0066 vs count-AE 0.7768±0.0050 — Δ 0.47 SD, "inside the noise", no M3 gain — and that was reported as a negative. **It was a truncated grid: all 4 seeds had selected epoch 40, the maximum offered.** On {40,80,120,160}: **seq-AE 0.8340±0.0037 vs count-AE 0.7756±0.0059, Δ +0.058 = 11.9 pooled SD** (largest effect in the host pillar, ~14× the seed noise). M3 reorder probe goes **0.545 → 0.832** while the count-AE stays at 0.545; M1/M2 go to 1.000 vs 0.032/0.048. E01's own stated rule ("if seq-AE fails to beat 0.7768, the count vector is confirmed sufficient") is answered affirmatively. **Standing rule adopted: a parameter pinned to the edge of a sweep has not been tested, it has been truncated** — second occurrence after E48's k=3. A {160…400} grid is running; the 0.058 gap is too large to be in doubt.
+* **Botnet host fusion** — blocked on Person A's LID-DS loader; network ceiling 0.709±0.025 (E43 band).
+* **Cross-testbed root cause** — method finished (E17 exonerates the architecture, E27 rules out pooling, E29/E42 find and scale the replay fix), **mechanism still unexplained**. Replay-tuning is a workaround with a recipe: deploy one base + one tune per site.
+* **Sub-threshold ×10** — **removed from the to-do list by decision, not fixed.** Disclosed limitation; belongs to Pillar 3. E44's positive result stands: IP rotation alone is not an evasion.
+* **TLS wording** — a constraint, not a task. Quote the feature audit, never "evaluated on encrypted traffic" (E45: 0.24% of attack traffic is on encrypted ports).
 
 ---
 
-## 2026-09-22 — References [1]-[40] only + Ch2-only scope + 25pp rebuild
-**Author:** Deep (Person B — Detection Modeling)
+## 2026-09-28 — Exp-branch session E10–E27: clean data, bands, fusion wins, risks fixed in code
+**Author:** Deep (Person B — Detection Modeling) · branch `exp/host-seqae-p37`
 
 ### What changed
-* `docs/report/References.md`: trimmed 73 → exactly 40 entries in chapter order (primary-home). PIKACHU [16] carries DOI + true-positive rates 95.1%/98.7%.
-* `docs/report/Chapter2_Literature_Review.md`: local-to-repo map replaced with plain References ([1]-[40]) list; zero `repo [N]` tags, body cites exactly [1]-[40].
-* `docs/report/ZeroDay_FYP_Report.tex`: removed broken `ch2_v3/ch2_refs` input (bibliography ships inside `ch2_body.tex`); stale References block (bibliometrics filler, Alsham/Cavanaugh/USENIX errors) replaced with the correct 40.
-* `docs/report/Chapter3_Methodology.md`, `Chapter4_Design_and_Modelling.md`: removed (Ch2-only scope).
-* `docs/report/ch2_v3/Chapter2_only.pdf`: rebuilt 25 pages, zero errors, 40/40 markers (trex2-machine MiKTeX package set filled via CLI).
+* Downloaded CICIDS2017_improved (CNS2022, 328 MB) to `data/` (gitignored); schema-checked (91 cols, graphable, 486 Monday graphs).
+* Retrained M5b (v2 19-dim, 200 ep) + revived M5a (93-dim, 60 ep) on improved Monday; 4-seed bands for both (checkpoints `gnn_improved_s{1,2,3}.pt`, `m5a_revived_improved_s{1,2,3}.pt`).
+* New modules: `detection/thresholds.py` (top-k + rolling percentile), `detection/eval_utils.py` (AUC 95% CI + slice guard), `detection/host_reputation.py` (causal running-mean tracker). `score_window(..., top_k=N)` added (`alert_pipeline.py:167`).
+* New experiments E13–E27 (scripts + JSONs in `detection/`): TLS fix, slow-drip, report cards orig/clean, val-epochs, combined-Monday, fusion shootout, ensemble, reputation, Web-M5a band.
+* Unblocked hmmlearn via Python 3.12 `venv312/` (gitignored); host AE-vs-HMM reproduced bit-identically (AE 0.7768±0.0050 vs HMM 0.7217).
 
-Assisted-by: Muse Spark (opencode)
+### Headline results (clean data, 4 seeds, within-window-rank metric)
+* M5b band: Patator 0.943±0.029, DoS 0.963±0.020, Web 0.813±0.091, Infiltration 0.755±0.012, Botnet 0.456±0.024, PortScan 0.948±0.024, DDoS 0.972±0.001.
+* Fusion shootout (Friday): repfuse wins Botnet 0.667±0.012, tied-top PortScan/DDoS → new fusion default.
+* Reputation kills slow-drip x5 (0.064→0.979) and lifts Infiltration 0.76→0.91 live (causal).
+* Val-picked epochs fix Web undertraining (0.813±0.091 → 0.896±0.033).
+* Rejected with data: E11 port-split eval (method flaw), E27 combined-Monday (negative transfer both sides), Web seed-ensemble (0.808, stabilizes only).
+* Verified risks: Monday thresholds don't transfer (prec 0.037); 443-slice CI 0.71–1.00 (quote ALL, not slices).
 
----
-
-## 2026-09-21 — Chapter 2 v3 direct-field redraft (40 studies, 25pp, boss-passed) + docs cleanup
-**Author:** Deep (Person B — Detection Modeling)
-
-### What changed
-* `docs/report/Chapter2_Literature_Review_v3.md` (new): 40-study direct-field redraft in the old baseline arrangement (count paragraph, comparative problems→methodologies→systems→performances paragraphs, Tables 2.1–2.7, Figs 2.1–2.2). Local cites [1]–[40] with repo map. No short forms in prose. Old 60-study draft moved to `docs/report/archive/` as v1.
-* Verified by 3-agent claim check + comparator/boss loop to full PASS ( venue fixes: ICISSP, NOMS E-GraphSAGE, SaTML, AIES; PIKACHU figures reinstated as TPR 95.1%/98.7% with DOI; R+R camera-ready title @ ACSAC 2025; unpinnable figures withheld with Table 2.7 record).
-* `docs/report/Chapter2_40_papers.xlsx` (new): single 40-row register, rows 1–9 = team nine (color-coded assignees), all links verified. Old registers + nine-paper working files moved to `docs/report/archive/`; `Verification_22.md` moved to `docs/evidence/`.
-* `docs/report/References.md`: corrected [7], [20], [23], plus venue/DOI/page upgrades across ~20 entries; appended [61]–[73] (EULER, provenance trio, CERT, TANTRA, A2PM, MARS, TA-RS preprint, Slack, LID-DS); PIKACHU [19] now carries DOI + TPR figures.
-* `docs/report/ch2_v3/Chapter2_only.pdf` (new): 25-page chapter-only build (MiKTeX pdflatex ×2, zero errors, 40/40 markers); `ZeroDay_FYP_Report.pdf` rebuilt to 34pp with v3 spliced in.
-* `docs/report/ch2_v3/` holds build sources (`ch2_body.tex` generated from the chapter via `md2tex.py`, `Chapter2_only.tex` reusing the main preamble).
-
-### Caveats
-* Team-paper assignments in the XL are per Deep's 2026-09-21 mapping (Deep: EULER/GNN-review/R+R; Avinash: structural/XAI-IDR; Saharsh: pre-training/LIME-SHAP; Aditya: UBA/NLE) — members to confirm.
-* MAGIC venue cross-note (USENIX vs NDSS listing) flagged for a later venue-confirmation pass; does not affect the chapter.
-
-Assisted-by: Muse Spark (opencode)
+### Still open
+* seqAE full run (E1, CPU) — killed twice by machine restarts, never completed.
+* Botnet host fusion — needs LID-DS loader (A's item).
+* Cross-testbed gap — per-testbed models stand; needs domain adaptation, not pooling.
 
 ---
 

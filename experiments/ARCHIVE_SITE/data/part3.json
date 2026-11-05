@@ -1,0 +1,1397 @@
+[
+  {
+    "id": "E65",
+    "name": "A saved copy of the data so every arm sees the same thing",
+    "phase": 5,
+    "verdict": "INFRA",
+    "one_line": "A reusable cache of every day's graphs made later arm-versus-arm comparisons fair.",
+    "what": "The dataset arrives as five raw CSV files, one per day of the week. Turning each file into small graphs (one dot per machine, one line per conversation) took about 80 seconds every single time an experiment started, and nothing was stored, so two arms could accidentally end up looking at slightly different data. This experiment builds those graphs once and saves them to disk. The cache is stamped with the day, the window length and the feature set, and it is re-checked when loaded, so a stale cache cannot quietly pair a model with the wrong normalisation. Everything from E66 onward reads this same cache, which is what finally makes an arm-versus-arm comparison a real comparison.",
+    "example": "Five cache files were written: monday, tuesday, wednesday, thursday and friday, each at a 60 second window with the 19-feature set. The measured window counts are Friday 483 (the file spans 28,971 seconds, or 8.05 hours), Monday 485, Tuesday 486, Wednesday 507 and Thursday 485. Friday turned out to yield only 27 distinct source machines, and building its graphs gives 5,983 (window, machine) rows of which 2,083 are positive. Each cache also carries an audit trail: the flow count before and after dropping the '- Attempted' rows, how many malicious hosts there were, how many malicious nodes, and which attack families appear.",
+    "path": {
+      "chosen": "Build all five days once, cache them to disk, and key the cache on (day, window seconds, feature set) so a mismatch is detected instead of silently tolerated.",
+      "why": "Repeatedly rebuilding the same graphs cost roughly 80 seconds per launch and, worse, meant every arm rebuilt independently. The key-on-three-parameters rule closes the specific failure the project's own guard file exists to catch: a model paired with the wrong scaler.",
+      "rejected": [
+        {
+          "claim": "Graph construction is fast enough to just do it inline each run.",
+          "test": "Compare rebuild cost per launch against a one-time cache build.",
+          "result": "Rejected. About 80 seconds per launch, every launch, for identical output. Caching was the enabling step for E66-E73."
+        },
+        {
+          "claim": "A cache can be trusted once written.",
+          "test": "Re-check the stored window and feature set every time the file is loaded.",
+          "result": "Rejected as an unsafe assumption. The parameters are stored in the filename AND re-verified on load, because a stale cache would pair a model with the wrong scaler and produce numbers that look fine and are wrong."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. This added a new experiment-harness script (experiments/E65_graph_cache/build_cache.py) and a data cache; it did not alter the graph builder, the model or the scoring path.",
+    "before_after": null,
+    "simple": "Every experiment was rebuilding the same five files from scratch, taking about 80 seconds each time, and nothing was written down. So two models being compared might not even have been looking at identical data. This experiment builds it once, saves it, and stamps the file with the settings used so a mismatch gets caught. Everything after this reads the same saved copy."
+  },
+  {
+    "id": "E66",
+    "name": "Six model families, each pushed to its best setting",
+    "phase": 5,
+    "verdict": "PASS",
+    "one_line": "A small autoencoder with the right regularisation beat the graph model, 250x faster.",
+    "what": "We had been assuming the graph model was the best detector. This experiment threw six different kinds of model at exactly the same job, reading exactly the same 19 numbers per machine, so the comparison was about the model and not about the inputs. Each family was given several settings and its best one kept, over four random seeds. The interesting part was not which model won but the shape of the curve for one knob on the autoencoder: it rose and then fell on both sides, which is the concrete evidence of overfitting the project had been asked for. It also produced an uncomfortable result about how we had chosen that model earlier.",
+    "example": "Best setting per arm, median of 4 seeds: the autoencoder at beta = 0.1 scored 0.9467 with a spread of 0.0097 and trained in 1.6 seconds; the shipped graph autoencoder at 200 epochs scored 0.9309 and took about 400 seconds; the autoencoder at beta = 1.0 scored 0.9283; a random forest scored 0.9011; a supervised graph network scored 0.8841; a plain dense network scored 0.7627. The beta curve: 0.01 gave 0.9219, 0.1 gave 0.9482, 1.0 gave 0.9278. Critically, the fit-to-normal-traffic number moved the opposite way, 0.0344, then 0.1347, then 0.7141, so choosing the setting that best reconstructs normal traffic picks beta = 0.01, which is the worst of the three for detection.",
+    "path": {
+      "chosen": "Compare all six arms on the cached graphs with identical features, sweep one axis per arm, take the best config per arm, and report the regularisation curve rather than only the winner.",
+      "why": "Pooling is the honest default here, but E66 itself showed pooling hides swings of plus or minus 0.2 between individual day pairs, so the winner was declared provisional and a per-day breakdown was scheduled before anything was displaced. The reconstruction-versus-detection inversion is a general lesson, not a dataset quirk, so it was recorded as a standalone finding.",
+      "rejected": [
+        {
+          "claim": "Reconstruction error on held-back normal traffic is a safe way to pick the autoencoder's setting.",
+          "test": "Track held-out benign reconstruction error against detection score across the beta sweep.",
+          "result": "Rejected, and recorded as a general result. Reconstruction error rises monotonically (0.0344 to 0.7141) while detection peaks in the middle, so minimising it picks the worst setting. It rewards reproducing normal traffic well, which is not the same as separating attack from normal."
+        },
+        {
+          "claim": "The 600-epoch failure of the graph autoencoder is overfitting.",
+          "test": "Check whether training loss falls while held-out loss rises.",
+          "result": "Rejected. At 600 epochs both training-side and held-out-side loss degrade together (0.0001 to 0.0004) while test AUC falls from 0.9254 to 0.8964. Labelled degradation, not overfitting, cause unknown."
+        },
+        {
+          "claim": "The autoencoder that beat the graph model on web attacks earlier was correctly configured.",
+          "test": "Re-evaluate that earlier autoencoder at beta = 0.1, its AUC-best setting.",
+          "result": "That earlier arm had been chosen by reconstruction error and landed on beta = 0.01, the worst of the three. The original conclusion needs re-checking at beta = 0.1; the autoencoder's benefit is a real optimum, but not the one that was claimed."
+        },
+        {
+          "claim": "A random forest is a weak baseline here.",
+          "test": "Read its best-configured score.",
+          "result": "Rejected. 0.9011 with attack labels and no tuning on plain tabular host features. It is a serious baseline, not a straw man."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. This is a new experiment script that trains several candidate arms on the E65 cache; it reads the existing graph builder unchanged.",
+    "before_after": {
+      "before": 0.9219,
+      "after": 0.9482,
+      "note": "The autoencoder at its worst regularisation setting (beta = 0.01, 0.9219) versus its best (beta = 0.1, 0.9482), pooled cross-day AUC averaged over 4 seeds. A gain of +0.026, and the shape matters more than the size: it falls on both sides, so 0.1 is a genuine interior optimum rather than a lucky grid point."
+    },
+    "simple": "We assumed the graph model was the best. This ran six kinds of model on exactly the same 19 numbers per machine, giving each its best settings, four times over. A small plain autoencoder won, and it trains in 1.6 seconds against 400. The best part is a shape: turn the autoencoder's 'how much to punish unusual outputs' dial down too far or up too far, it gets worse both ways. And the knob we had always used to pick that setting, how well it copies normal traffic, picks the worst setting of the three. Picking a detector by how well it copies normal traffic is backwards."
+  },
+  {
+    "id": "E67",
+    "name": "Same-day, day by day, plus the fusion broken apart",
+    "phase": 5,
+    "verdict": "PARTIAL",
+    "one_line": "Same-day training is worth +0.22, and taking the biggest of two scores loses.",
+    "what": "Earlier work had measured the cost of testing on a different day than you trained on, but only by averaging everything together. Averaging hides things, and this experiment reported every single combination separately: each model, each training day, each testing day, each attack family. It produced two clean results and one warning. The clean results are that the same-day advantage is much bigger when you stop pooling it, and that a small autoencoder beats the shipped graph model on six of eight attack families. The warning is about the fusion rule the project ships: combining two detectors by taking whichever one is most confident lost to simply using the better one, on all four days.",
+    "example": "Across 24 (model, training day, testing day) triples the average same-day advantage is +0.2198, with the worst case +0.7177, against the pooled figure of +0.1192 the project had been quoting. The worst case is concrete: a random forest trained on Wednesday scores 0.9942 on Wednesday and 0.2765 on Friday, which is far below a coin flip. On the fusion side, per day: Tuesday the better single arm 0.9747 versus fused 0.9658; Wednesday the graph model 0.8823 versus fused 0.8656; Thursday 0.9319 versus 0.9102; Friday 0.9213 versus 0.8793. Zero wins out of four. Per family the small autoencoder wins Botnet 0.9190 versus 0.8804, Infiltration 0.9319 versus 0.9123, Patator 0.9747 versus 0.9580, and loses DoS and Heartbleed 0.8533 versus 0.8829.",
+    "path": {
+      "chosen": "Report every (arm, train day, eval day, family) cell separately rather than pooling, and treat the fusion result as evidence about a rule rather than about fusion in general.",
+      "why": "E66 had already demonstrated that pooling hides structure, with individual pairs ranging 0.60 to 0.99 while two pools sat 0.030 apart. The fusion loss is also a stronger statement than the project's earlier routing result: that one said no observable predicts the best rule, this says the fixed rule is not additive at all. A blend of two disagreeing arms averages into a worse ranking than either alone, which is exactly what taking a maximum over noisy within-window ranks does.",
+      "rejected": [
+        {
+          "claim": "The 0.9190 Botnet figure is an improvement on the archive's shipped 0.709.",
+          "test": "Compare the two protocols.",
+          "result": "Refused. This experiment pools raw scores; the shipped system ranks nodes within each window first and then pools. Different statistics. The archive's numbers are per-family per-day and this pooled win of +0.0058 does not transfer to them."
+        },
+        {
+          "claim": "This is a like-for-like test of the shipped fusion.",
+          "test": "Check which inputs are present.",
+          "result": "Refused. Only two arms were fused, with no reputation input, and the reputation input is the component that produced the archive's Botnet 0.709. So the shipped system was not tested here."
+        },
+        {
+          "claim": "Averaging two model scores beats picking the better one.",
+          "test": "Compare the shipped take-the-maximum rule against the better single arm, per day.",
+          "result": "Rejected on evidence. Fusion wins zero of four days, so here it is not under-performing by bad luck, it is strictly dominated."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. The run exposed three harness bugs that were fixed inside the experiment's own checkpointing and fusion code (a list used as a membership test, which doubled every cell's compute; and a length-mismatched concatenation that was not a fusion at all).",
+    "before_after": {
+      "before": 0.1192,
+      "after": 0.2198,
+      "note": "The cost of testing on a different day than you trained on, measured pooled (+0.1192) versus measured day by day (+0.2198) over 24 model/day/day triples. Pooling understated it by nearly half, because the flattering combinations were being averaged against the catastrophic ones."
+    },
+    "simple": "We had measured what it costs to test on a different day, but only on average, and averages hide things. Counting each combination separately nearly doubled the answer: 0.12 became 0.22. The worst example is a random forest that scores 0.994 on its own day and 0.28 on another, worse than guessing. The other finding is about our fusion rule: when two detectors disagree we were taking whichever was more confident, and that was worse than just trusting the better detector, every single day we tried."
+  },
+  {
+    "id": "E68",
+    "name": "Thirteen ways to combine two detectors",
+    "phase": 5,
+    "verdict": "PASS",
+    "one_line": "Averaging two models beat taking the biggest on all eight held-out families.",
+    "what": "The previous experiment showed that one particular combining rule loses to the better single detector. That is evidence about a rule, not about combining at all, so this one swept thirteen different rules over scores that already existed, with no new training. The result was both a negative and a positive: the rule the project actually ships, take the maximum of the two within-window ranks, was the worst sensible option tried, while averaging the two ranks was the best. Because choosing the winner from thirteen rules on eight families is exactly the kind of selection that has burned this project before, the winner was then re-validated properly: for each family, pick the rule using the other seven, then score it on the one it was not chosen on.",
+    "example": "Under the shipped within-window-rank-then-pool protocol, mean over eight families: averaging the two ranks 0.9296, taking the minimum 0.9276, the small autoencoder alone 0.9182, the graph model alone 0.9118, and the shipped take-the-maximum rule 0.9164. All eight threshold rules land between 0.6450 and 0.8652. Held-out: one single rule (average) is picked in all eight folds and wins eight, loses none, ties none, mean gain over the best single arm +0.0114, ranging from +0.0017 on Botnet and DDoS and PortScan and Patator up to +0.0289 on DoS and Heartbleed.",
+    "path": {
+      "chosen": "Sweep thirteen operators arithmetically on already-computed scores, then validate the winner by leave-one-family-out: choose on seven families, score on the eighth.",
+      "why": "The re-selection check is the whole point, because this project has retracted three earlier results for picking a winner on the data it was then scored on. A rule that gets chosen again from seven families and then wins the eighth is not fitted to the eighth, which makes this the one fusion claim in the archive validated out of sample.",
+      "rejected": [
+        {
+          "claim": "Taking the maximum of two ranks is a sensible fusion rule.",
+          "test": "Score it against both single arms, per family.",
+          "result": "Rejected, and it is the shipped rule. It loses to both single arms (0.9164 versus 0.9118 and 0.9182) and wins zero of eight families. A maximum takes whichever arm is most confident, so one confident false positive sets the fused score and a single noisy arm vetoes the other."
+        },
+        {
+          "claim": "Threshold rules ('flag it if either arm flags it') should work well.",
+          "test": "Sweep union, intersection and quantile threshold rules.",
+          "result": "Rejected. All eight land between 0.6450 and 0.8652, far below either arm. A binary flag has no graded information left to rank by."
+        },
+        {
+          "claim": "Averaging will not survive having been chosen.",
+          "test": "Leave-one-family-out: choose on seven families, score on the eighth.",
+          "result": "Not rejected. One distinct pick across all eight folds, eight wins, zero losses, mean +0.0114. This is the one fusion result in the archive that is validated out of sample."
+        },
+        {
+          "claim": "These numbers improve on the archive's shipped Botnet number.",
+          "test": "Compare protocols.",
+          "result": "Refused. Different feature set, different window handling, and the shipped system's reputation input is absent. This harness's Botnet 0.8956 and the archive's 0.709 are not comparable, and the +0.0114 is modest, smallest on the families that matter most for the headline."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. The swap from rank-max to rank-mean was recommended as actionable from held-out evidence, but it was not applied to the shipped pipeline here; E74 tested it inside the real pipeline instead.",
+    "before_after": {
+      "before": 0.9164,
+      "after": 0.9296,
+      "note": "The shipped take-the-maximum fusion rule versus the averaged rule, mean over eight families on this harness. And more importantly, held out: the averaged rule, chosen fresh from the other seven families each time, beats the best single arm by +0.0114 on the family it was not chosen on, eight times out of eight."
+    },
+    "simple": "We found our combining rule was bad, but that only rules out one rule. So we tried thirteen ways of combining two detectors, using scores we already had. Taking the biggest was the worst sensible option we tried; averaging was the best. But choosing the best of thirteen is a trap we have fallen into before, so we checked it honestly: every time, pick the rule using seven attack types and score it on the eighth. It won all eight times. Averaging works because two independent mistakes cancel, whereas taking the biggest lets one model's loud mistake win."
+  },
+  {
+    "id": "E69",
+    "name": "Three detectors, and the reputation signal has to go",
+    "phase": 5,
+    "verdict": "PARTIAL",
+    "one_line": "The weak reputation signal dragged every blend down; leave it out.",
+    "what": "The previous experiment found an averaging rule that beat taking the biggest, but used only two detectors. The shipped system has a third input, a running 'how suspicious has this machine been over time' score. This experiment adds that third input back and re-runs everything. The finding was not what the project expected going in: the reputation signal is the weakest of the three detectors, and because an unweighted average dilutes the strong members with the weak one, every blend containing it lands below the two-detector average. It also checked whether the averaging rule beats the exact operator the shipped system uses.",
+    "example": "Mean over eight families: average of the two strong arms 0.9296; the reputation arm on its own 0.7810; the shipped three-arm noisy-or operator 0.9251; noisy-or over the two strong arms 0.9230; graph model alone 0.9118; small autoencoder alone 0.9182. Every blend containing reputation is worse: all-three average 0.9087, autoencoder plus reputation 0.8894, graph model plus reputation 0.8835. Reputation alone scores 0.8861 on Botnet but 0.6858 on DDoS and PortScan and 0.7211 on web attacks.",
+    "path": {
+      "chosen": "Add a third, label-free reputation arm and report both the unrestricted held-out comparison and the one with reputation excluded, keeping both numbers.",
+      "why": "Two defensible outcomes exist and the honest thing is to publish both. With every rule as a candidate the held-out pick is unstable (seven folds pick the two-arm average, the web-attacks fold picks the three-arm noisy-or, giving seven wins and one loss). Excluding reputation is justifiable in advance, because an unweighted average can only be dragged down by a member scoring 0.7810, and that restriction returns the previous experiment's clean result.",
+      "rejected": [
+        {
+          "claim": "The reputation input should be in the fusion.",
+          "test": "Score it alone and inside every blend.",
+          "result": "Rejected on this evidence. Alone it scores 0.7810, and every blend containing it falls below the two-arm average of 0.9296. Persistence alone is too coarse to separate the attack families that need degree and port structure."
+        },
+        {
+          "claim": "The shipped noisy-or operator is the best available fusion.",
+          "test": "Compare it against the two-arm average under the same protocol.",
+          "result": "Rejected. Noisy-or over three arms scores 0.9251; the two-arm average scores 0.9296, and the shipped rank-max scored 0.9164."
+        },
+        {
+          "claim": "The earlier Botnet 0.8956 figure can be compared with the archive's 0.709.",
+          "test": "Compare harnesses.",
+          "result": "Refused. Different feature set and different pipeline; the reputation quantity here is a node-level proxy, not the shipped edge-level running mean."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. Two harness bugs were introduced and fixed here: the first version left the single arms on raw pooled scores while the fusions used within-window ranks, producing a false negative; and diagnostic rows prefixed with an underscore were being counted as fusion candidates.",
+    "before_after": {
+      "before": 0.9251,
+      "after": 0.9296,
+      "note": "The shipped three-arm noisy-or operator versus the average over the two strong arms with reputation excluded, mean over eight families. Both held-out checks are reported: +0.0062 with every rule as a candidate (unstable pick, 7 wins and 1 loss) and +0.0114 with reputation excluded (one pick, 8 wins, 0 losses)."
+    },
+    "simple": "Our shipped system has a third input: a running score of how suspicious each machine has been. We assumed it helped. It does not. On its own it is the weakest of the three detectors, and because we average the three together, its weakness drags the other two down. There is also good news buried in here: plain averaging beats the fancier combining rule the project ships, 0.9296 against 0.9251. But we should be honest that the clean held-out result only holds if the reputation input is left out, and that is a decision we made after seeing the numbers."
+  },
+  {
+    "id": "E70",
+    "name": "Weighted blending, and why it makes things worse",
+    "phase": 5,
+    "verdict": "NEGATIVE",
+    "one_line": "Down-weighting the weak signal did not help; its best weight is zero.",
+    "what": "The previous experiment left exactly one door open. The reputation signal is weak but not zero, so a weak member might still earn its place if it is down-weighted rather than averaged in equally. This experiment swept the whole space of weightings, 66 points, plus every discrete rule from the two earlier sweeps, plus all three single arms, with honest held-out selection throughout. The answer is a clean no. Every single combination that led the table had the reputation weight at zero. It also produced a more general lesson: tuning the weights made things worse out of sample than not tuning them at all, because fitting 66 numbers to seven families is fitting noise.",
+    "example": "In-sample leaders, all with reputation weight 0.0: 0.4/0.6/0.0 scores 0.9301 (Botnet 0.900, DoS 0.873, Infiltration 0.932, web attacks 0.956); 0.5/0.5/0.0 scores 0.9296; 0.3/0.7/0.0 scores 0.9293. The best weighting that includes any reputation at all is 0.3/0.6/0.1 at 0.9272. Held out: seven wins and one loss, mean gain over the best single arm +0.0061, but mean gain against plain equal weights -0.0053. The best weight for reputation gets Botnet to 0.911, its one genuine benefit, and costs more on DDoS, PortScan and web attacks than it gains.",
+    "path": {
+      "chosen": "Sweep the full 66-point weight simplex plus the discrete rules and single arms, run leave-one-family-out selection, and report the in-sample and held-out gains side by side.",
+      "why": "The in-sample optimum beat equal weights by +0.0005, which is noise, while the tuned weights averaged -0.0053 against equal weights once held out. A 69-candidate pool makes out-of-sample selection strictly harder than a 13-candidate one, so the smaller gain than the earlier experiment's +0.0114 is the honest price of the bigger search and is worth recording rather than quoting the nicer number.",
+      "rejected": [
+        {
+          "claim": "A weak member can be rescued by giving it a small weight.",
+          "test": "Sweep the full simplex and look at where the leaders sit.",
+          "result": "Rejected. Every leader has reputation weight exactly 0.0. Its best weight is zero: it helps on Botnet alone and costs more on three other families than it gains, and no weighting keeps the gain without the losses."
+        },
+        {
+          "claim": "Tuned weights beat equal weights.",
+          "test": "Leave-one-family-out: choose the weights on seven families, score on the eighth.",
+          "result": "Rejected. Held-out mean gain against equal weights is -0.0053. The in-sample gain of +0.0005 does not survive. The sweep is fitting noise in the weight."
+        },
+        {
+          "claim": "A per-family 'fuse or trust the single arm' choice would be better.",
+          "test": "Check whether any label-free observable predicts which to use.",
+          "result": "Not actionable. Web attacks is the one family where blending loses under every rule tried (noisy-or 0.9140 versus the single arm's 0.9406), but the project's earlier routing experiment measured that no label-free observable predicts the better choice, so the idea is not proposed without labels."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. Two harness bugs were introduced and caught here: the equal-weight reference stored its own score and then used that score as a table key, so every comparison missed and returned nan; and a trailing conditional swallowed the entire print statement. Both were found by noticing the output was empty where numbers were expected.",
+    "before_after": {
+      "before": 0.9301,
+      "after": 0.9296,
+      "note": "The best tuned weighting (0.4/0.6/0.0, 0.9301 in-sample) versus plain equal weights (0.9296). The in-sample gap of +0.0005 is noise, and once held out the tuned weights average -0.0053 against equal weights. The practical win is a negative one: the default needs no tuned parameter at all."
+    },
+    "simple": "We had shown the weak reputation signal dragged the blend down when averaged in equally. The obvious rescue is to give it a smaller vote. We tried all 66 combinations, and every single one that came first had the reputation weight at exactly zero. The reputation score's best weight is no weight. There is a second lesson here: the fancy tuned combination beat the plain equal average by a rounding error before we checked it, and once checked properly it was worse. Fitting 66 numbers to seven attack types is fitting noise. The good outcome is that our default now has nothing to tune."
+  },
+  {
+    "id": "E71",
+    "name": "Fourteen encoder sizes, and none of them matters",
+    "phase": 5,
+    "verdict": "NEGATIVE",
+    "one_line": "Fourteen encoder shapes landed within 0.002; size is not the lever.",
+    "what": "The small autoencoder had become the strongest single detector, which made its architecture the most obvious untested thing left. Its two size settings had never been tuned; they were simply the first numbers written down when the model was built. This experiment tried 14 shapes, from a 16-unit encoder down to a 512-unit one and latent sizes from 2 to 32, and held out a whole day at a time rather than picking a winner in-sample. The result is a clean negative with a clean explanation. The top five shapes span 0.0017, which is noise. There is no capacity cliff and no sweet spot. The model is simply insensitive to size, because the 19 numbers per machine cap what any encoder can extract.",
+    "example": "In-sample mean over families: h16_l16 0.9453, h64_l8 0.9442, h256_l8 0.9439, h512_l8 0.9438, and the incumbent h64_l16 0.9436. The worst point tried, h32_l2, scores 0.9304. Held out by day: Tuesday picks h16_l16 and loses 0.0018; Wednesday picks h512_l8 and wins 0.0001; Thursday picks h16_l16 and loses 0.0008; Friday picks h16_l16 and loses 0.0004. One win, three losses, mean -0.0007, two distinct picks. The whole 14-point range spans 0.9304 to 0.9453.",
+    "path": {
+      "chosen": "Sweep 14 architectures and judge them by leave-one-day-out, holding out a whole day rather than a family.",
+      "why": "Days in this dataset are different attack populations, and the dataset confounds attack family with day, so holding out a day is the only split that actually tests transfer. A positive result would have been worth having, because this model trains in about 1.6 seconds, which made a 14-point sweep affordable.",
+      "rejected": [
+        {
+          "claim": "The encoder is too small and a bigger one will help.",
+          "test": "Sweep hidden size from 16 to 512 and latent size from 2 to 32, judged held out.",
+          "result": "Rejected. The top five shapes span 0.0017 and the held-out result is 1 win, 3 losses, mean -0.0007. A 32x range in hidden units and a 16x range in latent dimension changes nothing."
+        },
+        {
+          "claim": "Architecture is a promising lever for the strongest detector.",
+          "test": "Compare against the one knob that did produce a real interior optimum.",
+          "result": "Rejected. The regularisation weight is the only real lever, and the previous experiment already found its optimum at 0.1. Architecture is not a lever."
+        },
+        {
+          "claim": "If the encoder cannot help, maybe more capacity would help elsewhere.",
+          "test": "Compare with two earlier representation findings.",
+          "result": "Rejected as consistent-with, not new. An earlier experiment found the host-feature lever was already pulled and another found the bottleneck is the machine representation rather than the readout. Buying more capacity cannot help when there is nothing extra to learn."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. One harness bug: the win and loss counters were a numpy integer type that crashed the JSON write at the end of the run, losing the held-out file entirely.",
+    "before_after": {
+      "before": 0.9436,
+      "after": 0.9453,
+      "note": "The incumbent encoder shape at 0.9436 versus the best of 14 shapes at 0.9453, in-sample. A gap of +0.0017, which is noise. Held out, the incumbent-style comparison is 1 win and 3 losses for a mean of -0.0007, so the honest reading is that no shape is better."
+    },
+    "simple": "Our best detector was a small autoencoder, so the obvious next move was a bigger one. We tried 14 sizes, from tiny to huge, and checked each one on a day it had not seen. They all scored within about 0.002 of each other, and the smallest sensible setting was as good as the largest. The reason is simple: we only give that model 19 numbers per machine, so a bigger brain has nothing extra to work with. Buying more capacity cannot help. The one knob that did work was how hard to penalise unusual outputs, and we had already found that."
+  },
+  {
+    "id": "E72",
+    "name": "Twelve more network features",
+    "phase": 5,
+    "verdict": "PASS",
+    "kills": "E73",
+    "one_line": "Twelve extra network features gained +0.007 overall and +0.050 on web attacks.",
+    "what": "The 19 features per machine had been shown to be the ceiling, so this experiment tried to raise the ceiling by measuring more. It added twelve features describing packet shapes and the rhythm of a connection's activity and idleness, giving 31 in total, and re-ran the same detector over four unseen days. The headline looked like a modest but real gain. The reason this entry survives in the archive is not the gain but the design flaw it exposed: the new features were chosen by looking at which attack families were already weak, which is exactly how a gain gets manufactured without any real improvement.",
+    "example": "Mean over families per day, v2 versus v3: Tuesday 0.9755 versus 0.9709; Wednesday 0.9169 versus 0.9096; Thursday 0.9354 versus 0.9707; Friday 0.9464 versus 0.9517. Overall +0.0071. The big move is web attacks, 0.9420 versus 0.9918, a jump of +0.0498, and infiltration 0.9289 versus 0.9496. The twelve additions are packet length variation, packet length maximum, average packet size, a down/up byte ratio, an acknowledgement-flag fraction, active and idle fractions and means, initial window sizes in both directions, and a subflow forward ratio.",
+    "path": {
+      "chosen": "Add 31 features total, evaluate per day and per family against the 19-feature baseline on the same cached graphs, and then hand the result to a held-out test of the design itself.",
+      "why": "The gain is concentrated on exactly the families that were already known to be weak, and the features were chosen with that knowledge in hand. The honest follow-up is therefore not a bigger sweep but a held-out test of whether the feature set generalises at all, which is what the next experiment ran.",
+      "rejected": [
+        {
+          "claim": "The +0.0071 is a general improvement from better features.",
+          "test": "Hold out one day, choose the feature set on the other three, score on the held-out day.",
+          "result": "Rejected by the next experiment. The whole advantage is one day, Thursday at +0.0353, and the mean delta when the new set is chosen is -0.0105. Not retracted as a measurement, but the +0.0071 was never a general gain."
+        },
+        {
+          "claim": "The +0.0071 is at least a detectable single-run improvement.",
+          "test": "Compare against the project's later noise floor of 0.0165.",
+          "result": "Rejected. 0.0071 is well below that floor, a second and independent reason to discard the claim."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. The v3 feature set was built inside the experiment script and the shipped pipeline stayed on v2.",
+    "before_after": {
+      "before": 0.942,
+      "after": 0.9918,
+      "note": "Web attacks, the family the new features were aimed at: 0.9420 with 19 features against 0.9918 with 31. That +0.0498 is the entire story of the apparent gain, and it is on the one day that carries web attacks."
+    },
+    "simple": "We thought the problem was that we were only measuring 19 things about each machine, so we measured 31. On web attacks the score jumped from 0.94 to 0.99, which looked great. But we had chosen those new 12 measurements specifically because web attacks was our weak spot. So we picked up what we had already aimed at, not something new. The next experiment tested this by hiding a whole day and asking whether the new measurements helped on a day we had not thought about."
+  },
+  {
+    "id": "E73",
+    "name": "The new features fail their held-out test",
+    "phase": 5,
+    "verdict": "NEGATIVE",
+    "kills": "E72",
+    "one_line": "The 31-feature set helped only on the day it was designed for.",
+    "what": "The previous experiment reported a gain from 31 features instead of 19, but those features had been designed after seeing which attack families were weakest. That is a claim about the design, and a design has to be tested out of sample like anything else. This experiment hides one whole day, chooses the feature set using only the other days, and then scores it on the day it did not see. It then re-runs the blending step on the new features. Both counts come out negative, and both point the same way: the extra features were not a general improvement, and giving the detector better features made the blending step pointless.",
+    "example": "Held out by day: Tuesday picks the 31-feature set and it loses 0.0046 on that day; Wednesday picks it and loses 0.0073; Thursday picks the 19-feature set and the new one would have lost 0.0353; Friday picks it and wins 0.0052. The new set is chosen on three of four days and the mean delta when it is chosen is -0.0105. Re-blending on the new features: the single autoencoder scores 0.9483 mean over seven families (botnet 0.9126, web attacks 0.9918), the blend of it with the graph model scores 0.9435, and the graph model alone 0.9118, so the blend loses to the single arm on every family.",
+    "path": {
+      "chosen": "Judge the feature set by leave-one-day-out, keep v2, keep the blending step, and report the shipped configuration explicitly.",
+      "why": "The entire advantage is Thursday, which is the day that carries infiltration and web attacks, which are precisely the families the new features were designed around. That is the signature of a design that found what it was aimed at. The shipped configuration is therefore unchanged: 19 features, regularisation 0.1, hidden 64, latent 16, equal-weight average of within-window ranks over the graph model plus the autoencoder, reputation excluded, no tuned parameter.",
+      "rejected": [
+        {
+          "claim": "The 31-feature set is a general improvement.",
+          "test": "Leave-one-day-out: choose on three days, score on the fourth.",
+          "result": "Rejected. The whole advantage is Thursday's +0.0353, and the mean delta when the set is chosen is -0.0105. On two of its three picks it was worse on the very day it was chosen for."
+        },
+        {
+          "claim": "The blending step adds value on top of the stronger features.",
+          "test": "Re-run leave-one-family-out on the blend versus the single autoencoder.",
+          "result": "Rejected. The single autoencoder wins on every family. Averaging a 0.9118 arm with a 0.9483 arm drags the stronger one down. Blending had been partly compensating for a weak member rather than extracting independent signal, so the rule change from maximum to average is still correct but buys less than its headline suggests."
+        },
+        {
+          "claim": "The eight-wins-of-eight held-out result is a validated win for the single arm.",
+          "test": "Look at the candidate pool.",
+          "result": "Qualified. The candidate pool held only three rules with no ties possible, so a tie-free comparison picks the same rule every fold by construction. Reported as 'blending adds nothing', not as a validated win for the single arm."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. The shipped configuration was confirmed unchanged, which is the experiment's output: 19 features, beta 0.1, hidden 64, latent 16, equal-weight mean fusion, reputation excluded.",
+    "before_after": {
+      "before": 0.9354,
+      "after": 0.9707,
+      "note": "Thursday held out: the old 19-feature set scores 0.9354 and the new 31-feature set scores 0.9707, a +0.0353 gap that is the entire claimed advantage. The other three days do not reproduce it, which is what disqualifies the set."
+    },
+    "simple": "We had added twelve more measurements and our weakest attack type got much better. The problem was that we chose those measurements because that attack type was weak. So we hid a whole day, picked the measurements using the other days, and scored on the hidden one. The new measurements won three times and lost three times, and the only day it clearly won was the one it was designed for. So we threw them out. The surprise bonus: with the good measurements, blending two detectors stopped helping altogether."
+  },
+  {
+    "id": "E74",
+    "name": "Re-testing the rule change in the real pipeline",
+    "phase": 6,
+    "verdict": "PARTIAL",
+    "one_line": "Averaging beat taking the biggest in the shipped pipeline too, but it made botnet worse.",
+    "what": "Everything from the fusion work so far came from a simplified harness built for speed, not from the pipeline the project actually ships. That is a real gap: the shipped system works at a different level of the graph and has a genuine reputation input, so a rule that wins in the fast harness might not win in the real one. This experiment imports the shipped scoring function unchanged, feeds it the shipped model's own scores, and changes exactly one thing, the operator. It confirms the earlier finding and adds a sharp trade-off the earlier work could not see. The good news is that the rule change replicates on the real pipeline. The uncomfortable news is that the rule that wins overall is worse on botnet, and the shipped rule is the best botnet operator of the twelve tried.",
+    "example": "Mean over five families: averaging all three arms 0.8334, averaging two arms plus reputation 0.8271, averaging with the reputation input in place of the graph model 0.8254, maximum two plus reputation 0.8218, the shipped rule 0.8163, maximum all three 0.8050, noisy-or 0.7986, averaging two 0.7979, maximum two 0.7864, minimum two 0.7849. Botnet is the exception and it is stark: the shipped rule scores 0.709, averaging all three scores 0.618, averaging two plus reputation 0.600, maximum two plus reputation 0.636. The trade-off: averaging all three costs 0.091 on botnet and gains +0.017 overall, including +0.110 on web attacks.",
+    "path": {
+      "chosen": "Reuse the shipped scoring function verbatim and vary only the operator, then report the botnet cost explicitly rather than tuning around it.",
+      "why": "The fast harness's numbers were never comparable to the shipped ones, so a like-for-like test had to run inside the real pipeline. The botnet number is not tuned on, because botnet appears on one day only, so any setting chosen to help botnet is chosen on botnet's only test data. The only defensible route is a rule chosen on cross-family grounds and then checked on botnet, which is exactly what averaging-all-three is.",
+      "rejected": [
+        {
+          "claim": "We can tune the operator on botnet to close the 0.091 gap.",
+          "test": "Ask whether a held-out split for botnet exists.",
+          "result": "Refused. Botnet appears on Friday only, and Friday also carries DDoS and port scanning while the other two families are on Thursday. There is no held-out split, so any parameter chosen on botnet is chosen on its own test data."
+        },
+        {
+          "claim": "The shipped rule is outdated and should be replaced.",
+          "test": "Rank all twelve operators on botnet.",
+          "result": "Rejected for botnet. The shipped rule scores 0.709, the best of twelve; second best is 0.689, then 0.636, then 0.618. If botnet is the priority the shipped rule is already the right choice and nothing better was found."
+        },
+        {
+          "claim": "The first run's reproduction of the shipped rule was correct.",
+          "test": "Compare against the published botnet number.",
+          "result": "A bug, found by disagreeing with a known number. The reproduction scored 0.526 against the published 0.709 because the implementation ranked before averaging rather than averaging before ranking. Corrected, it gives 0.709 plus or minus 0.025, matching exactly."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. Two bugs in this experiment's own comparison code were found and fixed (an order-of-operations error that reported botnet at 0.526 instead of reproducing 0.709, and a no-op expression in a fusion arm).",
+    "before_after": {
+      "before": 0.8163,
+      "after": 0.8334,
+      "note": "Mean over five families in the real pipeline: the shipped rule 0.8163 against averaging all three arms 0.8334, a gain of +0.017. That is the transferable result. The same change costs 0.091 on botnet specifically, which is why it is reported as a trade-off rather than a clean win."
+    },
+    "simple": "Our fusion work had all been done in a fast simplified version of the system, so we re-ran it in the real one, changing only how the scores get combined. The good news held: averaging beat taking the biggest. The awkward news is that averaging helps on average but hurts our botnet number specifically, by 0.09, and we already ship the rule that is best of the twelve for botnet. We did not tune to fix that, because botnet only ever appears on one day, so tuning on it is tuning on the only test data there is."
+  },
+  {
+    "id": "E75",
+    "name": "How long a machine stays on the network",
+    "phase": 6,
+    "verdict": "NEGATIVE",
+    "one_line": "Persistence scored below chance, and there is no beaconing signal here.",
+    "what": "Botnet traffic is usually described as periodic: a compromised machine phones home to its controller at regular intervals, like a clock. If that were true here, two cheap ideas ought to work. The first is a time signal: measure how regularly each machine talks to its most-used destination, and look for the botnet machines being more regular than everyone else. The second is a persistence signal: count how many windows a machine appears in, since a compromised machine stays up and keeps beaconing while ordinary customers log off. Three such arms were built and scored through the shipped pipeline. Both failed, and the failure of the time signal is informative in a different way, because botnet traffic turned out to be less regular than ordinary traffic.",
+    "example": "The time signal: the coefficient of variation of arrival gaps to each botnet host's top destination is 6.11, 6.43, 6.79, 7.19 and 7.99, against a benign median of 5.89. Lower means more regular, so the botnet hosts are all less regular than the typical benign machine. The persistence arms: presence alone scores 0.387 on botnet, which is below a coin flip, and 0.606 on port scanning, 0.349 on infiltration, 0.752 on web attacks; span alone scores 0.449 on botnet and 0.241 on port scanning. The shipped rule scores 0.709 on botnet for comparison. The premise numbers behind the attempt: the botnet attack is 736 flows from 5 hosts, each present in roughly 427 windows, against a benign median presence of 2.",
+    "path": {
+      "chosen": "Build the two mechanism arms, score them through the shipped pipeline with its own scores used verbatim, and rank the fusion operators on the four families that can be validated rather than on botnet.",
+      "why": "The brief was to find a defensible mechanism for improving botnet. Both candidates were cheap and label-free, so they were worth testing before declaring no mechanism exists. Ranking operators on the four non-botnet families matters because botnet cannot be optimised against, which is itself part of the finding.",
+      "rejected": [
+        {
+          "claim": "Persistence, how long a machine stays visible, is the missing botnet signal.",
+          "test": "Score presence, presence-as-fraction and span as arms through the shipped pipeline.",
+          "result": "Rejected. Presence alone scores 0.387, below chance. Long-lived machines are not distinctive because ordinary infrastructure, servers and gateways, lives longer and quieter than the botnet hosts. Persistence selects the wrong machines."
+        },
+        {
+          "claim": "Botnet command-and-control traffic is periodic, so a regularity signal exists.",
+          "test": "Compute arrival-gap variation to each infected host's top destination.",
+          "result": "Rejected, and absent rather than merely unused. Botnet hosts score 6.1 to 8.0 against a benign median of 5.89, so the attack traffic is less periodic than ordinary traffic. The most-cited botnet detection mechanism has no signal to find in this data."
+        },
+        {
+          "claim": "The operator that is best on the measurable families will also be best on botnet.",
+          "test": "Rank operators on the four non-botnet families, then read botnet.",
+          "result": "Rejected, and this is the most useful result here. The graph model alone is best on the four families it can be validated on (0.8622) and is the worst on botnet (0.442). The shipped rule is second on the four (0.8431) and best on botnet (0.709). A rule tuned to improve what we can measure would actively damage botnet."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. Three new label-free arms were defined and scored inside the experiment script, reusing the shipped scoring path with its arm scores verbatim.",
+    "before_after": {
+      "before": 0.709,
+      "after": 0.387,
+      "note": "The shipped rule scores 0.709 on botnet while the new persistence arm scores 0.387, which is worse than a coin flip. Adding the arm made things worse, not better: presence is an actively misleading signal on this data."
+    },
+    "simple": "Compromised machines are supposed to phone home on a timer, like a clock. We looked for that. Botnet machines turned out to be less clock-like than ordinary ones, so there is nothing there. We also tried how long a machine stays on the network, expecting infected machines to stay up longer. That scored worse than guessing, because servers and routers live longer and quieter than the infected PCs. Useful side finding: the method that works best on the attacks we can measure is the worst on botnet."
+  },
+  {
+    "id": "E76",
+    "name": "The 0.9957 that was measuring a different question",
+    "phase": 6,
+    "verdict": "WITHDRAWN",
+    "killed_by": "E77",
+    "one_line": "Our 0.9957 botnet headline was measuring an easier question and is withdrawn.",
+    "what": "This experiment tried to explain why botnet sits at 0.709 by testing the leading suspect, the evaluation protocol. Much of the published literature trains and tests on the same day, and this dataset happens to allow it: the first botnet flow appears well into the capture, so there is a long clean prefix of same-day normal traffic to train on. A first run reported botnet at 0.9957 under all three protocols, which looked like the answer. It was not. The harness had collapsed the evaluation from per-connection to per-machine, which is a far easier question, and at that easier level the score measures spotting odd high-volume machines rather than detecting botnet. The number was diagnosed rather than published. What survived is the statistical argument: all five botnet machines come from one capture, so the real uncertainty is far wider than the sample size suggests.",
+    "example": "The reported 0.9957 came from collapsing to per-machine scoring. At that level, raw flow count alone gives 0.8727 on the same data, and the five infected machines are unremarkable in volume next to one benign machine carrying 254,342 flows, so the task is close to trivial. The surviving statistical result: resampling only the negatives gives a standard deviation of 0.008 and a 90% interval of [0.696, 0.721], but resampling at the machine level, which is the correct unit, gives 0.069 and [0.591, 0.815], an interval roughly 0.22 wide. The clean prefix exists: the first botnet flow is at 3864 seconds, window 64, which is 13.3% into the capture, with 42,846 flows before it, all asserted benign at runtime.",
+    "path": {
+      "chosen": "Report the 0.9957 as invalid with the diagnosis, keep the machine-level resampling result, and require a re-run under the shipped per-connection metric before any same-day claim is made.",
+      "why": "The archive has retracted results for reconstructing numbers instead of measuring them, so a number that looks too good gets diagnosed rather than published. The resampling analysis is the part that survives because it says something the protocol question cannot: the limit is not too few positives, it is that all five positives move together because they come from one capture.",
+      "rejected": [
+        {
+          "claim": "Botnet 0.9957 under same-day training is a real improvement.",
+          "test": "Check which level the evaluation ran at.",
+          "result": "Rejected and withdrawn. The harness collapsed to machine level, where raw flow count alone scores 0.8727. It measures 'can we spot odd high-volume machines', not 'can we detect botnet'. Not comparable to 0.709 and must not be quoted."
+        },
+        {
+          "claim": "The problem is simply that there are too few positive examples.",
+          "test": "Resample negatives only, at the connection level.",
+          "result": "Rejected. With ample negatives a five-positive score is measured to plus or minus 0.008. The limit is that all five positives come from one capture and move together, giving roughly 0.22 of width."
+        },
+        {
+          "claim": "Published work scores higher because of a different capture or a different metric.",
+          "test": "Compare the two datasets and the two metric definitions.",
+          "result": "Held as three separate checkable reasons and not merged into one claim: same-day protocol is real and measured at +0.2198 on average; the literature's botnet results come from CTU-13, which was not present locally at the time; and published tables usually report pooled multiclass F1 rather than per-family connection-level ranking. These are not interchangeable and the archive has refused to build a comparison table on that basis since E53."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. The 0.9957 harness was discarded rather than fixed; the same host-level-versus-connection-level confusion recurred in later fresh code and cost another experiment a spurious 0.9547.",
+    "before_after": {
+      "before": 0.8727,
+      "after": 0.9957,
+      "note": "The withdrawn 0.9957 against 0.8727, which is what raw flow count alone scores at the same collapsed machine level. The whole gap between 0.709 and 0.9957 was a change of question, not an improvement in detection."
+    },
+    "simple": "Lots of published work trains and tests on the same day, and our data lets us try that, so we did. We got 0.9957 and it looked like the answer to our stuck botnet score. It was a mistake in our own measuring: we had accidentally switched from asking 'is this connection bad' to 'is this machine odd', which is much easier, and just counting connections gets 0.87 at the easier question. We threw the number out. What we kept is a sobering statistic: all five botnet machines come from one recording, so our answer is uncertain by about 0.2, and 0.709 versus 0.9 is inside that uncertainty."
+  },
+  {
+    "id": "E77",
+    "name": "Same-day training actually makes botnet worse",
+    "phase": 6,
+    "verdict": "NEGATIVE",
+    "kills": "E76",
+    "one_line": "Training on the attack day's own normal traffic made botnet worse, refuting the protocol explanation.",
+    "what": "The previous experiment withdrew its headline and left the question open: does training on the same day's normal traffic explain the low botnet score? This experiment answers it properly, at the connection level, using the shipped metric. The fix was cheap. The shipped scoring function already accepts the graph model and its scaler as arguments, so retraining on a different set of normal traffic and passing it in reuses the entire scoring path unchanged, with only the training data varying. The answer is negative and slightly surprising. Same-day training makes botnet worse, by about 0.03, on both variants tried. The cross-day protocol the project already ships is the best of the three.",
+    "example": "Botnet at the connection level under the shipped metric, mean over 4 seeds, shipped rule: cross-day (Monday normal traffic, what we ship) 0.7092 plus or minus 0.0246; same-day prefix 0.6836 plus or minus 0.0378; same-day all 0.6977 plus or minus 0.0451. The deltas against the shipped protocol are -0.0256 and -0.0115, both negative. The graph model itself moves from 0.4422 to 0.4578, which is still a coin flip. Contamination was checked, since same-day training is the worry: the fraction of training flows inside Friday's own window range is 1.000 for both same-day sets against 0.995 for cross-day, so the same-day sets are wholly inside the test range and still lose.",
+    "path": {
+      "chosen": "Reuse the shipped scoring function and pass in a graph model retrained on each benign set, so only the training data varies and everything downstream is byte-identical.",
+      "why": "Retraining the arm and injecting it through an existing argument is the cheapest possible intervention: it cannot accidentally change the metric, the ranking or the operators. Three mechanism candidates have now been tested for botnet and all three are negative, which is the real result: botnet at 0.709 is not under-tuned, under-featured or under-protocolled.",
+      "rejected": [
+        {
+          "claim": "Same-day training explains the low botnet score.",
+          "test": "Retrain the graph arm on Friday's own normal traffic and score with the shipped metric.",
+          "result": "Rejected. -0.0256 for the clean prefix and -0.0115 for all of Friday's normal traffic, both negative. The protocol does not help botnet even though it is worth +0.2198 on average across families."
+        },
+        {
+          "claim": "Same-day training lost because it was contaminated.",
+          "test": "Measure the fraction of training flows falling inside the test window range.",
+          "result": "Rejected as an explanation. Contamination is 1.000 for both same-day sets against 0.995 for cross-day, so the same-day sets are entirely inside the test range, and they still lose. Contamination does not rescue the hypothesis."
+        },
+        {
+          "claim": "The family-level average of +0.2198 implies the same-day effect applies to botnet too.",
+          "test": "Compare the graph model's own score under each training day.",
+          "result": "Rejected, and this is the mechanism. The graph features do not encode botnet at all: the model sits at 0.44 with Monday training and 0.46 with Friday training, a coin flip either way. The same-day advantage is real for families the graph can see and absent for botnet, which the graph cannot see. Averaging over families concealed that."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. The shipped scoring function was imported and called with a retrained model passed in as an argument; no source file was modified.",
+    "before_after": {
+      "before": 0.7092,
+      "after": 0.6836,
+      "note": "Botnet under the shipped cross-day protocol (0.7092) against the same-day prefix variant (0.6836), mean over 4 seeds. A delta of -0.0256, meaning the leading explanation for the low botnet score makes the score lower, not higher."
+    },
+    "simple": "Most published work trains and tests on the same day, and we suspected that was why our botnet score looked low. So we did it properly this time, same data everywhere, only the training set changed. It made botnet worse, not better, by about 0.03. The reason is clear in hindsight: our graph features simply do not see this attack at all, sitting at chance with any training set, so training on the same day has nothing to offer. Same-day training helps the attacks our model can see. That is why the average across attacks looked real while botnet never got it."
+  },
+  {
+    "id": "E78",
+    "name": "Why 0.9 is not reachable as a botnet result",
+    "phase": 6,
+    "verdict": "AUDIT",
+    "one_line": "99.32% of the examples labelled botnet-positive contain no botnet traffic at all.",
+    "what": "The brief asked for botnet to go from 0.709 to 0.9 without overfitting. This experiment tried to work out what was blocking it, and found that the target itself was the problem. The way the dataset is labelled, a network connection counts as positive if the machine that sent it is one of five known infected machines. But those five machines were infected for 736 connections out of roughly 129,000, and all of their other connections, about 99%, get labelled positive too. So the positive class is mostly ordinary traffic. To prove this is the ceiling rather than a modelling failure, it scored a detector that is given the correct answer for every single connection and pools that to the same target. A perfect detector scores at chance. Sixty candidate features were then measured at two levels, plus a statistical analysis of how wide the uncertainty on five positives really is.",
+    "example": "Friday after cleaning: 543,490 connections, of which 736 are botnet-labelled. Five positive source machines send 21,809 to 29,413 connections each. Inside the positive connections, the botnet fraction is 0.0057. Of 26,382 positive connections, only 179 contain any botnet traffic (0.68%), and 26,203 are 100% benign (99.32%). Scored on those same connections: a perfect per-connection detector 0.5032 tie-safe, the shipped rule 0.7237, the graph model 0.4675, a host flow count 0.5030. On CTU-13 the identical metric and identical ranking code gives the perfect detector 1.0000, because there the positive class is 100% attack. Statistically, leaving out one infected machine at a time moves the score by 0.032, and a machine-level bootstrap gives a 90% interval of [0.557, 0.904], which already contains 0.9.",
+    "path": {
+      "chosen": "Measure the flow-evidence ceiling directly by scoring a perfect per-connection detector on the shipped target with the shipped ranking code, rather than searching for a better model.",
+      "why": "If a perfect detector that knows the answer for every connection cannot separate the positive class, then no representation can, and the block is the label, not the features. The CTU-13 comparison is the control that identifies it: identical code, identical metric, 100% pure positive class, perfect detector at 1.0000. The 0.4 gap is entirely label purity. This also corrects the project's own earlier diagnosis, which blamed the encoder; the features do separate the five machines at machine level, up to 0.9727, and the shipped rule already beats a perfect botnet detector by 12 to 22 points.",
+      "rejected": [
+        {
+          "claim": "The graph representation does not encode botnet, so the encoder is the block.",
+          "test": "Score all 60 candidate features at machine level and at connection level.",
+          "result": "Rejected as the diagnosis, and the correction matters. At machine level 18 of the 22 strongest features exceed 0.8, with number of distinct destinations at 0.9727. They are volume proxies: 18 of 22 correlate above 0.7 with host flow count, three at exactly 1.000. The features do separate the five machines. The binding constraint is that the positives mostly are not the attack."
+        },
+        {
+          "claim": "A well-trained supervised model can reach 0.9 on this target honestly.",
+          "test": "Leave-one-positive-machine-out, negatives fixed, logistic regression on 41 features.",
+          "result": "Rejected as an honest route. It does reach 0.9013 out-of-fold at connection level, but the features are 82% volume proxies and it is a machine-identity classifier on a target where a perfect botnet detector scores 0.5032. It would also be selected on botnet's only test data."
+        },
+        {
+          "claim": "0.709 and 0.900 are distinguishable with more data.",
+          "test": "Compare five resampling units on the same scorer.",
+          "result": "Rejected. Negatives-only resampling at connection level gives 0.0018, but leaving out one infected machine at a time gives 0.032 and the machine-level block bootstrap gives 0.1108 with a 90% interval of [0.557, 0.904]. 0.9 is inside the noise band of the existing 0.709. Note this corrects a quoted figure: the 'plus or minus 0.008, so negatives are ample' premise holds only at connection level; at machine level the same resampling gives 0.0651."
+        },
+        {
+          "claim": "The tie-handling in the shipped ranking code can be left alone.",
+          "test": "Measure the effect of the double-argsort rank on tied scorers.",
+          "result": "Reported, not fixed, per instructions. It assigns ranks by row position rather than averaging ties, worth -0.0332 on a tied oracle and up to about 0.1 on coarse features. The shipped rule is unaffected (+0.0004) because its scores are continuous with few ties, so no published number changes, but any discrete or categorical feature cannot be evaluated until it is fixed."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. Seven diagnostic scripts were added under experiments/E78_0p9_blocker/ and the shipped scoring function was imported and called unchanged. The tie-handling bug in the shipped ranking code was measured and reported, deliberately left unfixed per instructions.",
+    "before_after": {
+      "before": 0.7092,
+      "after": 0.5032,
+      "note": "The shipped botnet rule at 0.7092 against 0.5032, which is what a perfect per-connection botnet detector scores on the same target with the same ranking code. The shipped rule beats a detector that knows the answer for every connection by 20.6 points, which is only possible because it is identifying which machine is infected rather than which traffic is an attack."
+    },
+    "simple": "We were asked to push botnet from 0.71 to 0.9, so we worked out what was in the way. The dataset calls a connection positive if the sending machine is one of five infected ones. Those five machines were infected for 736 connections out of about 129,000, so 99% of the positive examples are ordinary traffic. To prove it, we built a detector that knows the right answer for every single connection and scored it the same way. It got 0.50, a coin flip. Our system's 0.71 beats that. So 0.9 was never available as a botnet result, and the fix is to change what we measure, not to build a better model."
+  },
+  {
+    "id": "E79",
+    "name": "Does it transfer to a different malware family",
+    "phase": 6,
+    "verdict": "PASS",
+    "killed_by": "E84",
+    "one_line": "Training on one botnet and testing on a different one kept 98.6% of the score.",
+    "what": "Every botnet number so far came from a single day, and all five infected machines were on it, so the project could not tell memorising one machine from learning botnet behaviour. This experiment downloads a second dataset from a different source, whose botnet traffic is about 32 times larger, and asks whether the detector trained on one malware family still works on a different one in a different capture session. It had to build a small amount of plumbing, because the two datasets record completely different column names, so every column was renamed explicitly by name with nothing inferred. Benign traffic from one capture is used to train, and the other capture is scored. This is the one test a single-day dataset structurally cannot offer.",
+    "example": "Two captures: Neris with 1,808,122 flows of which 20,941 are botnet and 9,120 normal, and Rbot with 1,121,076 flows of which 2,580 are botnet and 25,268 normal. Within-capture scores are 0.8021 for Neris on 7,085 positive connections and 0.6387 for Rbot on 966. Transfer: training on Neris and testing on Rbot gives 0.6299, retaining 98.6% of Rbot's own 0.6387; training on Rbot and testing on Neris gives 0.7871, retaining 98.1% of 0.8021. Swapping both the training capture and the malware family costs about 2% of the score, not half of it. A first attempt using the strict discipline of only benign flows before the first botnet flow gave 9 usable benign flows on Rbot and scores of 0.054 and 0.283, which measure an underfit model rather than a transfer failure, and was discarded.",
+    "path": {
+      "chosen": "Map columns explicitly by name, train on benign traffic from one capture, evaluate at the connection level under the shipped ranking on the other capture, and report the strict-discipline sizes alongside so the trade-off stays visible.",
+      "why": "The block-bootstrap analysis had already shown that two captures of one machine is worse than one capture of five, so this dataset cannot deliver the tighter confidence interval that was wanted. What it can deliver is a different malware family in a different session, which is the one failure mode a single-day dataset cannot rule out. Rbot itself scores 0.6387 on its own capture, below CICIDS2017's 0.709, so transfer is not the bottleneck, within-capture detection on some families is.",
+      "rejected": [
+        {
+          "claim": "Use only normal traffic from before the first botnet flow, the strictest hygiene available.",
+          "test": "Run it and check the training set size on each capture.",
+          "result": "Rejected as an experimental design. Botnet starts at 1040 seconds on Rbot and only 9 of 25,268 normal flows precede it, so the strict version trains on 9 connections and produces 0.054 and 0.283. Those measure an underfit model, not transfer failure. Re-run using all normal flows, with the strict sizes reported alongside (Neris 1,465 of 9,120, or 16.1%; Rbot 9 of 25,268, or 0.04%)."
+        },
+        {
+          "claim": "Retaining 98.6% proves the arm learns botnet behaviour rather than one machine's habits.",
+          "test": "Look at what the retention metric rewards.",
+          "result": "Overstated, and retracted as an interpretation by a later experiment. The measurement is correct, but the metric ranks connections within each window, which amplifies volume rather than removing it, and volume transfers across captures trivially. 98.6% retention is entirely consistent with 'volume transfers', which is uninteresting."
+        },
+        {
+          "claim": "This dataset can settle whether 0.709 and 0.9 are different.",
+          "test": "Count the infected machines per capture.",
+          "result": "No. Both captures share the same single infected machine, so two captures of one machine widen coverage without narrowing the confidence interval. That question stayed open."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. The second dataset is loaded through an experiment-local column mapping; the shipped graph builder and features were used unchanged.",
+    "before_after": {
+      "before": 0.6387,
+      "after": 0.6299,
+      "note": "Rbot scored on its own capture (0.6387) against Rbot scored by a model trained only on a different malware in a different capture (0.6299). The 0.0088 loss is 1.4% of the score, which is why retention reads as 98.6%."
+    },
+    "simple": "All our botnet numbers came from one recording, so we could not tell learning botnet from learning one particular machine. We downloaded a second dataset with a different botnet in it, trained only on the first one's normal traffic, and tested on the second. We kept 98.6% of the score. That rules out simple memorisation. It also told us something uncomfortable: this harder malware only scores 0.64 on its own home capture, below our 0.71, so transfer was never the wall."
+  },
+  {
+    "id": "E80",
+    "name": "THE BIG CAVEAT: the botnet target is mostly not botnet",
+    "phase": 6,
+    "verdict": "AUDIT",
+    "one_line": "A perfect botnet detector scores 0.5169 here, so our 0.709 is not one.",
+    "what": "This is the single most important caveat in the whole project, and it exists because of how the dataset is labelled. A network connection counts as a positive botnet example if the machine that sent it is one of the five infected machines. But those machines were infected for 736 connections out of roughly 129,000, so 99.43% of the positive class carries no botnet traffic whatsoever. A previous experiment claimed this; this one re-measures it from scratch rather than quoting it, because the project has retracted results for reconstructing numbers instead of measuring them. The measurement scores a detector that is handed the correct answer for every single connection, then pooled to the same target the project reports. It scores barely above a coin flip, while the shipped detector scores well above it. That is the caveat: the shipped number is measuring which machine is infected, not which traffic is an attack, and no improvement to the model can change that.",
+    "example": "Positive connections defined by infected sender: 129,768 total, of which 736 are botnet-labelled, giving 99.43% benign positives. A perfect per-connection botnet detector scored with a tie-safe epsilon pool gives 0.5169. The shipped reputation-plus-graph rule on the identical records with the identical ranking code gives 0.7233. So the shipped arm exceeds a detector with perfect knowledge of every connection's label by 20.6 points. The shipped rule gets 0.7600 on the honest sub-target of the 179 connections that actually contain botnet traffic, while the perfect detector gets 0.6186, so even the honest version is not won by connection-level evidence.",
+    "path": {
+      "chosen": "Re-derive the purity measurement from the raw file independently, and score a perfect per-connection detector on the shipped target, rather than accepting the previous experiment's numbers.",
+      "why": "The archive has retracted three results for reconstructing numbers instead of measuring them, so a load-bearing claim like this gets verified before it is repeated anywhere. The logic is airtight and simple: if a detector that knows the answer for every connection cannot separate the positive class, then the positive class mostly is not the attack, and the 0.709 ceiling is a property of the target rather than of the representation.",
+      "rejected": [
+        {
+          "claim": "0.709 is a botnet detection score and 0.9 is the next step.",
+          "test": "Score a perfect per-connection botnet detector on the same target with the same ranking code.",
+          "result": "Rejected, and this is the finding. The perfect detector scores 0.5169 while the shipped arm scores 0.7233. Any detector that exceeds about 0.52 on this target is beating a perfect botnet detector, which means it is detecting machine identity rather than attack traffic."
+        },
+        {
+          "claim": "A higher botnet score would be evidence of better detection.",
+          "test": "Ask what a higher score would require.",
+          "result": "Rejected as a way to characterise the attack. Higher scores are reachable on this target, but they come from machine-identity proxies: 18 of the 22 strongest features correlate above 0.7 with host flow count, three at exactly 1.000. The honest re-baselining is to score botnet at the connection level, where the attack is trivially detectable, and to report that as a different metric."
+        },
+        {
+          "claim": "Ties in the ranking code distort the shipped number.",
+          "test": "Measure the tie effect on the shipped scorer.",
+          "result": "Rejected for the shipped number. Ties move a tied oracle by -0.0332 and coarse features by up to about 0.1, but the shipped rule moves by only +0.0004 because its scores are continuous. The shipped figure is unaffected; the tie bug does invalidate any evaluation of a discrete or categorical feature."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. One verification script was added (experiments/E80_verify_purity/verify_purity.py); it imports the shipped flow reader and normalisation unchanged.",
+    "before_after": {
+      "before": 0.5169,
+      "after": 0.7233,
+      "note": "The ceiling and the shipped number, side by side, which is the whole point of this experiment. 0.5169 is what a PERFECT per-connection botnet detector scores on this target because 99.43% of the positive class is benign. The shipped rule scores 0.7233. Reading the project headline of 0.709 without this 0.5169 beside it is a category error: it is a machine-identity score, not a botnet score."
+    },
+    "simple": "Here is the thing to remember about everything else on this page. A connection is called positive if it came from one of five infected machines. Those five machines were only actually doing anything dodgy for 736 connections out of 129,000, so 99% of the positive examples are ordinary browsing. We built a detector that knows the right answer for every single connection and scored it the way we score everything else. It got 0.52, basically a coin flip. Our system gets 0.72, which is better than a detector that cannot be wrong. So our botnet number is really 'can we tell which machine is infected', not 'can we spot a botnet attack'. Every later botnet improvement in this archive improves the system without touching that."
+  },
+  {
+    "id": "E81",
+    "name": "Reaching 0.9 on a clean target, apparently",
+    "phase": 6,
+    "verdict": "WITHDRAWN",
+    "killed_by": "E82",
+    "one_line": "0.9973 looked like 0.9 achieved with room to spare; it was retracted the next experiment.",
+    "what": "The previous experiment proved the CICIDS2017 botnet target was broken, which left one honest question: on a dataset where the positive class genuinely contains the attack, can a botnet detector reach 0.9? This experiment answers it, training on one malware family's normal traffic and testing on a different family's botnet traffic, at the machine level, with every arm scored on one shared target so they are comparable. Four arms were run and the numbers looked spectacular. This entry exists because of what happened next. The next experiment had its decision rule fixed in advance: if one trivial feature reproduces the score, the result is retracted rather than softened. It did. The honest way to read E81 is as the exact failure mode the previous experiment named in advance, reproduced at 0.9973.",
+    "example": "Train on Neris's normal traffic, test on Rbot's. Machine level, one shared target of 186,244 machines: the shipped 19-feature unsupervised autoencoder 0.9973; a temporal autoencoder on 31 features 0.9998; a supervised ridge regression on those features 0.9997, trained on attack labels and therefore an upper bound; a connection-level port rule 0.7184, with the port chosen on the test capture and therefore contaminated. All three strong arms landed within 0.0003 of each other, which is what gave the game away.",
+    "path": {
+      "chosen": "Run the arms on one shared, honestly-labelled target, cross-family and cross-capture, and record the numbers as provisional pending a trivial-feature control.",
+      "why": "This is the only target in the project where the positives genuinely contain the attack, so it is the one place where a real 0.9 could have been shown. Reporting it as a provisional result with the check owed was the right call; the check was what killed it, not the reporting.",
+      "rejected": [
+        {
+          "claim": "The shipped 19-feature unsupervised autoencoder reaches 0.9 on a clean botnet target.",
+          "test": "Score the simplest available feature on the identical target.",
+          "result": "Retracted. Counting connections per machine, one integer, scores 0.9998, beating the model. The correlation between the model's score and that count is 0.7429. The infected machine is simply the largest talker in the capture, and an autoencoder reading flow-rate aggregates finds it for that reason alone."
+        },
+        {
+          "claim": "The temporal autoencoder and the supervised ridge model are wins worth reporting.",
+          "test": "Compare both against the connection count.",
+          "result": "Not reported as wins. All three landed within 0.0003 of the count, so all three are volume too."
+        },
+        {
+          "claim": "The connection-level port rule at 0.7184 is a useful baseline.",
+          "test": "Check how the port was chosen.",
+          "result": "Rejected. The port was selected on the test capture, so the figure is contaminated and carries no weight."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. Four arms were trained and scored inside the experiment script; the shipped graph builder and features were reused unchanged.",
+    "before_after": {
+      "before": 0.9973,
+      "after": 0.9998,
+      "note": "The retracted model score of 0.9973 against 0.9998 from counting connections per machine, a single integer, on the identical target of 186,244 machines. A one-line feature beat the whole model by 0.0025, which is why 0.9973 was retracted rather than softened."
+    },
+    "simple": "Our own target was broken, so we tested on a dataset where the labels are clean. Train on one botnet's normal traffic, test on a different botnet's. The model scored 0.997 and it looked like the goal achieved. Then we checked the simplest thing imaginable: just count how many connections each machine makes. That scored 0.9998, better. The infected machine was simply the chattiest one in the recording. We retracted the result, as we had promised in advance we would."
+  },
+  {
+    "id": "E82",
+    "name": "The formal retraction: it was volume all along",
+    "phase": 6,
+    "verdict": "AUDIT",
+    "kills": "E81",
+    "one_line": "Counting connections scores 0.9998 and beats the whole model, so the 0.9973 result is retracted.",
+    "what": "This is the retraction of the previous experiment, written before that experiment ran, with its decision rule fixed in advance: if a single trivial feature reproduces the model's score, the result is volume and gets retracted rather than softened. It reproduced, so the retraction is formal. On a machine-level target with 186,244 machines, counting connections per machine, one integer, scores 0.9998, above the model's 0.9973. Having established that, the experiment re-measured the honest botnet numbers on the three targets available and found the same wall three times from three independent directions. It also found and fixed a bug in its own first pass, which returned a suspiciously perfect 0.5000.",
+    "example": "Machine level, identical target, 186,244 machines ranked: count of connections alone 0.9998; the previous experiment's graph arm 0.9973; Spearman correlation between the model's score and the count 0.7429. The honest numbers on clean targets: CICIDS2017 botnet at the connection level 0.709, whose ceiling is 0.5169 because the positive class is only 0.57% pure; CTU-13 Rbot at the machine level retracted as volume; CTU-13 Rbot at the connection level with 100% pure labels 0.6264. The 0.6264 agrees with an independently computed 0.6299 from a different implementation with different tie handling. A bug in the first pass returned exactly 0.5000 because grouping by row index made every row its own group, so every rank was 1.0; fixed, the value is 0.6264.",
+    "path": {
+      "chosen": "Fix the retraction rule before running, apply it, then report the honest numbers on every target available rather than only the one that failed.",
+      "why": "The previous experiment was written in advance to name the failure mode, and this is that failure mode reproduced exactly, at a higher score. Reporting the retraction is what makes the rest of the archive's numbers credible. The decisive number is the connection-level CTU-13 result of 0.6264, because it is the only place in the project where the positives genuinely contain the attack, and there 0.9 is 0.27 away rather than 0.19 from a broken target.",
+      "rejected": [
+        {
+          "claim": "The 0.9973 host-level result is a genuine cross-family generalisation result.",
+          "test": "Score the single integer feature count of connections on the identical target.",
+          "result": "Rejected and retracted. 0.9998 beats 0.9973. The infected host is the largest talker in the capture and the arm reads flow-rate aggregates, so it finds it for that reason alone."
+        },
+        {
+          "claim": "The volume ceiling only applies to the broken CICIDS2017 target.",
+          "test": "Check the connection-level figure on the 100% pure CTU-13 target.",
+          "result": "Rejected. It gives 0.6264, not 0.9. That is the only sound target in the project and 0.9 is 0.27 away from it."
+        },
+        {
+          "claim": "The first pass's 0.5000 was a real measurement.",
+          "test": "Look for the signature of a degenerate rank function.",
+          "result": "Rejected as a bug. Exactly 0.5000 means the rank function produced no ranking at all. Grouping by row index makes every row its own group so every rank is 1.0; fixed to carry the window label through, giving 0.6264."
+        },
+        {
+          "claim": "Stronger models could close the gap.",
+          "test": "Look at the ceiling itself.",
+          "result": "Not offered. Every dataset available either defines the positive class by machine identity over mostly-benign traffic, or is contaminated by volume. Chasing 0.9 on either one is not a tuning gap."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. The experiment script's own rank grouping was fixed (the window label is now carried through instead of grouping by row index), and no shipped file was modified.",
+    "before_after": {
+      "before": 0.9973,
+      "after": 0.9998,
+      "note": "The retracted model score against one-integer count of connections per machine on the identical target. This is the number that killed the previous result: a trivial feature outscoring the model is the signature of volume, not of learning."
+    },
+    "simple": "We had promised in advance that if a trivial feature could match a result, we would retract it rather than soften it. A trivial feature did: just counting how many connections each machine makes scored 0.9998, above the model's 0.9973. So the result is retracted. The infected machine was simply the chattiest machine in the recording and the model was finding that, not finding a botnet. Then we measured botnet honestly on clean labels and got 0.63. Three different datasets, three different routes, the same wall. Botnet 0.9 is not a modelling target."
+  },
+  {
+    "id": "E83",
+    "name": "Measuring how big a difference has to be to be real",
+    "phase": 6,
+    "verdict": "NEGATIVE",
+    "one_line": "No window size beats another, and any single-run gap under 0.0165 was never real.",
+    "what": "Two things were wrong with the botnet work. Every number was a single run, so nobody knew how big a difference had to be before it meant anything, and one earlier result had already been retracted for reading too much into one. On top of that, window size had never been tested, and command-and-control traffic is periodic by nature, so if there is a beacon interval hidden anywhere then the window size is not a knob, it is the hypothesis. This experiment swept five window sizes at three seeds each and computed the noise floor from the results. Two conclusions: there is no beacon period hiding in the window choice, and 60 seconds is a reasonable default for a boring reason, that longer windows give steadier numbers rather than better ones.",
+    "example": "Five window sizes by three seeds, mean and standard deviation: 10 seconds 0.6196 with sd 0.0509; 30 seconds 0.6498 with sd 0.0179; 60 seconds 0.6387 with sd 0.0022; 120 seconds 0.6375 with sd 0.0080; 300 seconds 0.6325 with sd 0.0036. The noise floor, the mean of the within-cell standard deviations, is 0.0165. A 30-fold span of window sizes moves the score by 0.0302 in total, and the best cell beats the 60-second reference by +0.011, which is inside the floor. The standard deviation collapses as windows lengthen, 0.0509 at 10 seconds to 0.0022 at 60 seconds, because short windows hold too few connections for the within-window ranking to work with. Determinism holds where it should: two independent code paths with the same seed both return exactly 0.6264 at 60 seconds.",
+    "path": {
+      "chosen": "Measure the noise floor first, from repeated seeds, then judge every existing delta in the session against it, including retroactively.",
+      "why": "Without a floor, any single-run difference above roughly 0.005 was being read as a finding. Computing it means every claim in the session can be sorted into real, nine times the floor, or not resolvable. The floor is conservative by construction: it is the mean rather than the median of the within-cell standard deviations, and the 10-second cell's 0.0509 inflates it. Being wrong in that direction retracts nothing.",
+      "rejected": [
+        {
+          "claim": "A shorter window will find the beaconing period and lift the score.",
+          "test": "Sweep 10, 30, 60, 120 and 300 seconds at three seeds each.",
+          "result": "Rejected. The timescale hypothesis is dead. The best cell beats the 60-second reference by +0.011, inside the 0.0165 floor. Whatever limits botnet here, it is not the timescale."
+        },
+        {
+          "claim": "The +0.0071 feature gain from the 31-feature experiment was a real improvement.",
+          "test": "Compare the delta against the floor.",
+          "result": "Confirmed as unresolvable. 0.0071 is under half the floor, a second independent reason to discard it beyond the held-out rejection already recorded."
+        },
+        {
+          "claim": "The +0.011 margin over the best single feature is signal.",
+          "test": "Compare against the floor.",
+          "result": "Not resolvable. It is correctly flagged as unresolved; the arm's margin over volume, at +0.153, is 9.3 times the floor and is real."
+        },
+        {
+          "claim": "Every single-run difference in the archive is now invalid.",
+          "test": "Separate single-run deltas from results with a consistent sign across many folds.",
+          "result": "Rejected. The floor applies to single-run deltas only. Qualitative results with a consistent sign across four of four or eight of eight held-out families, or nine of nine shared budgets, are unaffected, because many independent folds agreeing is not a single run."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. One harness bug: the cache-completion guard tested 'all values are non-None' instead of 'all requested seeds are present', so the reference window silently produced no band on the first launch.",
+    "before_after": {
+      "before": 0.6498,
+      "after": 0.6387,
+      "note": "The best window (30 seconds, 0.6498) against the 60-second reference (0.6387). A +0.011 gap that is 0.7 times the 0.0165 noise floor, so the two are not distinguishable. Botnet on the sound target is 0.64 plus or minus 0.02, invariant to seed and to timescale."
+    },
+    "simple": "We had no idea how big a difference had to be before it counted, which is how you end up reading noise as a result. So we ran everything five times with different seeds and worked out the gap: 0.0165. Anything smaller was never real. We also tested whether a shorter time window would catch the regular phone-home pattern bots supposedly use. It did not, across a thirty-fold range of window sizes. The useful bit: 60 seconds is fine not because it is best but because it gives steadier numbers."
+  },
+  {
+    "id": "E84",
+    "name": "Within-window ranking makes volume worse, not better",
+    "phase": 6,
+    "verdict": "AUDIT",
+    "kills": "E79",
+    "one_line": "Counting connections scores 0.9018 on the clean target, beating the graph model by 0.28.",
+    "what": "The previous experiment had argued that because botnet numbers are computed by ranking connections against other connections in the same time window, raw volume is cancelled out, so those numbers are free of volume effects. This experiment shows that reasoning was backwards. The ranking is over connections, not machines. A machine sending 50 connections in a window contributes 50 ranked entries, and inside that window every one of them outranks every entry belonging to a machine that sent 2. So volume raises a machine's average rank directly, and within-window ranking amplifies volume rather than removing it. The test needs no model at all: a set of pure counting baselines, each isolating one number, scored under exactly the ranking the project uses.",
+    "example": "On CTU-13 Rbot, whose labels are 100% pure: count of connections per machine per window 0.9018; distinct destinations 0.8337; connections out 0.9018; protocol mix entropy 0.5732; the graph model 0.6264; a perfect per-connection detector 1.0000. On CICIDS2017 Friday as a control: connections 0.5561, distinct destinations 0.6184, protocol entropy 0.6155, the graph model 0.709, perfect detector 0.5169. So the model is beaten by 0.275 on the sound target and beats every baseline by 0.09 to 0.15 on the broken one. The dataset where volume fails is the one the model wins on, and the dataset where volume works is the one the model loses on.",
+    "path": {
+      "chosen": "Score pure-count baselines with no training and no model, under the identical ranking the project already uses, and report them beside the model on both datasets.",
+      "why": "The baselines have no features and no training, so if one of them beats the model the model is not adding anything on that target. Running it on both datasets isolates why the two disagree: on CTU-13 the single infected machine is also the busiest, so volume ranks it top in every window it occupies; on Friday the five infected machines are merely the third to eighth largest talkers while one benign machine carries 254,342 flows, so volume is useless there.",
+      "rejected": [
+        {
+          "claim": "Within-window ranking discards raw volume, so the connection-level numbers are volume-free.",
+          "test": "Compute pure-count baselines under the identical ranking.",
+          "result": "Rejected, and it was backwards. Ranking is over connections, so a high-volume machine gets proportionally more entries and every one of them outranks a quiet machine's. Volume is amplified. Counting connections alone scores 0.9018 on the clean target against the model's 0.6264."
+        },
+        {
+          "claim": "The earlier transfer result proves the arm learns botnet behaviour rather than one machine's habits.",
+          "test": "Re-read what the retention metric rewards.",
+          "result": "Overstated and corrected here. Retention really was 98.6%, but the metric rewards volume and volume transfers across captures trivially, so 98.6% retention is consistent with 'volume transfers', which is uninteresting. The measurement stands; the interpretation does not."
+        },
+        {
+          "claim": "The dataset contains about 8,920 sixty-second windows of Friday traffic.",
+          "test": "Rebuild the graphs and count them.",
+          "result": "Rejected as wrong. Friday spans 28,971 seconds, or 8.05 hours, giving 483 windows; Monday 485, Tuesday 486, Wednesday 507, Thursday 485. No day and no sum of spans produces 8,920. It changes no published AUC but it invalidates the stated denominator for botnet's confidence interval."
+        },
+        {
+          "claim": "The graph score still carries signal once volume is accounted for.",
+          "test": "Ask whether anyone has measured it.",
+          "result": "Left open, and named as the only worth-claiming version of 'the model adds something'. The raw correlation is high (Spearman 0.7429 at machine level), so the partial score with volume regressed out has never been measured. This experiment does not answer it."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. The baselines were computed inside the experiment script from already-built graph records, with no model and no training.",
+    "before_after": {
+      "before": 0.9018,
+      "after": 0.6264,
+      "note": "Counting connections per machine per window (0.9018) against the graph model (0.6264) on CTU-13 Rbot, the only target in the project with 100% pure labels. The project's stated 0.9 goal is reached by one line of arithmetic, which is the definition of a metric that does not measure the attack."
+    },
+    "simple": "We had argued our botnet numbers were free of volume effects, because we score connections against other connections in the same window. That was backwards. If one machine sends 50 connections in a window it gets 50 entries, and all 50 outrank everything belonging to a machine that sent 2. So ranking makes volume matter more, not less. Then we ran the simplest possible baseline: just count connections. It scored 0.90. Our model scored 0.63. And the reason our model ever looked good is that it wins on the dataset where counting does not work."
+  },
+  {
+    "id": "E85",
+    "name": "Taking the model apart, feature by feature",
+    "phase": 6,
+    "verdict": "PARTIAL",
+    "kills": "E84",
+    "one_line": "The model beats counting connections by 0.153 but the best single feature by only 0.011.",
+    "what": "The previous experiment left one question open. The model does beat plain counting on the CICIDS2017 botnet target, but is that margin real signal or a side effect of volume that the model happens to exploit? This experiment answers it with no training at all: the graph builder already returns the numbers per machine, so each of the 19 can be scored directly under exactly the ranking the model is scored under. It turned out one of them, index 2, is the counting baseline itself, so the model's own input contains the baseline it beats. The result narrows the previous claim rather than confirming it, and the correction is recorded openly rather than quietly replacing the earlier number.",
+    "example": "CICIDS2017 Friday, 60-second windows, 5,983 machine-window rows, 2,083 positive, within-window rank then pooled, no training. Best features after correcting for direction: incoming connections 0.6979 and connections per incoming peer 0.6979 and distinct source ports 0.6979, all from the same underlying pattern at 0.3021 uncorrected; TCP fraction 0.6545; outgoing degree 0.6184; the counting baseline itself 0.5561; five byte-count features all exactly 0.4962. Untrained aggregates: all 19 averaged 0.3736, all 19 by rank 0.4788, all four degrade when the counting feature is dropped, and the trained model scores 0.7090. The corrected margins: +0.153 over counting, +0.055 over the best forward-facing feature, +0.011 over the best direction-corrected feature.",
+    "path": {
+      "chosen": "Score all 19 features individually under the identical ranking, in both directions, with no training, and cross-check the row count against the machine cardinality before recording anything.",
+      "why": "Reporting both directions for every feature is the price of not cherry-picking, and it is what exposes the +0.011. Four features turn out to be strongly inverted, meaning the infected machines receive markedly fewer inbound connections than normal workstations, which is a real behavioural signal and a better one than any forward-facing feature. And every untrained aggregate lands below chance and degrades when the counting feature is removed, so the trained model's 0.709 is emphatically not explained by averaging.",
+      "rejected": [
+        {
+          "claim": "The first pass's 0.9547 on the outgoing-degree feature is a measurement.",
+          "test": "Check the row count against the machine cardinality.",
+          "result": "Rejected as a bug, and both numbers were impossible. Friday has only 27 distinct senders and 483 graphs, but the pass produced 48,528 rows. The cause is that the host list is sources unioned with destinations, so destination machines were being scored as if they were sources. Fixed by keeping only nodes appearing as a source, a membership test that stays correct even if the bookkeeping changes. Row count fell to 5,983 and the corrected number agreed exactly with an independent implementation of the same baseline, 0.5561 both ways."
+        },
+        {
+          "claim": "The model beats the trivial baselines by 0.09 to 0.15.",
+          "test": "Compare against the best feature in its favourable direction.",
+          "result": "Rejected as stated, and the correction is recorded rather than quietly superseding the previous entry. The 0.153 margin over counting is real, but against the best direction-corrected single feature the margin is +0.011, which at the time of writing is indistinguishable from zero."
+        },
+        {
+          "claim": "The byte-count features carry information.",
+          "test": "Read their scores.",
+          "result": "Rejected. Five of them score exactly 0.4962, which is what a near-constant column with an essentially arbitrary rank produces. They carry no information in either direction. Not investigated further."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. The bug was in this experiment's own scoring loop, which iterated every entry of the host list including destinations; that was fixed inside the experiment script. The corrected figure was then cross-checked against an independent implementation and agreed exactly.",
+    "before_after": {
+      "before": 0.5561,
+      "after": 0.709,
+      "note": "Counting connections per machine per window (0.5561) against the trained model (0.7090) on CICIDS2017 Friday. A margin of +0.153, which is 9.3 times the project's noise floor and therefore real: on this target the model is not a volume detector. But against the best direction-corrected single feature the margin is only +0.011, 0.7 times the floor, which is not established."
+    },
+    "simple": "Our model beats simply counting connections by 0.15 on this dataset, and we wanted to know whether that was real or just volume in disguise. So we took the model apart and scored each of its 19 inputs on its own, with no training. Counting connections is one of those 19 inputs, and removing it makes the untrained averages worse, so the model is genuinely doing something. But when we let each feature be used in whichever direction helps, one single feature on its own gets within 0.011 of the whole model, and 0.011 is inside the noise. Real but modest."
+  },
+  {
+    "id": "E86",
+    "name": "The nearest-neighbour edges nobody had ever switched on",
+    "phase": 6,
+    "verdict": "PASS",
+    "killed_by": "E90",
+    "one_line": "Turning on 5 nearest-neighbour edges took the graph model from 0.47 to 0.89.",
+    "what": "The graph builder contains a function for adding auxiliary links between each machine and its most similar peers, and it has a parameter for how many. Both default to zero, and the shipped pipeline never passes a value, so this whole part of the system had never been exercised by a single experiment in the project. That is exactly the untried axis worth reaching for, because everything else had been swept: model capacity, feature sets, the timescale, individual features. Adding links changes the shape of the graph the model reconstructs without changing a single input number. This experiment switched it on for the first time and swept the count. The gain was large and immediate. The explanation offered for why it worked was, however, wrong, and a later experiment proved it.",
+    "example": "Graph arm on CICIDS2017 botnet, 60-second windows, three seeds, training on Monday normal traffic: zero extra edges scores 0.4663 with sd 0.0152; 1 edge 0.7694; 3 edges 0.8428; 5 edges 0.8929 with sd 0.0025; 8 edges 0.8753; 10 edges 0.8859; 15 edges 0.9143. Positive connections rise from 26,382 at zero extra edges to 36,952 at 5 and 51,252 at 15. Mean edges over about 137 nodes go from 149 to 832 to 2,165. The curve never turns over within the sweep, so the best value tested is at the edge of the range and anything above 15 is untested. The zero-edge cell was measured inside this same run with this same code, so it is a true baseline rather than a borrowed number.",
+    "path": {
+      "chosen": "Switch on the auxiliary edges for the first time, sweep the count from 0 upward, measure the zero cell in the same run, and train and evaluate with the shipped protocol.",
+      "why": "Structure is the one axis the representation work had never touched, and it is the axis that matters for botnet specifically: the graph model was sitting at 0.442, a coin flip, on that family. The zero cell is measured in-run deliberately, so the comparison cannot be contaminated by a difference between two code paths.",
+      "rejected": [
+        {
+          "claim": "The gain happens because a machine unlike anything in the training data gains few or poor similar neighbours, so its reconstruction error rises.",
+          "test": "Compare against random neighbours at the same count.",
+          "result": "Rejected by a later experiment. Random neighbours score 0.9081 against cosine's 0.8929 at 5 edges and 0.9096 against 0.9143 at 15. There is no detectable advantage to choosing similar neighbours over arbitrary ones. The measured gain stands; the reason offered for it does not. We do not know the true mechanism."
+        },
+        {
+          "claim": "The best count is 5, because that is the best value in the sweep.",
+          "test": "Look at the shape of the curve.",
+          "result": "Rejected as unsupported. The curve is monotone upward with no turnover through 15, so 5 is the edge of what was tested rather than an optimum. Values above 5 were untested, and a later experiment found a crossover in density that makes the best value depend on how dense the graph already is."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. The auxiliary-edge function and its count parameter already existed in detection/graph_builder.py and had simply never been called with a non-zero value. This is an experiment-harness result: nothing in the shipped detection code was modified.",
+    "before_after": {
+      "before": 0.4663,
+      "after": 0.8929,
+      "note": "The graph arm with zero auxiliary edges against the same arm with 5 nearest-neighbour edges, mean over 3 seeds, sd 0.0025. A gain of +0.4266, and the standard deviation collapses from 0.0152 to 0.0025, so it is both better and steadier. This does not lift the botnet ceiling: a perfect per-connection detector still scores 0.5169 on this target."
+    },
+    "simple": "Our graph code has had a feature for years, for connecting each machine to its most similar neighbours, and nobody had ever switched it on. Nobody even knew, because it defaults to off. We turned it on with 5 connections per machine and the model went from 0.47, basically chance, to 0.89, and got much steadier too. Why it works is a separate question, and the obvious answer turned out to be wrong."
+  },
+  {
+    "id": "E87",
+    "name": "Choosing the edge count without looking at botnet",
+    "phase": 6,
+    "verdict": "PASS",
+    "killed_by": "E90",
+    "one_line": "k=5 was picked on the four other attack families and improved all five.",
+    "what": "The previous experiment found a large gain on the attack family it was trying to fix. That is precisely the situation where a value gets chosen to flatter the target, and this project has retracted results for that three times. So this experiment changed the selection rule before looking: pick the edge count that maximises the mean over the four attack families that are not botnet, and let botnet take whatever it gets. It also reports the full family-by-edge-count table, so that a single value has to work everywhere rather than being a per-family choice. The graph arm is measured in isolation rather than fused, deliberately, because the question is whether the new links help or hurt other families and that part is separable and cheap.",
+    "example": "Graph arm alone, three seeds, per family at zero extra edges against 5: botnet 0.4663 to 0.8929, port scanning 0.9231 to 0.9503, distributed denial of service the same 0.9231 to 0.9503 because it shares the file and label set with port scanning, infiltration 0.5780 to 0.8849, web attacks 0.4907 to 0.8251. The selection criterion, mean over the four non-botnet families: 0.7287 at zero extra edges against 0.9026 at 5. Standard deviations at 5 are 0.0025 to 0.044, against 0.0152 to 0.1531 at zero, so the worst cell is far steadier with edges on.",
+    "path": {
+      "chosen": "Fix the selection criterion first (best mean over the four families that are not botnet), report the full family-by-count table, and measure the single arm rather than the fused score.",
+      "why": "Sweeping the count on botnet and then reporting the botnet gain would be tuning on the target, which is what this archive has refused all session. A value that wins on the families not being improved is defensible independently of the number it also happens to lift. Measuring the single arm rather than the fused score keeps the question cheap and separable, at the cost of deferring the fused number to a separate run.",
+      "rejected": [
+        {
+          "claim": "The edge count should be chosen to maximise botnet, since botnet is what needs improving.",
+          "test": "Fix the criterion on the other four families, then read botnet.",
+          "result": "Rejected as a method, and the alternative was used. The value chosen on the non-botnet families is also the best for botnet here, which is what makes it defensible rather than lucky."
+        },
+        {
+          "claim": "The edges help botnet at the cost of the other families.",
+          "test": "Report the full family-by-count table.",
+          "result": "Rejected. Every family improves and none regresses, with infiltration gaining +0.3069 and web attacks +0.3344 against botnet's +0.4266."
+        },
+        {
+          "claim": "The larger families are independent evidence.",
+          "test": "Check whether port scanning and denial of service share a source.",
+          "result": "They do not count as independent. They return identical numbers in every cell because they come from the same file and label set, so the table is closer to four independent measurements than five."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. This is an experiment-harness result: the family-by-count matrix was computed in the experiment script by rebuilding graphs at each count. No detection/ file was modified.",
+    "before_after": {
+      "before": 0.7287,
+      "after": 0.9026,
+      "note": "Mean over the four non-botnet families at zero auxiliary edges (0.7287) against 5 edges (0.9026). This is the selection criterion itself, so the value was chosen on this number and never on botnet, which then improved anyway."
+    },
+    "simple": "We had found a big gain on the attack we were trying to fix, which is exactly the situation where you accidentally tune on your own test. So we picked the setting using the four attack types we were not trying to fix, and only then looked at botnet. It improved too, from 0.47 to 0.89, as did every other attack type. Nobody had to take botnet's side in the argument."
+  },
+  {
+    "id": "E88",
+    "name": "Validating the harness, and finding we quoted the wrong column",
+    "phase": 6,
+    "verdict": "PASS",
+    "killed_by": "E90",
+    "one_line": "Our rerun matched the shipped numbers after we found we'd compared against the wrong column.",
+    "what": "What ships is not the single graph model but a blend of several arms, and a better single arm does not automatically give a better blend. So this experiment measures the blended score at the chosen edge count, inside the shipped pipeline. It does something more important first: it validates its own harness. The first run reported botnet at 0.5583 against a recorded published figure of 0.709 and refused to report the new numbers until the mismatch was explained. It is a good example of the discipline this archive has been trying to build. The mismatch turned out to be an error in the project's own records, not in the harness. It also corrected something an earlier entry in this series had overstated about the shipped rule.",
+    "example": "With zero auxiliary edges, reproducing the shipped pipeline: single graph model 0.4314 against E74's 0.468; the sequential arm 0.5800 against 0.580; the shipped rank-maximum rule 0.5394 against E43's own 0.543. The recorded 0.709 was never the rank-maximum rule; it is the reputation-plus-graph rule, which reproduces at 0.7248 on seed 0. So the harness produced the right answer on its first genuine attempt and the comparison constant was wrong. Across five families the zero-edge baseline reads: botnet 0.7248, port scanning 0.9462, denial of service 0.9462, infiltration 0.6085, web attacks 0.7849.",
+    "path": {
+      "chosen": "Import the shipped scoring function and change only the two things that have to change (retrain the graph arm per count, and pass the count through), then refuse to report any new number until the zero-edge cell reproduces the shipped figures.",
+      "why": "Everything from E68 onward had been measured on a different harness, so a like-for-like test needed to run inside the real pipeline. Holding out the zero-edge cell as a control means the whole result is anchored to numbers the project already published: if the baseline does not reproduce, nothing above it is reportable.",
+      "rejected": [
+        {
+          "claim": "The first run's 0.5583 means the harness is wrong.",
+          "test": "Check the training procedure against the shipped checkpoint's own metadata.",
+          "result": "Partly real, then not the cause. The checkpoint records 400 epochs with a 20% validation split, and at a non-zero split the shipped trainer does not call the model's train function at all, it runs its own loop over the held-back windows with its own loss and best-validation epoch. Replicated faithfully, with the shipped benign filter exactly as written. But it still mismatched at 0.5394."
+        },
+        {
+          "claim": "The published 0.709 is the shipped rank-maximum rule's botnet score.",
+          "test": "Read the shipped results table row by row.",
+          "result": "Rejected, and this was the actual bug. 0.709 is the reputation-plus-graph rule's score, and the shipped rank-maximum rule's own botnet score is 0.543. The harness produced 0.5394 on its first genuine attempt. The constant was wrong, not the harness."
+        },
+        {
+          "claim": "The shipped rule does not read the graph at all, so it is graph-free.",
+          "test": "Read what the scoring function actually builds.",
+          "result": "Half wrong, and corrected. The shipped rule never reads the graph model's score, which is why a coin-level graph model went unnoticed for the whole project. But it is not graph-independent: it builds the reputation score per graph edge from the edge list, so auxiliary edges change how reputation is aggregated. That is a second, independent route by which the gain arrives, and it explains why the shipped rule moved +0.200 while the graph model moved +0.437."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. The experiment monkeypatched the edge-count parameter into the shipped graph builder from inside the experiment script and imported the shipped scoring function otherwise unchanged, specifically so the baseline cell could reproduce the published figures.",
+    "before_after": {
+      "before": 0.5394,
+      "after": 0.7248,
+      "note": "The confusion that was resolved: 0.5394 is the shipped rank-maximum rule and 0.7248 is the shipped reputation-plus-graph rule. The archive's own table had been misread, which briefly made a correct harness look broken. The two arms, 0.4314 and 0.5800, both reproduce the shipped figures."
+    },
+    "simple": "Before trusting any new number, this made its own measuring code prove it could still reproduce the old ones. It could not at first, scoring 0.56 where the project had recorded 0.71. Rather than reporting the new numbers, it went looking. The cause was our own records: 0.71 was never the rule we thought it was, it was a different one, and the rule we were comparing against really does score 0.54. Our code had been right; our notes had been wrong."
+  },
+  {
+    "id": "E89",
+    "name": "Twelve blending rules, all of them improve",
+    "phase": 6,
+    "verdict": "PASS",
+    "killed_by": "E90",
+    "one_line": "All twelve blending rules improved, taking botnet from 0.720 to 0.920 with one parameter.",
+    "what": "The two previous experiments established the graph-arm half of the gain and validated the harness. This one measures the number that actually matters, the blended score the product ships, at the chosen edge count, across all twelve combining rules, at three seeds. It is the first real improvement of the session, and it comes with no change to any rule and no tuning: a single parameter that had never been exercised takes botnet from 0.72 to 0.92, every rule improves, and no family regresses. The variance across seeds also collapses, which matters more than usual given the noise floor this project has since measured. An earlier justification for keeping the shipped rule is withdrawn here, because the noise floor had been measured on a different dataset with a different trainer and was the wrong instrument.",
+    "example": "Botnet, mean over three seeds, at zero auxiliary edges against 5: single graph model 0.4427 to 0.8799 (+0.4372); maximum of two 0.4898 to 0.8961; noisy-or 0.5008 to 0.9034; average of two 0.5178 to 0.9062; minimum of two 0.5405 to 0.9083; maximum of three 0.5676 to 0.9024; single sequential arm 0.5820 to 0.9150; average with reputation 0.6070 to 0.9077; average of all three 0.6210 to 0.9172; maximum two with reputation 0.6449 to 0.9128; average with the sequential arm and reputation 0.6942 to 0.9292; the shipped production rule 0.7200 to 0.9203 (+0.2003). The four non-botnet families rise from 0.80 to 0.88 into 0.93 to 0.96. Standard deviations fall from 0.01 to 0.04 to about 0.003.",
+    "path": {
+      "chosen": "Measure all twelve operators at the chosen edge count across three seeds, and accept the gain from the parameter alone with no rule change.",
+      "why": "A gain that improves every rule and every family, with the seed variance collapsing, does not depend on any single operator choice. That makes it transferable in a way an operator-level win is not. The variance collapse is arguably the more important half, because a single lucky seed produces a delta and a collapsed spread produces a result.",
+      "rejected": [
+        {
+          "claim": "The 0.0089 advantage of the best operator over the shipped rule is a tie, because it is below the noise floor.",
+          "test": "Check whether that noise floor was measured as an instrument for these numbers.",
+          "result": "Justification withdrawn. The 0.0165 floor was measured on CTU-13 with a 60-epoch trainer; these numbers are CICIDS2017 with the shipped 400-epoch trainer, so it is the wrong instrument. Measured paired within this experiment, the advantage is +0.0095, +0.0092 and +0.0080 across the three seeds, mean +0.0089 with sd 0.0008, which is 19.2 standard errors from zero. Not a tie."
+        },
+        {
+          "claim": "The best operator can be settled now.",
+          "test": "Weigh the two defensible answers.",
+          "result": "Refused, and reported as undecided. Two rules point different ways: the previous experiment's own non-botnet criterion picks averaging all three, which gains +0.0141 on the non-botnet families but loses 0.0031 on botnet, while averaging with the sequential arm and reputation is the only rule improving both. More seeds required before deciding; the shipped rule stays as the zero-risk default because nothing has yet justified a change."
+        },
+        {
+          "claim": "A higher botnet number means better botnet detection.",
+          "test": "Compare against the target ceiling.",
+          "result": "Rejected, and this is the essential caveat. The flow-evidence ceiling on this target is still 0.5169, because 99.43% of positive connections carry no botnet traffic. None of the gain came from better botnet evidence; it came from better use of graph structure. This is a real, reproducible, three-seed improvement to the shipped metric and it is not evidence that the detector now recognises botnet traffic. Both statements are true and the second is not optional."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. This is an experiment-harness result: the twelve operators were scored inside the experiment script using the shipped pipeline imported unchanged, with only the edge-count parameter varied. No detection/ file was modified.",
+    "before_after": {
+      "before": 0.72,
+      "after": 0.9203,
+      "note": "The shipped production rule on botnet at zero auxiliary edges (0.7200) against the same rule at 5 edges (0.9203), mean over three seeds, a gain of +0.2003 with the seed variance collapsing to about 0.003. The ceiling on this target is 0.5169, so this is a gain in detecting which machine is infected, not in spotting botnet traffic."
+    },
+    "simple": "We finally measured the number the product actually uses, the blend of several detectors, rather than just one part of it. Switching on five neighbour connections per machine took botnet from 0.72 to 0.92. Every single one of the twelve blending rules improved, no attack type got worse, and running it with different random seeds gave nearly identical answers, which is the part that makes us trust it. The important thing that did not change: a perfect botnet detector still scores 0.52 on this dataset. We got better at this problem, not at recognising botnet traffic."
+  },
+  {
+    "id": "E90",
+    "name": "The control that refutes our own explanation",
+    "phase": 6,
+    "verdict": "NEGATIVE CONTROL",
+    "kills": "E86",
+    "one_line": "Random neighbours worked as well, so our explanation of the gain was wrong.",
+    "what": "The last four experiments found a large gain and told a tidy story about it: a machine whose behaviour matches nothing in the normal training data should get few or poor similar neighbours, so its reconstruction error should rise, and that is a relational signal no single feature can express. This experiment exists to attack that story. It builds the identical graphs at the identical edge count with the identical training, and changes only one thing: how neighbours are picked. Instead of the most similar, pick at random. If the story is right, random must do worse. Random does not do worse. The measured numbers from the previous four experiments survive untouched, but the reason offered for them does not, and the correct description is much less interesting.",
+    "example": "Graph arm on botnet, matched edge count parameter: at 5, cosine 0.8929 against random 0.9081, a gap of -0.0152; at 15, cosine 0.9143 against random 0.9096, a gap of +0.0047. Random is ahead at 5 and tied at 15. The 5-edge gap sits just inside the project's 0.0165 noise floor, so the honest reading is no detectable advantage for cosine, not that random is strictly better. One complication is disclosed rather than hidden: the two conditions do not actually have matched edge counts, because cosine's mutual selections collide, so at 5 cosine yields 832 edges against random's 1,367 and at 15 cosine gives 2,165 against random's 4,102. Random received more edges and still matched, which weakens the similarity claim further, but means this is not the clean matched-count test the script describes.",
+    "path": {
+      "chosen": "Run the identical pipeline with the neighbour choice rule swapped from most-similar to uniformly random, and report both the result and the fact that the comparison is confounded.",
+      "why": "A plausible mechanism asserted without testing the alternative is this project's dominant error class, and this is the test of the alternative. There was a competing explanation nobody had tried: adding edges per machine makes the graph denser and more uniform, and a graph autoencoder reconstructs dense uniform graphs well. If that is the driver, the numbers are right and the story is wrong. The script also printed that edge counts were matched by construction, which was false, and that false claim is recorded here rather than quietly deleted.",
+      "rejected": [
+        {
+          "claim": "The gain comes from choosing similar neighbours.",
+          "test": "Replace similarity with uniform random at the same count.",
+          "result": "Rejected. Random scores 0.9081 against cosine's 0.8929 at 5 edges and ties at 15. Cosine selection buys nothing over arbitrary selection."
+        },
+        {
+          "claim": "The two conditions have the same number of edges, so this is a clean control.",
+          "test": "Read the measured edge counts.",
+          "result": "Rejected, and the script's own printed claim was wrong. Cosine's mutual selections collide, because A choosing B and B choosing A is one undirected edge counted twice, so matched counts yield fewer unique edges. At 5: 832 against 1,367. At 15: 2,165 against 4,102. Random got roughly 1.6 and 1.9 times the edges and still matched, so this weakens the similarity claim but is not the rigorous test. The rigorous version holds edge count fixed and varies only the selection rule, which is what the next experiment did."
+        },
+        {
+          "claim": "The measured result from the previous four experiments is now suspect.",
+          "test": "Ask whether the result depends on the mechanism.",
+          "result": "Rejected. Botnet 0.7200 to 0.9203 stands, because nothing about it requires the edges to be similar. Three seeds, all five families improved, the zero-edge baseline reproducing published values, and the count chosen on the four non-botnet families. Only the explanation died."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. The random-neighbour condition was implemented inside the experiment script as a separate construction path. The script's own claim that edge counts were matched by construction was found to be false and is recorded as such.",
+    "before_after": {
+      "before": 0.8929,
+      "after": 0.9081,
+      "note": "Cosine-selected neighbours against uniformly random neighbours at 5 extra edges per node, the same graphs, same training, same edge-count parameter. A gap of -0.0152 in random's favour, just inside the 0.0165 noise floor, so the honest reading is that there is no detectable advantage to choosing similar neighbours. The mechanism claim dies; the 0.7200 to 0.9203 result does not."
+    },
+    "simple": "We had a good result and a nice story for it: we connect each machine to its most similar neighbours, so a strange machine stands out. This experiment is the test you are supposed to run on your own story, and it is to throw it away. We connected each machine to random neighbours instead, exactly the same number, everything else the same. It worked just as well. So the story was wrong, the result is still right, and we do not actually know why it works."
+  },
+  {
+    "id": "E91",
+    "name": "The effect flips sign depending on how dense the graph is",
+    "phase": 6,
+    "verdict": "PARTIAL",
+    "kills": "E90",
+    "one_line": "Random wins below 1600 edges and cosine above; neither rule wins everywhere.",
+    "what": "The previous control compared most-similar against random at the same count, but the two conditions did not produce the same number of edges, so the comparison was confounded. This one fixes that by sweeping both rules over a wide range and recording the measured edge count for every cell, then reading the two curves off a shared edge-count grid. Random's ladder of values is deliberately shifted downward, because random picks collide less often and so reaches a given edge count at a smaller count value. That is the previous confound designed out. The result is a crossover, which is more interesting than either of the two simple stories it replaces, and it also caught a bug in this experiment's own verdict logic.",
+    "example": "Botnet, graph arm, two seeds. Cosine: 1 edge-value giving 286 edges scores 0.7537; 2 giving 422 scores 0.8543; 3 giving 559 scores 0.8700; 5 giving 832 scores 0.8927; 8 giving 1242 scores 0.8616; 12 giving 1779 scores 0.9218; 20 giving 2808 scores 0.9216; 30 giving 4088 scores 0.9270. Random: 1 giving 273 scores 0.8942; 2 giving 547 scores 0.8987; 3 giving 820 scores 0.9025; 4 giving 1094 scores 0.9028; 6 giving 1641 scores 0.8994; 9 giving 2461 scores 0.9022; 14 giving 3828 scores 0.9060; 22 giving 6015 scores 0.8622. On a matched edge grid the cosine-minus-random gap is -0.0691 over 250 to 600 edges (worst case -0.1405), -0.0190 over 600 to 1000, -0.0207 over 1000 to 1600, then +0.0169 over 1600 to 2500 and +0.0211 over 2500 to 4200.",
+    "path": {
+      "chosen": "Sweep both selection rules over wide ranges, record the measured edge count per cell, and compare the curves on a shared edge-count grid rather than on a shared count value.",
+      "why": "Matching on the count value was the previous experiment's confound, because the two rules reach a given edge count at different count values. Reading the curves off a shared edge-count axis removes that entirely, and it exposes a structure that a single paired comparison hides: the effect is not small, it is two large effects pointing opposite ways.",
+      "rejected": [
+        {
+          "claim": "The average gap is inside the noise floor, so the selection rule does not matter.",
+          "test": "Read the average against the 0.0165 floor.",
+          "result": "Rejected, and this experiment's own verdict logic was invalid. The mean is -0.0109 only because a -0.14 effect and a +0.021 effect cancel. Averaging across a sign reversal and reporting no effect is not valid analysis: the effect is not small, it is two large effects in different regimes. This retires both the previous experiment's density-only conclusion and this experiment's own density-only conclusion."
+        },
+        {
+          "claim": "Density alone is the whole story.",
+          "test": "Compare the two curves on a shared edge-count axis.",
+          "result": "Rejected. The sign reverses around 1600 edges. Below it random is decisively ahead, by up to 0.14; above it cosine is modestly ahead by about 0.02. Both mechanisms are real and they oppose each other."
+        },
+        {
+          "claim": "The shipped operating point is on the good side of this.",
+          "test": "Compare the two rules at the shipped setting.",
+          "result": "Not comfortable, and reported. At 5 cosine values, 832 edges, random scores 0.9025 against cosine's 0.8927, so the shipped choice mildly hurts. Cosine reaches a higher ceiling, 0.9270, but needs about 4088 edges. The denser cosine setting the crossover points at has never been measured through the full blended pipeline."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. Both neighbour-selection rules were implemented inside the experiment script. This experiment's own verdict-logic bug (averaging across a sign reversal) was found and fixed here rather than in the shipped code.",
+    "before_after": {
+      "before": 0.8927,
+      "after": 0.9025,
+      "note": "Cosine against random at the shipped operating point of 832 edges: 0.8927 versus 0.9025. So the shipped choice of similarity-based edges sits in the regime where random is modestly ahead, roughly two standard deviations. Cosine reaches a higher ceiling of 0.9270 but only at about 4088 edges."
+    },
+    "simple": "The last experiment compared our two ways of choosing which machines to connect and got muddled, because the two did not actually produce the same number of connections. This one fixed that by sweeping both over many settings and comparing them at equal numbers of connections. And the answer is a genuine crossover: when the graph is sparse, connecting at random is much better, by up to 0.14; when the graph is dense, connecting similar machines is slightly better. Neither rule wins everywhere. We also caught ourselves averaging two opposite effects into the meaningless answer 'no difference'."
+  },
+  {
+    "id": "E92",
+    "name": "The final configuration: botnet 0.7200 to 0.9645",
+    "phase": 6,
+    "verdict": "PASS",
+    "one_line": "Two independent validated changes take botnet from 0.7200 to 0.9645.",
+    "what": "This is where the session's improvement lands. Two separate changes, each validated on its own: a much denser set of auxiliary edges, and a different blending rule. The headline is botnet from 0.7200 to 0.9645. Three things make it trustworthy. A control at zero edges reproduces the previously published figures on all three checkable arms. The change is paired within the same seeds, so it is not seed drift. And the seed variance at the final setting, 0.0004, is the tightest anywhere in the study, which is not something a lucky seed produces. It also takes the honest view of its own history: three different explanations for why the edge count helps have now been offered, and two of them were wrong.",
+    "example": "Botnet, at 5 edges against 30: the shipped production rule 0.9203 to 0.9482 plus or minus 0.0023; averaging with the sequential arm and reputation 0.9292 to 0.9645 plus or minus 0.0004; averaging all three 0.9182 to 0.9570; the single graph model 0.8767 to 0.9253. The paired gain from the rule change at 30 edges is +0.0163 with t=12.4. Control at zero edges: 0.4664 against the published 0.468, 0.5831 against 0.580, 0.7156 against 0.723. The edge-count curve is a plateau: the single graph model peaks at 20 and then declines, and the blended number is flat from 30 to 80 with a total spread of 0.0024.",
+    "path": {
+      "chosen": "Ship 30 auxiliary edges with the averaging-plus-reputation rule, justified as the cheap end of a flat region rather than a tuned optimum.",
+      "why": "The blended number has no peak to find between 30 and 80, so nothing is being tuned, and no claim is made that 30 beats 45 or 60. The stability at 0.0004 is the strongest single piece of evidence, far tighter than the 0.0440 seed variance at zero edges. The mechanism history is recorded rather than smoothed over: the similarity explanation was unsupported, the density-only explanation came from a confounded comparison, and the crossover result is the correct description. The shipped setting sits on the far side of the crossover, where similarity genuinely is better, though the size of that benefit is only about 0.02 and the bulk of the 0.24 gain is the model becoming useful at all.",
+      "rejected": [
+        {
+          "claim": "30 is the optimal edge count.",
+          "test": "Look at the shape of the curve around it.",
+          "result": "Rejected as a claim, though not as a choice. The single graph model peaks at 20 then declines to 0.9172 at 60, and the blended number is flat from 30 to 80 with a spread of 0.0024, below any noise floor this project has measured. 30 is chosen because it is the cheap end of a flat region, and no claim is made that it beats 45 or 60."
+        },
+        {
+          "claim": "The 0.7200 to 0.9645 gain means the detector now recognises botnet traffic.",
+          "test": "Compare against the target ceiling.",
+          "result": "Rejected, and this is not optional. The flow-evidence ceiling is still 0.5169: 99.43% of positive connections carry no botnet traffic, because the label marks a machine as positive and the five infected machines were infected for 736 of roughly 26,000 connections. Nothing in this whole line of work changed that, and none of the gain came from better botnet evidence. It came from using graph structure. This is a real, reproducible, control-validated improvement to the shipped metric and it is not evidence of botnet detection. Both are true."
+        },
+        {
+          "claim": "The full-graph limit predicted by the crossover experiment will bite at high edge counts.",
+          "test": "Check the density at the largest count tested.",
+          "result": "Rejected for this range. At 80 with about 137 nodes the graph is roughly 58% dense, and full connectivity would be about 136. The degenerate limit does not arrive inside the tested range."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. This is an experiment-harness result: the operator-by-edge-count table was produced inside the experiment script using the shipped pipeline imported unchanged. The recommended configuration was not applied to the shipped code here.",
+    "before_after": {
+      "before": 0.72,
+      "after": 0.9645,
+      "note": "Botnet under the shipped production rule at zero auxiliary edges (0.7200) against the final configuration of 30 edges with the averaging-plus-reputation rule (0.9645, sd 0.0004). The rule change alone at 30 edges is +0.0163 paired with t=12.4, and the edge-count change is paired with t=18.8. The ceiling on this target remains 0.5169, so this is a machine-identity score, not a botnet score."
+    },
+    "simple": "Two changes, each checked on its own: connect each machine to 30 neighbours instead of none, and average the detectors a different way. Botnet went from 0.72 to 0.96. Three reasons to believe it. Our code can still reproduce the old published numbers when we turn the change off. The improvement shows up on every seed. And running it repeatedly gives answers that differ by 0.0004, which is not something luck produces. The uncomfortable part: we still do not know why it works, and the botnet dataset's ceiling of 0.52 is exactly where it was before."
+  },
+  {
+    "id": "E93",
+    "name": "Does it survive a different day of normal traffic",
+    "phase": 6,
+    "verdict": "PASS",
+    "one_line": "The final result reproduced on all four benign training days, with a 0.0012 spread.",
+    "what": "The previous experiment named its own weakest assumption: every number in the edge-count sweep came from a model trained on one single day of normal traffic, and that day was never varied. If the gain were an artefact of that one day, the headline would need rewriting. This experiment retrains on each of the four possible days of normal traffic in turn, keeping everything else identical, and reports the paired difference per day. Botnet replicates cleanly on all four. The non-botnet column does not replicate on all four, and the reason is structural rather than a failure, which this experiment is careful to explain rather than quietly drop.",
+    "example": "Paired per-seed difference between the new rule and the shipped rule at 30 edges, two seeds per training day: Monday +0.0168 plus or minus 0.0012; Tuesday +0.0156 plus or minus 0.0026; Wednesday +0.0158 plus or minus 0.0012; Thursday +0.0165 plus or minus 0.0013. The absolute botnet score by training day is 0.9639, 0.9652, 0.9650, 0.9652, a spread of 0.0013. The four non-botnet differences are +0.0057, +0.0063, +0.0073 and -0.0024. That negative Thursday cell is measured on two of the four families only: infiltration and web attacks are flagged invalid for a Thursday-trained model because those attacks live in the Thursday file and only 23 of its 486 graphs are attack-free.",
+    "path": {
+      "chosen": "Retrain on each benign day in turn, hold everything else identical, and report the Thursday non-botnet cell as invalid rather than averaging it in.",
+      "why": "This is a real generalisation test and it is available today, though a weaker one than validating on a second dataset. The Thursday flag was not decorative: the leaked cells read 0.9601 and 0.9793, higher than any legitimate value in the table, so averaging them in silently would have inflated the non-botnet column, and the failure would have looked like a win rather than a leak.",
+      "rejected": [
+        {
+          "claim": "The Thursday non-botnet cell is a failure of the method.",
+          "test": "Check why that cell is different.",
+          "result": "Rejected as a failure. A Thursday-trained model cannot be evaluated on infiltration or web attacks, because those attacks are in the file it trained on and only 23 of its 486 graphs are attack-free. That cell is measured on port scanning and denial of service only, a different and easier subset, so it is not like-for-like and must not be read as a loss."
+        },
+        {
+          "claim": "This validates the choice of edge count as well as the operator.",
+          "test": "Check what was varied.",
+          "result": "Only partly. The edge-count sweep itself was done on Monday and was not repeated per training day, so this validates the shipped configuration, not the choice of the count. It does firm that choice indirectly, since the operator result is the larger half of the total gain."
+        },
+        {
+          "claim": "This is equivalent to validating on a second dataset.",
+          "test": "Check what was held fixed.",
+          "result": "Rejected. The dataset, the labelling, the windowing and the attack families were all held fixed; only the benign training distribution varied. A second dataset cannot be used at all here, and structurally so: the blending rules need two components that the second dataset simply does not have. 'Generalises' currently means 'generalises across benign training days on one dataset'."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. This is an experiment-harness result: the per-training-day runs used the shipped operators imported unchanged and the same checkpoints, varying only which day's benign traffic the graph arm trained on.",
+    "before_after": {
+      "before": 0.9482,
+      "after": 0.965,
+      "note": "Absolute botnet scores by benign training day: 0.9639, 0.9652, 0.9650, 0.9652. A spread of 0.0013 across four days, so the configuration does not depend on which day's normal traffic was used. The paired rule gain ranges from +0.0156 to +0.0168."
+    },
+    "simple": "Every result so far used normal traffic from one single day, which is the kind of assumption that quietly ruins things. So we redid it training on each of the four days in turn. Botnet came out 0.9639, 0.9652, 0.9650, 0.9652. All the same to within 0.0013, so the result is not about that one day. One cell looks bad, but it is only measuring two attacks instead of four, because two of them live in the file it trained on, so it is not comparable rather than bad."
+  },
+  {
+    "id": "E94",
+    "name": "The same finding on a completely different dataset",
+    "phase": 6,
+    "verdict": "PASS",
+    "one_line": "The gain holds on a different dataset, but 5 beat 30 on one direction.",
+    "what": "The remaining untested assumption was the dataset itself. This experiment takes the graph-arm finding to a different capture with different malware and completely different labelling, where the positives genuinely contain the attack. Only half the earlier result can travel: the blending rules need two components that this dataset simply does not have, and building them would be a project rather than a run. But the graph-arm half is where most of the gain lives, roughly 0.21 of a total 0.245, so that is what gets tested. Two directions are run first, benign-only training on one capture, evaluation on the other, so no cell ever trains and tests on the same capture. The gain replicates. The interesting part is that the best edge count does not.",
+    "example": "Neris to Rbot: 0.6318 at zero edges, 0.8662 at 5, 0.8275 at 30, so the gain over zero is +0.1957 and 5 beats 30. Rbot to Neris: 0.7942, 0.9315, 0.9570, a gain of +0.1628 with 30 beating 5. Two seeds per cell. The explanation for the difference is density: graphs on this dataset carry 8 to 15 edges at zero where the other dataset carries 149, so 30 edges lands it at 69 to 253, well below the roughly 1600-edge point where the crossover experiment found similarity starts beating random. Two further captures were downloaded, one of which carries a second infected machine on a different address, roughly twelve times more normal traffic than any other capture, and 116,887 normal flows.",
+    "path": {
+      "chosen": "Test the graph-arm half of the finding on the second dataset in two cross-capture directions, and label the captures by reading each file's own label column rather than trusting any scenario-to-family table.",
+      "why": "The second dataset's labels are per-connection and 100% pure, so it is the honest place to test whether the gain is real rather than an artefact of a broken target. The cross-capture design also rules out single-machine memorisation, because no cell ever trains and tests on the same capture. Labelling by reading each file's own label column was deliberate: the documentation served at that path is a 482-byte stub with no mapping, so a scenario-to-family table would have been invention, and this report uses capture numbers and claims no malware family names.",
+      "rejected": [
+        {
+          "claim": "30 auxiliary edges is the right value and transplants across datasets.",
+          "test": "Compare 5 against 30 in both directions on the second dataset.",
+          "result": "Rejected, and this is the useful part. On one direction 5 beats 30 (0.8662 against 0.8275); on the other, 30 wins (0.9570 against 0.9315). The best value depends on how dense the graph already is, so the transferable claim is 'a higher edge count helps', not '30 is right'. The other dataset's value should not be transplanted."
+        },
+        {
+          "claim": "The full blending rule can be validated here too.",
+          "test": "Check which components the rules need.",
+          "result": "Cannot be done, structurally. The blending rules require two arms that this dataset does not have, which is also why an earlier transfer experiment had to build its own harness. So '30 edges on the graph arm: yes, validated on a second dataset' and 'the new blending rule over the old one: no, cannot be' is the honest summary."
+        },
+        {
+          "claim": "A second infected machine is unambiguously better evidence.",
+          "test": "Think about what within-window ranking then has to do.",
+          "result": "Held as a two-edged fact. It is the first real test against single-machine results, but with two positives the ranking must separate the two infected machines from each other as well as from 116,000 normal flows. A lower score there would be information rather than a failure, and the next experiment found exactly that this is the one capture where the higher edge count hurts."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. This is an experiment-harness result: the second dataset is loaded through an experiment-local harness and scored at the connection level under the shipped ranking, not the machine-level collapse that produced an earlier spurious result. No detection/ file was modified.",
+    "before_after": {
+      "before": 0.6318,
+      "after": 0.8275,
+      "note": "The graph arm on a different capture with different malware and 100% pure labels: 0.6318 at zero auxiliary edges against 0.8275 at 30, a gain of +0.1957. The other direction gives 0.7942 to 0.9570, +0.1628. Two seeds per cell. The ceiling caveat is different here: on this target a perfect per-connection detector scores 1.0000, not 0.5169, because the labels are clean."
+    },
+    "simple": "The big question left was whether any of this was specific to one dataset. We took the model to a completely different set of recordings, with a different kind of malware and clean labels, training on one recording's normal traffic and testing on another. It still helped, by about 0.16 to 0.20. But 5 connections beat 30 in one direction and lost in the other, so 30 is not a magic number, it depends on how crowded the graph already is. We can say more connections help. We cannot say 30 is right."
+  },
+  {
+    "id": "E95",
+    "name": "The full cross-dataset sweep, and the honest negative",
+    "phase": 6,
+    "verdict": "PARTIAL",
+    "one_line": "Gained in 9 of 12 directions; lost to plain counting in all 12.",
+    "what": "This is the widest sweep in the session: every ordered pair of the four downloaded captures, at two edge settings, twenty-four cells with no gaps. It exists to close two things. The edge-count gain had only been tested in two directions, and one regression in those had been flagged as possibly real. And the previous entry had listed, as an outstanding limitation, that the plain counting baseline had never been run on these records, so the results were not yet evidence of anything. Both were done. The gain replicates, statistically and on a nonparametric check. The honest negative is equally load-bearing and must be read beside it, not after it: on every one of the twelve directions, the model scored below a one-number baseline that counts connections. Twelve out of twelve.",
+    "example": "Paired over all twelve directions: mean gain +0.1545, sd 0.1277, t=4.19 with 11 degrees of freedom, p=0.0015, and an exact Wilcoxon signed-rank p=0.0068 agreeing. Nine directions improve, three regress. The control, counting connections per machine per window on identical records with no training: 0.9251 on one capture, 0.9018 on another, 0.9844 on a third, 0.9948 on a fourth. The model sits below that in every one of the twelve directions at both edge settings, with the mean gap narrowing from -0.2214 at zero edges to -0.0669 at 30. So 30 edges closes 0.1545 of the gap, which is exactly the mean gain, and never passes it. The three regressions are exactly the three directions testing on the densest capture, averaging -0.0355 there against +0.2178 on the sparse ones.",
+    "path": {
+      "chosen": "Run every ordered direction across all four captures at one seed, with the counting baseline computed inline on identical records, and report the loss to that baseline as the headline rather than the gain.",
+      "why": "The gain and the loss come from the same table and a writeup that reports only the first would misrepresent it. On the first dataset the model beats the counting ceiling by +0.153, meaning structure is carrying information counting cannot; on this one it only approaches it, meaning the extra connections are worth having because they recover part of what plain counting already got for free, not because they add something counting lacks. Both statements are needed. The same discipline already forced on the first dataset's botnet number applies here in a different currency.",
+      "rejected": [
+        {
+          "claim": "The edge-count gain replicates on a second dataset.",
+          "test": "Twelve cross-capture, cross-family directions at two edge settings, paired.",
+          "result": "Confirmed. Mean +0.1545 with p=0.0015 by paired t and p=0.0068 by exact Wilcoxon, which agrees, so the effect is not being carried by the three large gains alone. The cross-capture design also rules out single-machine memorisation."
+        },
+        {
+          "claim": "Graph structure reaches 0.97 here, which beats a trivial baseline.",
+          "test": "Run the counting baseline on identical records.",
+          "result": "Rejected, and this is the honest headline. A per-machine-per-window connection count scores 0.9018 to 0.9948 depending on the capture, and the model is below it in 12 of 12 directions at both edge settings. The mean gap is -0.2214 at zero edges and -0.0669 at 30: 30 edges closes 0.1545 of it, which is exactly the mean gain, and never passes it."
+        },
+        {
+          "claim": "All three regressions are a density trend.",
+          "test": "Check whether density and which capture is under test are the same variable.",
+          "result": "Rejected as a law, and the confound is disclosed. Positive-connection count is determined entirely by the test capture, so 'how dense' and 'which capture is being tested' are the same variable here. All three dense points are one capture, n=3, no independence. The honest statement is that 30 edges did not help when testing on the one densest capture, which is also the only capture with two infected machines. A single-capture observation, not a density trend."
+        },
+        {
+          "claim": "These p-values are as strong as the first dataset's headline.",
+          "test": "Compare the two datasets' replication counts.",
+          "result": "Rejected, and the comparison must be described honestly. Every cell here is a single run, so there is no seed-variance band anywhere in this table. Treating the twelve directions as the replicates is legitimate, since they are genuinely different train and test pairs, but the effective number is nearer four independent captures because three directions share each test capture. The first dataset's headline rests on six seeds, where t=37.9 was available. This dataset's statistical claim is materially weaker and is flagged as such."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. This is an experiment-harness result: 24 cells were computed inside the experiment script, graph-arm only, with the counting baseline derived from the same graph records. No detection/ file was modified.",
+    "before_after": {
+      "before": 0.9018,
+      "after": 0.8038,
+      "note": "The counting baseline against the model at 30 auxiliary edges, on one representative direction (0.9018 against 0.8038). Across all twelve directions the model is below the baseline every time, with the mean gap narrowing from -0.2214 to -0.0669. The gain is real (+0.1545 mean, p=0.0015) and it is still not enough to beat arithmetic."
+    },
+    "simple": "We ran the whole thing across all four recordings, every direction, twice over, and got a real result: more connections helped, in 9 of 12 directions, and the statistics hold up. Now the part that matters and is easy to skip. On every single one of those 12 directions, our trained model scored below the score you get by just counting how many connections each machine makes. Twelve out of twelve. On our original dataset the model beat that count, so it was adding something. Here it only catches up, and it does not pass. Both facts belong in the same sentence."
+  }
+]

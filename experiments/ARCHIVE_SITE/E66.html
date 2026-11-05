@@ -1,0 +1,144 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E66 &mdash; Six model families, each pushed to its best setting</title><style>
+:root{--bg:#080b12;--bg2:#0b1019;--tx:#f2f7ff;--tx2:#b6c6dd;--tx3:#7286a3;--accent:#38bdf8;--good:#34d399;--bad:#fb7185}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+.narrow{max-width:820px;margin:0 auto;padding:0 24px}
+
+/* one idea per screen */
+.slide{min-height:100vh;display:flex;flex-direction:column;justify-content:center;
+padding:90px 0;border-bottom:1px solid #141c29}
+.slide.tint{background:var(--bg2)}
+.slide.hot{background:linear-gradient(170deg,#1a1207,#0b1019)}
+.kick{font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--tx3);margin-bottom:26px}
+.kick a{color:var(--tx3)}
+.kick a:hover{color:var(--accent)}
+.step{font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--accent);margin-bottom:22px}
+h2.big{font-size:clamp(28px,5.4vw,54px);font-weight:750;letter-spacing:-.032em;line-height:1.06;margin-bottom:26px}
+p.lead{font-size:clamp(17px,2.1vw,22px);line-height:1.62;color:var(--tx2);max-width:680px}
+p.lead b{color:var(--tx);font-weight:600}
+.giant{font-size:clamp(88px,20vw,190px);font-weight:800;letter-spacing:-.06em;line-height:.82;
+background:linear-gradient(180deg,#fff,#7d9ec4);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.badge{font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;padding:9px 15px;border-radius:999px;
+border:1px solid;display:inline-block;margin-bottom:24px}
+h1{font-size:clamp(26px,4.6vw,46px);font-weight:750;letter-spacing:-.03em;line-height:1.1;margin-bottom:22px}
+.hint{margin-top:56px;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--tx3)}
+.hint::after{content:"\2193";display:block;margin-top:12px;font-size:18px}
+
+/* the one visual */
+.viz{margin-top:44px}
+.axisvg{width:100%;height:auto;max-width:860px;overflow:visible}
+.ax{font:600 12px/1 ui-monospace,Menlo,monospace}
+.axv{font:800 26px/1 ui-monospace,Menlo,monospace}
+.axl{font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;fill:#7286a3}
+.axd{font:800 20px/1 ui-monospace,Menlo,monospace}
+.axt{font:500 11px/1 ui-monospace,Menlo,monospace;fill:#4d5f7a}
+
+/* collapsible detail */
+.more{display:inline-block;margin-top:22px;font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;
+color:var(--tx3);background:none;border:1px solid #243146;border-radius:999px;padding:11px 18px;cursor:pointer;transition:all .2s}
+.more:hover{border-color:var(--accent);color:var(--accent)}
+.detail{margin-top:22px;padding-top:22px;border-top:1px solid #1c2634;font-size:15.5px;color:var(--tx3);max-width:680px}
+.detail[hidden]{display:none}
+
+/* path */
+.pc{margin-bottom:34px}
+.pc-l{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:var(--accent);margin-bottom:12px}
+.pc-b{font-size:clamp(17px,2vw,21px);line-height:1.6;color:var(--tx)}
+.rj{display:flex;gap:16px;align-items:flex-start;padding:20px 0;border-top:1px solid #1c2634}
+.rj-x{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid rgba(251,113,133,.45);
+color:var(--bad);display:grid;place-items:center;font-size:12px;margin-top:3px}
+.rj-c{font-size:17px;color:var(--tx3);text-decoration:line-through;margin-bottom:7px}
+.rj-t{font:600 11px/1.5 ui-monospace,Menlo,monospace;color:#4d5f7a;margin-bottom:6px;letter-spacing:.08em}
+.rj-r{font-size:15.5px;color:var(--tx2)}
+
+/* code */
+.code2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:8px}
+.cbox{background:#0a1018;border:1px solid #1c2634;border-radius:14px;overflow:hidden}
+.ch{padding:12px 15px;font:600 10.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--tx3);
+border-bottom:1px solid #1c2634}
+pre{margin:0;padding:17px 16px;font:12.5px/1.85 ui-monospace,Menlo,monospace;overflow-x:auto;color:#d3e2f7;white-space:pre}
+.k{color:#c084fc}.n{color:#fbbf24}.cc{color:#5b7a9c;font-style:italic}
+.cwhy{margin-top:26px;font-size:15px;color:var(--tx2)}
+.cwhy b{color:var(--tx)}
+.quiet{font-size:clamp(17px,2vw,21px);color:var(--tx2);line-height:1.6}
+.quiet b{color:var(--tx)}
+
+/* links */
+.xr{display:flex;gap:14px;align-items:baseline;padding:18px 0;border-top:1px solid #1c2634;font-size:16px;color:var(--tx2)}
+.xr .id{font:700 12px/1 ui-monospace,Menlo,monospace;flex:none}
+.nav{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;padding:44px 24px 60px;
+border-top:1px solid #141c29;font:600 13px/1 ui-monospace,Menlo,monospace}
+.nav a{color:var(--tx3)}
+.nav a:hover{color:var(--accent)}
+.nav .mid{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:#3f5068}
+.nav a.r{text-align:right}
+@media(max-width:760px){.code2{grid-template-columns:1fr}.nav{grid-template-columns:1fr;text-align:center}.nav a.r{text-align:left}}
+</style></head><body>
+
+<section class="slide rv"><div class="narrow">
+  <div class="kick"><a href="index.html">&larr; all 95</a></div>
+  <div class="giant">E66</div>
+  <div style="height:34px"></div>
+  <span class="badge" style="color:#34d399;border-color:#34d39955;background:#34d39918">PASS</span>
+  <h1>Six model families, each pushed to its best setting</h1>
+  <p class="lead">A small autoencoder with the right regularisation beat the graph model, 250x faster.</p>
+  <div class="viz"><svg class="axisvg" viewBox="0 0 760 210" role="img" aria-label="score scale"><defs><linearGradient id="gbar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1b2434"/><stop offset="100%" stop-color="#25344a"/></linearGradient></defs><rect x="54" y="72" width="680" height="16" rx="8" fill="url(#gbar)"/><line x1="248.3" y1="56" x2="248.3" y2="104" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4"/><text x="248.3" y="50" class="ax" text-anchor="middle" fill="#94a3b8">coin flip 0.50</text><circle cx="658.1" cy="80" r="9" fill="#fb7185" stroke="#080b12" stroke-width="3"/><circle cx="683.7" cy="80" r="9" fill="#34d399" stroke="#080b12" stroke-width="3"/><text x="658.1" y="54" class="axv" text-anchor="middle" fill="#fb7185">0.9219</text><text x="658.1" y="68" class="axl" text-anchor="middle">BEFORE</text><text x="683.7" y="110" class="axv" text-anchor="middle" fill="#34d399">0.9482</text><text x="683.7" y="124" class="axl" text-anchor="middle">AFTER</text><text x="670.9" y="154" class="axd" text-anchor="middle" fill="#34d399">+0.0263</text><text x="54.0" y="120" class="axt" text-anchor="middle">0.3</text><text x="248.3" y="120" class="axt" text-anchor="middle">0.5</text><text x="442.6" y="120" class="axt" text-anchor="middle">0.7</text><text x="636.9" y="120" class="axt" text-anchor="middle">0.9</text><text x="734.0" y="120" class="axt" text-anchor="middle">1.0</text></svg></div>
+  <div class="hint">SCROLL</div>
+</div></section>
+
+<section class="slide tint rv"><div class="narrow">
+  <div class="step">1 &middot; THE IDEA</div>
+  <h2 class="big">What this is,<br>simply</h2>
+  <p class="lead">We had been assuming the graph model was the best detector. This experiment threw six different kinds of model at exactly the same job, reading exactly the same 19 numbers per machine, so the comparison was about the model and not about the inputs.</p><button class="more" data-t="da">READ MORE</button><div class="detail" id="da" hidden>Each family was given several settings and its best one kept, over four random seeds. The interesting part was not which model won but the shape of the curve for one knob on the autoencoder: it rose and then fell on both sides, which is the concrete evidence of overfitting the project had been asked for. It also produced an uncomfortable result about how we had chosen that model earlier.</div>
+</div></section>
+
+<section class="slide rv"><div class="narrow">
+  <div class="step">2 &middot; EVERYDAY</div>
+  <h2 class="big">A picture<br>you already know</h2>
+  <p class="lead">Best setting per arm, median of 4 seeds: the autoencoder at beta = 0.1 scored 0.9467 with a spread of 0.0097 and trained in 1.6 seconds; the shipped graph autoencoder at 200 epochs scored 0.9309 and took about 400 seconds; the autoencoder at beta = 1.0 scored 0.9283; a random forest scored 0.9011; a supervised graph network scored 0.8841; a plain dense network scored 0.7627. The beta curve: 0.01 gave 0.9219, 0.1 gave 0.9482, 1.0 gave 0.9278. Critically, the fit-to-normal-traffic number moved the opposite way, 0.0344, then 0.1347, then 0.7141, so choosing the setting that best reconstructs normal traffic picks beta = 0.01, which is the worst of the three for detection.</p>
+</div></section>
+
+<section class="slide tint rv"><div class="narrow">
+  <div class="step">3 &middot; THE DECISION</div>
+  <h2 class="big">What we believed,<br>and what we threw away</h2>
+  <div class="pc"><div class="pc-l">WE CHOSE</div><div class="pc-b">Compare all six arms on the cached graphs with identical features, sweep one axis per arm, take the best config per arm, and report the regularisation curve rather than only the winner.</div></div>
+  <div class="pc"><div class="pc-l">BECAUSE</div><div class="pc-b">Pooling is the honest default here, but E66 itself showed pooling hides swings of plus or minus 0.2 between individual day pairs, so the winner was declared provisional and a per-day breakdown was scheduled before anything was displaced. The reconstruction-versus-detection inversion is a general lesson, not a dataset quirk, so it was recorded as a standalone finding.</div></div>
+  <div class="pc-l" style="margin-top:48px">WHAT ELSE COULD HAVE BEEN TRUE</div>
+  <div class="rj"><div class="rj-x">&#10007;</div><div><div class="rj-c">Reconstruction error on held-back normal traffic is a safe way to pick the autoencoder's setting.</div><div class="rj-t">Track held-out benign reconstruction error against detection score across the beta sweep.</div><div class="rj-r">Rejected, and recorded as a general result. Reconstruction error rises monotonically (0.0344 to 0.7141) while detection peaks in the middle, so minimising it picks the worst setting. It rewards reproducing normal traffic well, which is not the same as separating attack from normal.</div></div></div><div class="rj"><div class="rj-x">&#10007;</div><div><div class="rj-c">The 600-epoch failure of the graph autoencoder is overfitting.</div><div class="rj-t">Check whether training loss falls while held-out loss rises.</div><div class="rj-r">Rejected. At 600 epochs both training-side and held-out-side loss degrade together (0.0001 to 0.0004) while test AUC falls from 0.9254 to 0.8964. Labelled degradation, not overfitting, cause unknown.</div></div></div><div class="rj"><div class="rj-x">&#10007;</div><div><div class="rj-c">The autoencoder that beat the graph model on web attacks earlier was correctly configured.</div><div class="rj-t">Re-evaluate that earlier autoencoder at beta = 0.1, its AUC-best setting.</div><div class="rj-r">That earlier arm had been chosen by reconstruction error and landed on beta = 0.01, the worst of the three. The original conclusion needs re-checking at beta = 0.1; the autoencoder's benefit is a real optimum, but not the one that was claimed.</div></div></div><div class="rj"><div class="rj-x">&#10007;</div><div><div class="rj-c">A random forest is a weak baseline here.</div><div class="rj-t">Read its best-configured score.</div><div class="rj-r">Rejected. 0.9011 with attack labels and no tuning on plain tabular host features. It is a serious baseline, not a straw man.</div></div></div>
+</div></section>
+
+<section class="slide rv"><div class="narrow">
+  <div class="step">4 &middot; THE CODE</div>
+  <h2 class="big">What changed</h2>
+  <p class="quiet">No shipped detection/ code changed. This is a new experiment script that trains several candidate arms on the E65 cache; it reads the existing graph builder unchanged.</p>
+</div></section>
+
+<section class="slide tint rv"><div class="narrow">
+  <div class="step">5 &middot; THE SCORE</div>
+  <h2 class="big">Before, and now</h2>
+  <div class="viz"><svg class="axisvg" viewBox="0 0 760 210" role="img" aria-label="score scale"><defs><linearGradient id="gbar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1b2434"/><stop offset="100%" stop-color="#25344a"/></linearGradient></defs><rect x="54" y="72" width="680" height="16" rx="8" fill="url(#gbar)"/><line x1="248.3" y1="56" x2="248.3" y2="104" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4"/><text x="248.3" y="50" class="ax" text-anchor="middle" fill="#94a3b8">coin flip 0.50</text><circle cx="658.1" cy="80" r="9" fill="#fb7185" stroke="#080b12" stroke-width="3"/><circle cx="683.7" cy="80" r="9" fill="#34d399" stroke="#080b12" stroke-width="3"/><text x="658.1" y="54" class="axv" text-anchor="middle" fill="#fb7185">0.9219</text><text x="658.1" y="68" class="axl" text-anchor="middle">BEFORE</text><text x="683.7" y="110" class="axv" text-anchor="middle" fill="#34d399">0.9482</text><text x="683.7" y="124" class="axl" text-anchor="middle">AFTER</text><text x="670.9" y="154" class="axd" text-anchor="middle" fill="#34d399">+0.0263</text><text x="54.0" y="120" class="axt" text-anchor="middle">0.3</text><text x="248.3" y="120" class="axt" text-anchor="middle">0.5</text><text x="442.6" y="120" class="axt" text-anchor="middle">0.7</text><text x="636.9" y="120" class="axt" text-anchor="middle">0.9</text><text x="734.0" y="120" class="axt" text-anchor="middle">1.0</text></svg></div>
+  <p class="lead" style="margin-top:34px;color:var(--good)">+0.0263 &nbsp;<span style="color:var(--tx3)">The autoencoder at its worst regularisation setting (beta = 0.01, 0.9219) versus its best (beta = 0.1, 0.9482), pooled cross-day AUC averaged over 4 seeds. A gain of +0.026, and the shape matters more than the size: it falls on both sides, so 0.1 is a genuine interior optimum rather than a lucky grid point.</span></p>
+</div></section>
+
+
+
+<section class="slide hot rv"><div class="narrow">
+  <div class="step">6 &middot; THE SHORT VERSION</div>
+  <h2 class="big">If you remember<br>one thing</h2>
+  <p class="lead" style="color:#fff;font-size:clamp(18px,2.3vw,24px)">We assumed the graph model was the best. This ran six kinds of model on exactly the same 19 numbers per machine, giving each its best settings, four times over.</p><button class="more" data-t="dc">READ MORE</button><div class="detail" id="dc" hidden>A small plain autoencoder won, and it trains in 1.6 seconds against 400. The best part is a shape: turn the autoencoder's 'how much to punish unusual outputs' dial down too far or up too far, it gets worse both ways. And the knob we had always used to pick that setting, how well it copies normal traffic, picks the worst setting of the three. Picking a detector by how well it copies normal traffic is backwards.</div>
+  <div class="hint">END</div>
+</div></section>
+
+<div class="nav"><a href="E65.html">&larr; E65</a><a href="index.html" class="mid">INDEX</a><a href="E67.html" class="r">E67 &rarr;</a></div>
+<script>
+document.querySelectorAll('.more').forEach(b=>b.onclick=()=>{
+  const d=document.getElementById(b.dataset.t);
+  const open=d.hasAttribute('hidden');
+  if(open){d.removeAttribute('hidden');b.textContent='SHOW LESS';}
+  else{d.setAttribute('hidden','');b.textContent='READ MORE';}
+});
+</script></body></html>
