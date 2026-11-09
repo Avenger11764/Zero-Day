@@ -1,0 +1,272 @@
+{
+  "single_seed_mean_auc": 0.9960606537791532,
+  "band_mean_auc": 0.998026509903566,
+  "drift_final": {
+    "relational": {
+      "timestamp": "2026-11-09T05:48:06.617417+00:00",
+      "status": "stable",
+      "drift_detected": "False",
+      "baseline_mean": 0.000891,
+      "current_mean": 0.001752,
+      "drift_amount": 0.000861,
+      "threshold": 0.05,
+      "window_size": 1000,
+      "recommendation": "no action needed"
+    },
+    "per_flow": {
+      "timestamp": "2026-11-09T05:48:06.617574+00:00",
+      "status": "stable",
+      "drift_detected": "False",
+      "baseline_mean": 0.000891,
+      "current_mean": 0.015656,
+      "drift_amount": 0.014765,
+      "threshold": 0.05,
+      "window_size": 1000,
+      "recommendation": "no action needed"
+    },
+    "fused": {
+      "status": "no_baseline",
+      "drift_detected": false
+    }
+  },
+  "results": [
+    {
+      "family": "PortScan",
+      "n_hosts": 3477,
+      "n_alerts": 21555,
+      "auc": 0.9998561565017261,
+      "drift": {
+        "relational": {
+          "timestamp": "2026-11-09T05:42:22.728899+00:00",
+          "status": "stable",
+          "drift_detected": "False",
+          "baseline_mean": 0.000891,
+          "current_mean": 0.001241,
+          "drift_amount": 0.00035,
+          "threshold": 0.05,
+          "window_size": 1000,
+          "recommendation": "no action needed"
+        },
+        "per_flow": {
+          "timestamp": "2026-11-09T05:42:22.729123+00:00",
+          "status": "stable",
+          "drift_detected": "False",
+          "baseline_mean": 0.000891,
+          "current_mean": 0.007241,
+          "drift_amount": 0.00635,
+          "threshold": 0.05,
+          "window_size": 1000,
+          "recommendation": "no action needed"
+        },
+        "fused": {
+          "status": "no_baseline",
+          "drift_detected": false
+        }
+      }
+    },
+    {
+      "family": "DDoS",
+      "n_hosts": 1352,
+      "n_alerts": 6816,
+      "auc": 1.0,
+      "drift": {
+        "relational": {
+          "timestamp": "2026-11-09T05:42:40.271443+00:00",
+          "status": "stable",
+          "drift_detected": "False",
+          "baseline_mean": 0.000891,
+          "current_mean": 0.001726,
+          "drift_amount": 0.000835,
+          "threshold": 0.05,
+          "window_size": 1000,
+          "recommendation": "no action needed"
+        },
+        "per_flow": {
+          "timestamp": "2026-11-09T05:42:40.271603+00:00",
+          "status": "stable",
+          "drift_detected": "False",
+          "baseline_mean": 0.000891,
+          "current_mean": 0.006717,
+          "drift_amount": 0.005826,
+          "threshold": 0.05,
+          "window_size": 1000,
+          "recommendation": "no action needed"
+        },
+        "fused": {
+          "status": "no_baseline",
+          "drift_detected": false
+        }
+      }
+    },
+    {
+      "family": "Botnet",
+      "n_hosts": 4673,
+      "n_alerts": 35769,
+      "auc": 0.9793140407288318,
+      "drift": {
+        "relational": {
+          "timestamp": "2026-11-09T05:43:48.424696+00:00",
+          "status": "stable",
+          "drift_detected": "False",
+          "baseline_mean": 0.000891,
+          "current_mean": 0.000964,
+          "drift_amount": 7.3e-05,
+          "threshold": 0.05,
+          "window_size": 1000,
+          "recommendation": "no action needed"
+        },
+        "per_flow": {
+          "timestamp": "2026-11-09T05:43:48.424902+00:00",
+          "status": "stable",
+          "drift_detected": "False",
+          "baseline_mean": 0.000891,
+          "current_mean": 0.01396,
+          "drift_amount": 0.013069,
+          "threshold": 0.05,
+          "window_size": 1000,
+          "recommendation": "no action needed"
+        },
+        "fused": {
+          "status": "no_baseline",
+          "drift_detected": false
+        }
+      }
+    },
+    {
+      "family": "Infiltration",
+      "n_hosts": 4115,
+      "n_alerts": 29625,
+      "auc": 0.9998784637822071,
+      "drift": {
+        "relational": {
+          "timestamp": "2026-11-09T05:44:47.451274+00:00",
+          "status": "stable",
+          "drift_detected": "False",
+          "baseline_mean": 0.000891,
+          "current_mean": 0.002526,
+          "drift_amount": 0.001635,
+          "threshold": 0.05,
+          "window_size": 1000,
+          "recommendation": "no action needed"
+        },
+        "per_flow": {
+          "timestamp": "2026-11-09T05:44:47.451410+00:00",
+          "status": "stable",
+          "drift_detected": "False",
+          "baseline_mean": 0.000891,
+          "current_mean": 0.017058,
+          "drift_amount": 0.016167,
+          "threshold": 0.05,
+          "window_size": 1000,
+          "recommendation": "no action needed"
+        },
+        "fused": {
+          "status": "no_baseline",
+          "drift_detected": false
+        }
+      }
+    },
+    {
+      "family": "WebAttacks",
+      "n_hosts": 4835,
+      "n_alerts": 37986,
+      "auc": 0.993587091435664,
+      "drift": {
+        "relational": {
+          "timestamp": "2026-11-09T05:46:00.063143+00:00",
+          "status": "stable",
+          "drift_detected": "False",
+          "baseline_mean": 0.000891,
+          "current_mean": 0.001003,
+          "drift_amount": 0.000112,
+          "threshold": 0.05,
+          "window_size": 1000,
+          "recommendation": "no action needed"
+        },
+        "per_flow": {
+          "timestamp": "2026-11-09T05:46:00.063519+00:00",
+          "status": "stable",
+          "drift_detected": "False",
+          "baseline_mean": 0.000891,
+          "current_mean": 0.008309,
+          "drift_amount": 0.007418,
+          "threshold": 0.05,
+          "window_size": 1000,
+          "recommendation": "no action needed"
+        },
+        "fused": {
+          "status": "no_baseline",
+          "drift_detected": false
+        }
+      }
+    },
+    {
+      "family": "Patator (FTP/SSH)",
+      "n_hosts": 5896,
+      "n_alerts": 44571,
+      "auc": 0.9999151823579304,
+      "drift": {
+        "relational": {
+          "timestamp": "2026-11-09T05:47:23.500701+00:00",
+          "status": "stable",
+          "drift_detected": "False",
+          "baseline_mean": 0.000891,
+          "current_mean": 0.001436,
+          "drift_amount": 0.000545,
+          "threshold": 0.05,
+          "window_size": 1000,
+          "recommendation": "no action needed"
+        },
+        "per_flow": {
+          "timestamp": "2026-11-09T05:47:23.500909+00:00",
+          "status": "stable",
+          "drift_detected": "False",
+          "baseline_mean": 0.000891,
+          "current_mean": 0.020604,
+          "drift_amount": 0.019713,
+          "threshold": 0.05,
+          "window_size": 1000,
+          "recommendation": "no action needed"
+        },
+        "fused": {
+          "status": "no_baseline",
+          "drift_detected": false
+        }
+      }
+    },
+    {
+      "family": "DoS / Heartbleed",
+      "n_hosts": 3958,
+      "n_alerts": 22204,
+      "auc": 0.9998736416477129,
+      "drift": {
+        "relational": {
+          "timestamp": "2026-11-09T05:48:06.561064+00:00",
+          "status": "stable",
+          "drift_detected": "False",
+          "baseline_mean": 0.000891,
+          "current_mean": 0.001752,
+          "drift_amount": 0.000861,
+          "threshold": 0.05,
+          "window_size": 1000,
+          "recommendation": "no action needed"
+        },
+        "per_flow": {
+          "timestamp": "2026-11-09T05:48:06.561258+00:00",
+          "status": "stable",
+          "drift_detected": "False",
+          "baseline_mean": 0.000891,
+          "current_mean": 0.015656,
+          "drift_amount": 0.014765,
+          "threshold": 0.05,
+          "window_size": 1000,
+          "recommendation": "no action needed"
+        },
+        "fused": {
+          "status": "no_baseline",
+          "drift_detected": false
+        }
+      }
+    }
+  ]
+}
