@@ -156,10 +156,24 @@ _drift_monitors: DetectorDriftMonitors | None = None
 def get_drift_monitors() -> DetectorDriftMonitors | None:
     return _drift_monitors
 
-def init_drift_monitors(baseline_rel_scores: list[float], baseline_flow_scores: list[float] | None = None):
+def init_drift_monitors(baseline_rel_scores: list[float] | None = None,
+                        baseline_flow_scores: list[float] | None = None,
+                        baseline_fused_scores: list[float] | None = None,
+                        calibrating: bool = False):
+    """Wire the M6 drift monitors into the scoring pipeline.
+
+    Two ways to set baselines:
+      * pass the three score lists (``calibrating=False``), or
+      * pass ``calibrating=True``, score benign traffic with ``drift=dm``,
+        then call ``dm.end_calibration()`` — the monitor captures the exact
+        per_flow / relational / fused streams it will later watch.
+    """
     global _drift_monitors
     m = DetectorDriftMonitors()
-    m.set_baselines(baseline_rel_scores, baseline_flow_scores)
+    if calibrating:
+        m.begin_calibration()
+    elif baseline_rel_scores is not None:
+        m.set_baselines(baseline_rel_scores, baseline_flow_scores, baseline_fused_scores)
     _drift_monitors = m
     return m
 

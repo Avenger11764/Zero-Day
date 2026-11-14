@@ -2,6 +2,24 @@
 
 Append-only log of what changed and why. **Pull, then read the top of this file.**
 
+## 2026-11-14 — Week 7: M6 drift monitor baseline wiring fixed and proven
+**Author:** Deep (Person B — Detection Modeling)
+
+### What changed
+* **Two real defects in the M6 wiring, both invisible to the AUC headline.** (1) `init_drift_monitors()` had no fused-baseline parameter, so `check_all()["fused"]` reported `no_baseline` permanently — the stream that gates retraining was dead and looked healthy. (2) The Week 7 harness called `init_drift_monitors(baseline, baseline)`, passing the relational score list as the per-flow baseline; committed evidence shows both baselines at 0.000891 while the per-flow stream actually sits near 0.0157, i.e. the monitor was watching a distribution 20× smaller than the one it received.
+* **Self-calibrating monitor (`detection/drift_monitor.py`).** `DetectorDriftMonitors` gains `begin_calibration()` / `end_calibration()` / `calibrating`. The monitor now baselines itself from exactly the per-flow, relational and fused streams it will later watch, removing the duplicate-baseline failure mode by construction. `end_calibration()` returns `False` rather than installing empty baselines.
+* **Public initialiser (`detection/alert_pipeline.py`).** `init_drift_monitors(rel, flow, fused)` now takes the fused baseline explicitly; `init_drift_monitors(calibrating=True)` starts capture for the pipeline-driven path.
+* **Harness (`detection/week7_integration_test.py`).** Calibration runs through the production scoring path on benign Monday traffic and prints all three baselines. Added `--out` so a `--quick` smoke run cannot overwrite the canonical evidence JSON.
+* **Tests (`tests/test_week7_drift.py`).** 7 tests: three-baseline capture, no cross-stream leakage, `fused` reaching `check_all()` without `no_baseline`, stable traffic staying quiet, injected +0.30 fused drift firing with `retrain model` while untouched streams stay silent, empty calibration refused, and `<100` samples reported as `insufficient_data` rather than a verdict.
+
+### Results & caveats
+* `python -m pytest tests/test_week7_drift.py -q` → **7 passed**. Full suite on this machine → 29 passed, 2 failed; both failures are environmental and pre-existing (`shap` not installed; Person A's `data/splits/` absent from this checkout), neither in detection code.
+* **End-to-end proof on the production path** (`--quick` smoke run, 2026-11-14): calibration through `score_window` on benign Monday traffic now yields three distinct baselines — `rel=0.001355`, `flow=0.014018`, `fused=0.742894` — where the previous run had `rel == flow == 0.000891` and `fused = no_baseline`. The alarm path is live: the fused rolling mean crossed the threshold on the Infiltration stream (`mean rose by 0.055128, threshold 0.05` → `drift_detected`), every other family ended `stable`. Read that alarm as a saturation gauge firing on heavy attack traffic, not as an attack detection and not as a model-failure signal.
+* **Headline AUC is unchanged and unaffected:** mean ROC-AUC 0.9980 (4-seed band) stands — drift status does not enter the AUC computation. This week fixed the retraining trigger, not the accuracy. Smoke-run sanity: seed-0 60-epoch 0.9961, 2-seed × 20-epoch band 0.9993 (shorter schedule, not a regression).
+* **Known limitation, stated rather than hidden:** `drift_threshold=0.05` is absolute. It is meaningful for the rank-normalised fused stream only; raw relational (~0.001) and per-flow (~0.0157) streams cannot reach it. They are correctly baselined but are not yet realistic alarm sources. A relative criterion was deliberately deferred rather than changing alarm semantics silently.
+* Drift here means **queue saturation**, not a distribution-shift test (RC-27/RC-28). Do not describe it as statistical drift detection in the report.
+* Documented in `docs/WEEK7_DRIFT_MONITOR.md`, including handoff notes for C (drift status is now populated for the alert payload) and D (display `fused.status`; label the other two as instrumented-only).
+
 ## 2026-10-31 — Week 6: Frozen Schemas, Shipped Splits, Labelled Replay & Collector Benchmark (<2% CPU)
 **Author:** Saharsh (Person A — Data & Capture / Host Telemetry)
 

@@ -5,12 +5,38 @@ from datetime import datetime, UTC
 
 
 class DetectorDriftMonitors:
-    """Watches all three streams (per_flow, relational, fused) — M6 seam."""
+    """Watches all three streams (per_flow, relational, fused) — M6 seam.
+
+    Baseline capture (Week 7): a caller need not re-derive the three baselines
+    by hand. Call ``begin_calibration()``, score benign traffic through the
+    normal pipeline with ``drift=monitors`` (or call ``add()`` directly), then
+    ``end_calibration()``. The monitor baselines itself from exactly the
+    streams it will later watch, which removes the failure mode where the
+    per-flow baseline was silently set to the relational score list and the
+    fused stream was left with no baseline at all.
+    """
 
     def __init__(self, window_size=1000, drift_threshold=0.05):
         self.relational = DriftMonitor(window_size=window_size, drift_threshold=drift_threshold)
         self.per_flow = DriftMonitor(window_size=window_size, drift_threshold=drift_threshold)
         self.fused = DriftMonitor(window_size=window_size, drift_threshold=drift_threshold)
+        self._capture: dict[str, list[float]] | None = None
+
+    def begin_calibration(self) -> None:
+        """Start recording every stream passed to ``add()`` as a baseline."""
+        self._capture = {"rel": [], "flow": [], "fused": []}
+
+    def end_calibration(self) -> bool:
+        """Freeze captured streams into baselines. Returns False if nothing was captured."""
+        capture, self._capture = self._capture, None
+        if not capture or not capture["rel"]:
+            return False
+        self.set_baselines(capture["rel"], capture["flow"] or None, capture["fused"] or None)
+        return True
+
+    @property
+    def calibrating(self) -> bool:
+        return self._capture is not None
 
     def set_baselines(self, rel_scores, flow_scores=None, fused_scores=None):
         self.relational.set_baseline(rel_scores)
@@ -20,6 +46,12 @@ class DetectorDriftMonitors:
             self.fused.set_baseline(fused_scores)
 
     def add(self, rel: float, flow: float | None = None, fused: float | None = None):
+        if self._capture is not None:
+            self._capture["rel"].append(float(rel))
+            if flow is not None:
+                self._capture["flow"].append(float(flow))
+            if fused is not None:
+                self._capture["fused"].append(float(fused))
         self.relational.add_score(rel)
         if flow is not None:
             self.per_flow.add_score(flow)

@@ -27,7 +27,7 @@ if str(REPO / "detection") not in sys.path:
 
 from graph_builder import build_graphs, normalize_columns, read_flows
 from gnn_model import GraphAutoencoder, NodeScaler, train
-from alert_pipeline import score_window, init_drift_monitors, get_drift_monitors
+from alert_pipeline import score_window, init_drift_monitors
 
 FLOWS = REPO / "data" / "GeneratedLabelledFlows" / "TrafficLabelling"
 TRAIN_FILE = "Monday-WorkingHours.pcap_ISCX.csv"
@@ -133,6 +133,8 @@ def main():
     ap = argparse.ArgumentParser(description="Week 7 end-to-end integration test")
     ap.add_argument("--quick", action="store_true",
                     help="2 seeds x 20 epochs band (fast smoke test)")
+    ap.add_argument("--out", default="detection/week7_integration_results.json",
+                    help="evidence JSON path (relative to repo root)")
     args = ap.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -141,13 +143,21 @@ def main():
 
     # ---- Single full-seed run (seed 0, 60 epochs) with M6 drift monitor ----
     print("\n=== Single-seed run (seed 0, 60 epochs) with M6 drift monitor ===")
-    model, scaler, train_graphs = train_once(0, 60, quiet=False)
+    model, scaler, _ = train_once(0, 60, quiet=False)
 
-    # Set drift baseline from Monday training scores
-    train_host_scores = per_host_scores(model, scaler, train_graphs)
-    baseline = list(train_host_scores.values())
-    dm = init_drift_monitors(baseline, baseline)
-    print(f"Drift baseline set from {len(baseline)} Monday host scores")
+    # Calibrate M6 on benign Monday traffic through the PRODUCTION path, so each
+    # of the three streams gets its own baseline. Previously this block passed
+    # the relational score list as BOTH baselines, leaving per_flow watching the
+    # wrong distribution and fused permanently at "no_baseline".
+    dm = init_drift_monitors(calibrating=True)
+    train_df = load(TRAIN_FILE)
+    score_window(train_df, window_seconds=WINDOW, k=30, feature_set="v2", drift=dm)
+    if not dm.end_calibration():
+        raise RuntimeError("drift calibration captured no scores on Monday")
+    print("Drift baselines calibrated on Monday traffic: "
+          f"rel={dm.relational.baseline_mean:.6f} "
+          f"flow={dm.per_flow.baseline_mean:.6f} "
+          f"fused={dm.fused.baseline_mean:.6f}")
 
     results = []
     for name, file in ATTACK_FILES.items():
@@ -176,7 +186,10 @@ def main():
         "drift_final": final_drift,
         "results": results,
     }
-    out_path = REPO / "detection" / "week7_integration_results.json"
+    out_path = Path(args.out)
+    if not out_path.is_absolute():
+        out_path = REPO / out_path
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(out, indent=2, default=str))
     print(f"\nSaved {out_path}")
     print("\n=== Week 7 integration test complete ===")
