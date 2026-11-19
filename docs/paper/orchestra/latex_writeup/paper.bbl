@@ -160,9 +160,9 @@ Y.~Sharon, D.~Berend, Y.~Liu, A.~Shabtai, and Y.~Elovici, ``{TANTRA}:
   Trans. Information Forensics and Security}, vol.~17, pp. 3225--3237, 2022.
 
 \bibitem{Vitorino2022}
-J.~Vitorino, N.~Oliveira, and I.~Pra{\c c}a, ``Adaptive perturbation patterns:
-  Realistic adversarial learning for robust intrusion detection,'' \emph{Future
-  Internet}, vol.~14, no.~4, p. 108, 2022.
+J.~Vitorino, N.~Oliveira, and I.~Pra{\c c}a, ``Adaptative perturbation
+  patterns: Realistic adversarial learning for robust intrusion detection,''
+  \emph{Future Internet}, vol.~14, no.~4, p. 108, 2022.
 
 \bibitem{Vitorino2023}
 J.~Vitorino, M.~Silva, E.~Maia, and I.~Pra{\c c}a, ``An adversarial robustness
@@ -225,7 +225,7 @@ M.~Grimmer \emph{et~al.}, ``{LID-DS}: Leipzig intrusion detection data set,''
 \bibitem{Sarhan2022}
 M.~Sarhan, S.~Layeghy, and M.~Portmann, ``Towards a standard feature set for
   network intrusion detection system datasets,'' \emph{Mobile Networks and
-  Applications}, vol.~27, no.~1, pp. 357--370, 2022.
+  Applications}, vol.~27, no.~1, pp. 357--370, 2021.
 
 \bibitem{Moustafa2015}
 N.~Moustafa and J.~Slay, ``{UNSW-NB15}: A comprehensive data set for network
