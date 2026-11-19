@@ -11,6 +11,7 @@
 \setlength{\textfloatsep}{4pt plus 1pt minus 2pt}
 \setlength{\floatsep}{4pt plus 1pt minus 2pt}
 \setlength{\intextsep}{4pt plus 1pt minus 2pt}
+\setlength{\textfloatsep}{2pt plus 1pt minus 1pt}
 \setlength{\abovecaptionskip}{2pt}
 
 \begin{document}
@@ -37,18 +38,18 @@ autoencoder over directed host-communication graphs at 60\,s and 300\,s, fused
 batch-scored by within-window rank (not an online scorer). At node granularity it separates every family from benign
 traffic, with a cross-family mean area under the receiver operating characteristic (ROC) curve (AUC) of $0.9996 \pm 0.0001$ ($\pm$ = seed standard deviation) over four seeds
 (run E36, adopted noisy-or; the three top configurations are indistinguishable at
-the 10$^{-3}$ resolution asserted here), and beats the strongest non-relational
-baseline by 4.8 points over the older-featured strongest non-relational model (E38 rank-mean vs E33 multilayer-perceptron (MLP) autoencoder; older-feature, not
+the 10$^{-3}$ resolution asserted here), and beats the strongest older-feature non-relational baseline by
+4.8 points (E38 rank-mean vs E33 multilayer-perceptron (MLP) autoencoder; older-feature, not
 re-fitted on v2; +0.039 against the per-family best-of-three, 0.9603). On the only
 edge surface we instrumented---the Botnet target---evaluated edge configurations
 range 0.877--0.9645 in the 3-seed paired run (spanning M5a-with-reputation and
-graph-operator rules; a 6-seed reproduction reaches 0.9660 at k=30), and a perfect per-flow
+graph-operator rules; a 6-seed reproduction (E89, 6 seeds) reaches 0.9660 at k=30), and a perfect per-flow
 scorer pooled to the same records scores 0.5169 (one oracle construction; 99.43\% of the flows inside
 positive edges are not Botnet-labelled).
 We show that precision@100 at unique-host granularity is capped at
 the number of labelled attacker hosts divided by 100 ($n_{\mathrm{bad}}/100$) and, at recall@100 = 1.0 as here, carries no discriminative
 information when every configuration attains it; report six components that were built,
-measured, all rejected or one comparison withheld; and show with a feature-preserving
+measured, five refused and one comparison withheld; and show with a feature-preserving
 adversarial harness that the operative evasion lever is rate: stretching a sweep
 over five times the duration collapses edge AUC from 0.87 to 0.06, while added
 cover traffic and port narrowing achieve nothing at up to 2{,}000 added flows (within the tested envelope) or
@@ -81,10 +82,10 @@ nothing tuned after a family has been scored.
 
 \emph{Node level saturates.} Cross-family mean AUC is $0.9996 \pm 0.0001$ over
 four seeds, every attacker host ranks inside the top 44 of a population of
-thousands, and the relational layer beats the strongest older-featured non-relational baseline by
+thousands, and the relational layer beats the strongest older-feature non-relational baseline by
 4.8 points (E38 rank-mean 0.9997 vs E33 MLP autoencoder 0.9517; baselines
 under the same benign-only protocol, older-feature, not re-fitted on v2 ---
-an coarse sanity check, not a like-for-like bound). The gain concentrates
+a coarse sanity check, not a like-for-like bound). The gain concentrates
 where topology should matter
 (Botnet, PortScan, DoS) and vanishes where single flows are
 already diagnostic (Patator, WebAttacks).
@@ -213,12 +214,15 @@ In Table~\ref{tab:edge},
 window-context dimensions; the separate 76-dim shipped artefact evaluated in
 Table~\ref{tab:fusion} as the shipped-flow-arm control is a different model, not
 the M5a of the edge ablation); ``M5b'' names the two-layer GraphSAGE graph
-autoencoder; Sec.~\ref{sec:graph}). The \emph{revived arm} is M5a; the edge-aggregation
-operators in Table~\ref{tab:edge} are internal names (per
-\texttt{experiments/E74\_edge\_level\_rule}): \texttt{mean\_m5a\_rep} (mean of the matched M5a arm with the
-edge-reputation rule), \texttt{repfuse} (the reputation-fused rule),
-\texttt{mean3} (mean of three arms), \texttt{single\_m5b} (the strongest single
-graph arm).
+autoencoder (Sec.~\ref{sec:graph}). The \emph{revived arm} is M5a. All edge-aggregation operators
+in Table~\ref{tab:edge} are within-window-rank pooled scores under a causal
+running-mean reputation rule: the reputation rule maintains a history-only mean
+anomaly score per host, and one edge's reputation is the mean of its two
+endpoint host means. ``mean\_m5a\_rep'' averages the M5a arm with the edge
+reputation rule; ``repfuse'' is the reputation arm alone; ``mean3'' averages
+$s_{M5b}$, $s_{M5a}$ and the reputation rule; ``single\_m5b'' is $s_{M5b}$ alone
+(the weakest table entry); ``(older)'' is the v2 rule operator recorded in the
+report-card memos, reported unchanged.
 
 \section{Method}
 Fig.~\ref{fig:arch} shows the pipeline.
@@ -265,8 +269,7 @@ host-graph result.
 Two SAGEConv layers, $19\!\to\!32\!\to\!8$ with ReLU, and an MLP decoder
 $8\!\to\!32\!\to\!19$; the score is per-node mean squared error (MSE), trained full-batch per graph
 with Adam at $10^{-3}$ for 60 epochs and the epoch selected on held-out benign
-error. (P@100, used in this paragraph and throughout, is defined in
-Section~\ref{sec:edge}.) A classifier would break the ablation, since
+error. A classifier would break the ablation, since
 reconstruction error and class
 probability share neither threshold nor ROC.
 
@@ -351,7 +354,7 @@ $k$ random features.
 Dataset & Role & Label property that matters \\
 \midrule
 CICIDS2017 & headline, node and edge & 85-column release only; needs IP and time \\
-IDS2018 & transfer (DDoS attacks; LOIC-HTTP day, 2018-02-20; LOIC = Low Orbit Ion Cannon) & ~14 min pre-attack benign (attack starts 01:14:17; 165{,}120 flows, 15 graphs) \\
+IDS2018 & transfer (DDoS attacks; LOIC-HTTP day, 2018-02-20; LOIC = Low Orbit Ion Cannon) & \textasciitilde 14 min pre-attack benign (attack starts 01:14:17; 165{,}120 flows, 15 graphs) \\
 CTU-13 & transfer, 3 captures & malicious set inflated to every contacted host \\
 ADFA-LD & host pillar & small attack set \\
 LID-DS & host pillar & 38-symbol vocabulary \\
@@ -456,7 +459,7 @@ breakdown, alongside Fig.~\ref{fig:fusion} for the full ablation. Per-family
 scores are reported for the E38 v2 rank-mean run, not for the adopted E36
 noisy-or configuration; E36's family-wise records are not assembled in a single
 table in this build. The two operators agree within $7\times10^{-4}$
-cross-family (Section~III), and we treat rank-mean as the family-wise proxy.
+cross-family (Section~\ref{sec:protocol}), and we treat rank-mean as the family-wise proxy.
 
 \begin{table}[!tb]
 \caption{Per-family node-level AUC and attacker ranks, 4 seeds (run E38,
@@ -494,7 +497,7 @@ gap as a coarse sanity check, not a tight bound)---the v2 rank-mean
 cross-family mean (0.9997, run E38) is a 4.8-point gain over MLP alone; per-family
 best-of-three it is $+0.039$ (mean 0.9603). The v1 comparison (v1 pipeline,
 rank-mean operator, pre-v2) measured 0.9987 vs 0.9517, i.e. 4.7 points.
-The distribution is the mechanism check: Botnet $0.9335\!\to\!0.9987$
+The distribution is the evidence consistent with the hypothesis: Botnet $0.9335\!\to\!0.9987$
 ($+0.065$), DoS $0.9438\!\to\!1.0000$ ($+0.056$), PortScan
 $0.9520\!\to\!0.9999$ ($+0.048$), Infiltration $0.9557\!\to\!0.9996$ ($+0.044$),
 DDoS $0.9627\!\to\!1.0000$ ($+0.037$), Patator $0.9859\!\to\!1.0000$ ($+0.014$),
@@ -521,8 +524,9 @@ x-axis starts at 0.90; bars must be read with the axis.}
 \label{sec:edge}
 
 The denominator counts that appear below are: 165{,}120 training flows (15 graphs,
-the ~14-minute pre-attack slice; the full file holds 7{,}783{,}628 flows),
-32{,}935 unique hosts in the evaluation population, and 898{,}852 (host, 60\,s)
+the \textasciitilde{}14-minute pre-attack slice; the full IDS2018 LOIC-HTTP file
+holds 7{,}783{,}628 flows),
+32{,}935 unique hosts in the IDS2018 evaluation population, and 898{,}852 (host, 60\,s)
 cells scored in the four-seed re-measure, of which 777 carry an attacker.
 Unique-host P@100 attains its cap whenever all attackers rank in the top
 hundred. The cap is $n_{\mathrm{bad}}/100$: 0.010 for one-attacker families, 0.020
@@ -532,7 +536,7 @@ it cannot separate models that all reach perfect top-100 recall (Fig.~\ref{fig:p
 It is therefore uninformative at these base rates. We report attacker rank and
 recall@100 (the fraction of the family's labelled attackers inside the top-100
 unique-host list; 1.0 in every family), and P@100 at host-window granularity, where the
-unit is a (host, window) cell ranked by its pooled score. P@K throughout is the
+unit is a (host, 60\,s or 300\,s) cell whose score aggregates its flows in that window (both 60\,s and 300\,s streams pooled at fusion); positives are attacker-host cells. P@K throughout is the
 fraction of the K highest-ranked unique-host alerts that are labelled attackers,
 with $n_{\mathrm{bad}}$ the number of labelled attacker hosts in the population;
 at window granularity the population is the run's window set, and the cap
@@ -545,7 +549,7 @@ Top-of-queue noise is background shift, a calibration problem, not degenerate wi
 
 \begin{figure*}[!tb]
 \centering
-\includegraphics[width=0.70\textwidth]{figures/fig4_p100_cap.pdf}
+\includegraphics[width=0.64\textwidth]{figures/fig4_p100_cap.pdf}
 \caption{(a) Unique-host P@100 by attacker count with the cap $y=n_{\mathrm{bad}}/100$:
 a bound attained because recall@100 = 1.0 here. (b) Host-window P@100 on the
 four-seed CSE-CIC-IDS2018 re-measure (0.80, 1.00, 0.87, 0.07; dashed line at the
@@ -570,7 +574,7 @@ flow in either direction; the five edge positives counted here are the
 source-labelled infected machines, so the two counts legitimately differ (the
 three additional node-level attackers appear only as destinations). A perfect per-flow scorer of the same records---1 exactly on Botnet-labelled
 flows, 0 otherwise, ties checked with a surrogate-jitter pool---scores 0.5169.
-Three estimates agree within ~0.014 of each other: a naive tie model predicts 0.5029; the
+Three estimates agree within \textasciitilde 0.014 of each other: a naive tie model predicts 0.5029; the
 verify-purity oracle scores 0.5169; the same construction under within-window
 tie-safe ranking scores 0.5032. We report a measured per-flow-oracle
 reference score, not an optimality proof: no scorer is shown to beat it,
@@ -578,12 +582,13 @@ so it is not an upper bound. Table~\ref{tab:edge} gives the edge result at
 $k=5$ versus $k=30$. The delta (+0.035) is consistent with auxiliary edges;
 this table does not separate it from the flow arm or the reputation rule. The detector does
 not recognise botnet traffic---it recognises a host whose communication pattern
-changed. The $t$ statistics are paired across the three seeds (df = 2);
-not confirmatory at any $\alpha$, shown for context only.
+changed. The $t$ statistics are paired across the three seeds (df = 2, n = 3);
+t = 18.8 and t = 8.0 correspond to two-sided p $\approx$ 0.003 and $\approx$ 0.015,
+shown for context only --- n = 3 cannot support a confirmatory claim.
 
 \begin{table}[!tb]
 \caption{Botnet at edge granularity, 3 seeds, paired. $t$ values are paired-seed
-diagnostics with df = 2 (not confirmatory, shown for context); $\pm$ is seed SD for the 3 seeds in this table (only k=30 SDs are printed; k=5 seed spreads were not retained in the record). Paired $t$ is printed only where it was computed; $\Delta = k_{30} - k_{5}$ is printed for every row.
+diagnostics with df = 2 (context only; t = 18.8/8.0 correspond to p $\approx$ 0.003 and p $\approx$ 0.015); $\pm$ is seed SD for the 3 seeds in this table (only k=30 SDs are printed; k=5 seed spreads were not retained in the record). Paired $t$ is printed only where it was computed; $\Delta = k_{30} - k_{5}$ is printed for every row.
 The 6-seed reproduction (E89) gives mean\_m5a\_rep $0.9309 \pm 0.0028$ at k=5 and
 $0.9660 \pm 0.0021$ at k=30.}
 \label{tab:edge}
@@ -684,7 +689,7 @@ control) on LID-DS.
 \centering
 \includegraphics[width=\columnwidth]{figures/fig5_host_pillar.pdf}
 \caption{Host-pillar comparisons. LID-DS: sequence model vs count-only control
-of identical capacity (0.7709 vs 0.7226, 6 seeds); ADFA-LD: sequence autoencoder
+of identical capacity (0.7709 vs 0.7226, 4 seeds per arm); ADFA-LD: sequence autoencoder
 vs HMM control (0.7768 vs 0.7217, matched budget).}
 \label{fig:host}
 \end{figure}
@@ -694,7 +699,7 @@ vs HMM control (0.7768 vs 0.7217, matched budget).}
 
 The harness synthesises attacks from \textbf{untouched benign flows}, rewriting
 only addresses and timestamps, so every feature vector is a real benign vector and
-feature evasion is removed by construction. The control confirms it: the
+feature evasion is removed by construction for the harness-generated variants. The control confirms it: the
 per-flow model stayed at its benign flag floor (0.5--1.0\,\% false flags on the benign control set) on 100\,\% of
 variants, so any detection above that floor is structural and any failure is loss
 of structure.
@@ -728,7 +733,7 @@ poisoning nor defended, which is the correct pair of statements.
 
 \begin{figure*}[!tb]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/fig6_adversarial.pdf}
+\includegraphics[width=0.76\textwidth]{figures/fig6_adversarial.pdf}
 \caption{(a) Structural poisoning degrades AUC gradually, with no cliff at one
 injected neighbour. (b) Temporal dilation of the same sweep: detection collapses
 between $2\times$ and $5\times$ and stays collapsed at $10\times$ (the uptick is
@@ -740,16 +745,16 @@ The TCP/443 blind spot is a real attacker lever with a working fix. On that
 sub-graph the PortScan slice scores 0.2139 (the 443 sub-graph contains PortScan attack edges)
 and the DoS slice 0.2329 (the 443 sub-graph records no labelled DoS attack
 edges; the value is E13's stored calibration constant (carried in the run records, never re-measured in this paper), not an interpretable classification
-AUC), against 0.6604 and 0.7569 elsewhere. DoS and WebAttacks contribute no labelled attack
+AUC), against 0.6604 and 0.7569 pre-fix elsewhere. DoS and WebAttacks contribute no labelled attack
 edges to the 443 slice (PortScan contributes 0.89\,\% of its attack edges
 there), which is why the slice figures are reported as stored calibration
 failures, not detection metrics. Scoring within the destination-port slice
-recovers the 443 PortScan slice to 0.8935 edge AUC with 0.8600 on the non-443 PortScan edges;
+recovers the 443 PortScan slice to 0.8935 edge AUC with 0.8600 post-fix on the non-443 PortScan edges (same protocol, port-conditioned scoring rule);
 separately, fusing \emph{host} scores across the two windows reaches 0.9946 host
 AUC (two units, quoted separately), which is the figure we quote in place of the
 slice's five labelled-attack edges (the 0.708--1.0 interval is the five-positive
-AUC confidence band). A causality check agrees: transductive 1.0000, deployable
-running mean 0.9997—the gain does not require the day's future.
+AUC confidence band; construction not recorded). A look-ahead comparison agrees:
+transductive 1.0000, deployable running mean 0.9997---the gain does not require the day's future.
 
 \subsection{Explanation faithfulness and drift}
 The flip test runs on the ADFA-LD host autoencoder (count features, pinned
@@ -828,7 +833,7 @@ score.
 \emph{Threats to validity.}\label{sec:validity} CICIDS2017 is one capture from
 one institution with lab-executed attacks, so no zero-day-family claim is fully
 validated on it. The uncertainty bands are configuration-specific:
-across Table~\ref{tab:fusion}, the printed per-seed spreads run 0.0000 (both-windows row)
+across Table~\ref{tab:fusion}, the printed seed SDs run 0.0000 (both-windows row)
 to 0.0021 (shipped-flow-arm row); the revived-arm rows span 0.0000--0.0003, and the two executions of the rank-mean operator (E36 vs
 E38) differ by $7\times10^{-4}$; for the earlier v1 configuration the lab records report
 $\pm0.109$ at 300\,s over five independent retrains and $\pm0.0044$ for its 60\,s
@@ -852,7 +857,7 @@ cannot score an isolated alert; the host pillar rests on small attack sets
 (sign agreement across arms, no p-value claim); and the connection-level face-off
 is a same-unit comparison withheld as unverifiable, not a measured loss. Composed
 into one operational statement: on the instrumented target the deployed queue
-scores 0.93--0.96 edge AUC depending on rule operator (Table~\ref{tab:edge});
+scores 0.93--0.96 edge AUC on the k=30 rows of Table~\ref{tab:edge} (full k=5/k=30 sweep: 0.877--0.9645);
 out of distribution, the recorded numbers are 0.58 host AUC with zero adaptation
 (UNSW-NB15 zero-shot), 0.84 with only a target-side scaler refit, and 0.07
 host-window P@100 at IDS2018 seed 3 --- the spread is the honest uncertainty
@@ -860,9 +865,9 @@ budget for the deployment claim.
 
 \section{Conclusion}
 
-The contribution is a protocol and the pair of numbers it produces. Under strictly benign training the model separates every held-out family at node granularity ($0.9996 \pm 0.0001$, run E36; top configurations indistinguishable at recorded resolution), beats the strongest older-featured non-relational baseline by 4.8 points (E38 rank-mean vs E33, older-feature; the adopted arm is E36, see Section~III), and transfers to IDS2018 and CTU-13 (Neris clean; Virut/Rbot first windows not certifiably attack-free) using only target benign traffic (no target attack labels; target benign windows used for training and early stopping), and to UNSW-NB15 with only a target-side scaler refit; at edge granularity the measured configurations range 0.877--0.9645 in the 3-seed paired run on the Botnet target, part of that gap being label geometry. Node-level saturation (v2, on this capture) and edge fragility are two facts about one system, and reporting either alone tells half a story.
+The contribution is a protocol and the pair of numbers it produces. Under strictly benign training the model separates every held-out family at node granularity ($0.9996 \pm 0.0001$, run E36; top configurations indistinguishable at recorded resolution), beats the strongest older-feature non-relational baseline by 4.8 points (E38 rank-mean vs E33, older-feature; the adopted arm is E36, see Section~\ref{sec:protocol}), and transfers to IDS2018 and CTU-13 (Neris clean; Virut/Rbot first windows not certifiably attack-free) using only target benign traffic (no target attack labels; target benign windows used for training and early stopping), and to UNSW-NB15 with only a target-side scaler refit; at edge granularity the measured configurations range 0.877--0.9645 in the 3-seed paired run on the Botnet target, part of that gap being label geometry. Node-level saturation (v2, on this capture) and edge fragility are two facts about one system, and reporting either alone tells half a story.
 
-The adversarial result is the one to replicate. The detector is not fooled by added traffic, narrower ports, or realistic structural injection; it is fooled by rate. Within the tested envelope (\(\le\)2{,}000 added flows, 20/50 windows, 8/16 machines): stretching a sweep over five times the duration drives edge AUC to 0.06 in the canonical run; sixteen cooperating machines likewise evade, a re-run evades at 10 windows and 8 machines (identical direction, different absolute threshold). \textbf{All evasion-rate findings are single-canonical-run measurements, not replicated rates.} That points at rate-agnostic representations, or cross-window identity tracking, rather than ``more robust models''.
+The adversarial result is the one to replicate. The detector is not fooled by added traffic, narrower ports, or realistic injection; it is fooled by rate. Within the tested envelope ($\le$2{,}000 added flows, 20/50 windows, 8/16 machines): stretching a sweep over five times the duration drives edge AUC to 0.06 in the canonical run; sixteen cooperating machines likewise evade, a re-run evades at 10 windows and 8 machines (identical direction, different absolute threshold). \textbf{All evasion-rate findings are single-canonical-run measurements, not replicated rates.} That points at rate-agnostic representations, or cross-window identity tracking, rather than ``more robust models''.
 
 Six components were built, measured, and refused (one comparison withheld). Their
 absence from the final system is a result, and putting them beside the positive results helps build the evidence base a re-evaluation literature \cite{Wang2025} can use.

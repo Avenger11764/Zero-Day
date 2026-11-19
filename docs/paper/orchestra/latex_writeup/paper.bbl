@@ -118,7 +118,8 @@ S.~M. Alshehri, S.~A. Sharaf, and R.~A. Molla, ``Systematic review of graph
 C.~Wang, P.~Zheng, J.~Gui, C.~Hua, and W.~U. Hassan, ``{R+R}: From claims to
   crashes: A systematic re-evaluation of graph-based network intrusion
   detection systems,'' in \emph{Proc. Annual Computer Security Applications
-  Conf. (ACSAC)}, Honolulu, HI, USA, 2025, pp. 499--515.
+  Conf. (ACSAC)}, Honolulu, HI, USA, 2025, pp. 499--515, iEEE Xplore document
+  11392041; arXiv:2503.20281.
 
 \bibitem{Gama2014}
 J.~Gama, I.~{\v Z}liobait{\. e}, A.~Bifet, M.~Pechenizkiy, and A.~Bouchachia,
@@ -194,7 +195,7 @@ I.~Sharafaldin, A.~H. Lashkari, and A.~A. Ghorbani, ``Toward generating a new
 \bibitem{CSE2018}
 \BIBentryALTinterwordspacing
 ------, ``{CSE-CIC-IDS2018} on {AWS},'' Canadian Institute for Cybersecurity,
-  2018, [Online], accessed 19 Nov 2026. [Online]. Available:
+  2018, accessed 19 Nov 2026. [Online]. Available:
   \url{https://www.unb.ca/cic/datasets/ids-2018.html}
 \BIBentrySTDinterwordspacing
 
@@ -212,7 +213,7 @@ G.~Creech and J.~Hu, ``Generation of a new {IDS} test dataset: Time to retire
 \BIBentryALTinterwordspacing
 M.~Grimmer \emph{et~al.}, ``{LID-DS}: Leipzig intrusion detection data set,''
   HTWK Leipzig University of Applied Sciences and Leipzig University, 2019,
-  [Online], accessed 19 Nov 2026. [Online]. Available:
+  accessed 19 Nov 2026. [Online]. Available:
   \url{https://github.com/LID-DS/LID-DS}
 \BIBentrySTDinterwordspacing
 
