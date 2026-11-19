@@ -242,7 +242,7 @@ def fig_p100():
     ax.set_xticklabels(seeds, fontsize=6.8)
     ax.set_ylabel("P@100 / P@500, host-window unit")
     ax.set_ylim(0, 1.15)
-    ax.legend(frameon=False, loc="lower left", fontsize=6.4)
+    ax.legend(frameon=False, loc="upper left", fontsize=6.0)
     style(ax)
     ax.set_title("(b) free denominator, four seeds (IDS2018)", loc="left")
 
