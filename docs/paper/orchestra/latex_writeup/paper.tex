@@ -6,9 +6,6 @@
 \usepackage{array}
 \usepackage{url}
 \usepackage[hidelinks,pdftitle={Saturated Nodes, Fragile Edges: Evaluating Unsupervised Host-Graph Autoencoders on Held-Out Attack Families}]{hyperref}
-\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
-    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
-
 \newcommand{\pct}[1]{\ensuremath{#1\%}}
 \setlength{\tabcolsep}{4pt}
 \setlength{\textfloatsep}{4pt plus 1pt minus 2pt}
@@ -37,7 +34,7 @@ day of attack-free traffic enters training and each of seven attack families is
 scored as a separate unseen family (CICIDS2017, one lab-executed capture). The detector is a two-layer GraphSAGE
 autoencoder over directed host-communication graphs at 60\,s and 300\,s, fused
 by within-window rank. At node granularity it separates every family from benign
-traffic, with a cross-family mean area under the receiver operating characteristic (ROC) curve (AUC) of $0.9996 \\pm 0.0001$ over four seeds
+traffic, with a cross-family mean area under the receiver operating characteristic (ROC) curve (AUC) of $0.9996 \pm 0.0001$ ($\pm$ = seed standard deviation) over four seeds
 (run E36, adopted noisy-or; the three top configurations are indistinguishable at
 the 10$^{-3}$ resolution we claim), and beats the strongest non-relational
 baseline by 4.8 points (E38 rank-mean vs E33 multilayer-perceptron (MLP) autoencoder; older-feature, not
@@ -49,7 +46,7 @@ scorer pooled to the same
 records scores 0.5169 (one oracle construction; 99.43\% of the flows inside
 positive edges are not Botnet-labelled).
 We show that precision@100 at unique-host granularity is capped at
-$n_{\text{bad}}/100$ and, at recall@100 = 1.0 as here, carries no discriminative
+the number of labelled attacker hosts divided by 100 ($n_{\text{bad}}/100$) and, at recall@100 = 1.0 as here, carries no discriminative
 information when every configuration attains it; report six components that were built,
 measured, all refused or one comparison withheld; and show with a feature-preserving
 adversarial harness that the operative evasion lever is rate: stretching a sweep
