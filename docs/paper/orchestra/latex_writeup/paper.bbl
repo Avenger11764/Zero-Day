@@ -201,7 +201,7 @@ I.~Sharafaldin, A.~H. Lashkari, and A.~A. Ghorbani, ``Toward generating a new
 \bibitem{Garcia2014}
 S.~Garcia, M.~Grill, J.~Stiborek, and A.~Zunino, ``An empirical comparison of
   botnet detection methods,'' \emph{Computers \& Security}, vol.~45, pp.
-  100--123, 2014.
+  100--123, 2015, online-first May 2014; printed issue 2015.
 
 \bibitem{Creech2013}
 G.~Creech and J.~Hu, ``Generation of a new {IDS} test dataset: Time to retire
@@ -214,6 +214,11 @@ M.~Grimmer \emph{et~al.}, ``{LID-DS}: Leipzig intrusion detection data set,''
   HTWK Leipzig University of Applied Sciences and Leipzig University, 2019.
   [Online]. Available: \url{https://github.com/LID-DS/LID-DS}
 \BIBentrySTDinterwordspacing
+
+\bibitem{Sarhan2022}
+M.~Sarhan, S.~Layeghy, and M.~Portmann, ``Towards a standard feature set for
+  network intrusion detection system datasets,'' \emph{Mobile Networks and
+  Applications}, vol.~27, no.~1, pp. 357--370, 2022.
 
 \bibitem{Moustafa2015}
 N.~Moustafa and J.~Slay, ``{UNSW-NB15}: A comprehensive data set for network

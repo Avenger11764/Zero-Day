@@ -163,7 +163,7 @@ def fig_per_family():
     for yi, b in zip(y, base):
         ax.text(b - 0.002, yi + h / 2, f"{b:.3f}", va="center", ha="right",
                 fontsize=5.6, color="#3c3c3c")
-    ax.set_title("v1-era baselines vs host graph + fusion (same protocol)", loc="left")
+    ax.set_title("Host graph + fusion vs v1-era baselines (older features, same benign-only protocol)", loc="left")
     save(fig, "fig3_per_family")
 
 
