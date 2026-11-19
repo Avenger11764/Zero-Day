@@ -18,63 +18,46 @@ bibliography on page 9, which is within the IEEE convention that references do
 not count toward the 8-page ceiling. 0 undefined citations, 0 undefined
 references, 0 BibTeX warnings.
 
-## Layout
+## Verification passes
 
-| Path | Contents |
-|---|---|
-| `outline.json` | Stage 1. Section/subsection plan and table list. |
-| `literature_agent_output/references.bib` | Stage 2. 39 entries. |
-| `literature_agent_output/citation_map.json` | Stage 2. Key → title/year/venue → what it is cited for. |
-| `raw_materials/idea_dense.md` | Methodology notes, corrected against the code. |
-| `raw_materials/experimental_log.md` | Verified records with source files named inline. |
-| `raw_materials/figures/make_figures.py` | Generates all figures from logged values. |
-| `templates/ieee_conference/` | IEEEtran conference template guidance. |
-| `latex_writeup/paper.tex` | Stage 3–4. The paper itself. |
-| `latex_writeup/_verify.py` | Re-checks ~70 PDF-extracted values against source JSON/records. |
+**Round 1 (cold reviewer, no repo access).** 40 findings; 33 confirmed, 1
+refuted (flip-test ratios — random-feature baseline rate varies by k, so the
+printed ratios are consistent), 6 partial, plus 6 found only by comparing the
+paper to the repo. All fixable findings were corrected and machine-checked with
+`_verify.py` (0 failures).
 
-## Verification pass (2026-11-18/19)
+**Round 2 (same protocol, revised manuscript).** Findings acted on:
 
-An independent agent reviewed the manuscript cold (it was not permitted to read
-the repo). Findings were then verified against `experiments/**/*.json`,
-`detection/*.py` and the lab record. Disposition:
-
-**Fixed:** edge labels 26,382 positive edges / 129,768 flows / 736 Botnet (0.57%);
-0.7571→0.7569 (log-slip, JSON `e11_prior.DoS_rest` authoritative);
-±0.109/±0.0044 labelled v1 pipeline (RC-10/RC-21), not the v2 headline; edge
-range scoped to Botnet; "4.7 points" → 4.8 v2 (4.7 v1 retained with label);
-IDS2018 window metrics split by run (single original 0.01/0.508; 4-seed re-measure
-0.685±0.418/0.789±0.334); Table V's 443-slice AUCs labelled calibration failures;
-0.05%→0.06% for the CTU-13 bound (Virut 179/314,177 = 0.0570%); 85%→81.3%;
-flip-test baselines printed (0.0053/0.0219/0.0333/0.0132); Table IV (P@100)
-deleted — its host-window cells are unverifiable; fig 2 shows all ten bars; fig 5
-split per unit and relabelled; three never-referenced floats now referenced;
-"documented run" defined; arms defined (shipped 76-dim / revived 87-dim); Table
-VI caption scoped (IDS2018/CTU-13 no target tuning; UNSW recalibration single run);
-fig 3 axis truncation noted; AWTY wording fixed; Anomal-E re-grouped; UNSW cited as
-the NetFlow subset of UNSW-NB15; case/5-vs-6 component count reconciled; E30's
-bit-identical node/edge baseline flagged in-text as a bookkeeping defect and read
-as relative degradation.
-
-**Refuted:** R13 (flip-rate ratios). The random-feature flip rate varies by k
-(0.0053/0.0219/0.0333/0.0132), so 12.4×/3.6×/10.5×/24.6× are internally
-consistent.
-
-**Removed or replaced (unverifiable):** the `mean_m5a_rep` k-curve 0.7005→0.9660
-(no single artifact); `+0.057/3/4-seed Botnet ablation` claims were verified only
-against the RC-13 report card and kept with that label; "1,600 auxiliary edges"
-→ 2,187 (E91 matched-gap first positive point); per-config worst seeds now
-printed in VI-A.
-
-**Honesty gaps that remain:** baselines were fitted under v1-era features and
-were not re-fitted on v2, so the 4.8-point gain is an order-of-magnitude check;
-the host-window P@100 single-run number survives only because the filtering
-diagnostic ran under it; `RC-`-prefixed records are report cards in
-`report_cards.md`, not machine-readable JSON; the k=30 choice cannot be
-re-justified on v2 data; hardware/compute details are not stated per table.
+- FIXED (abstract/intro/conclusion): the edge range prints 0.877–0.9645 (tabulated
+  values only; 0.7149 stays an adversarial injection result); "identical features"
+  dropped (the baselines were never re-fitted on v2, so the 4.8-point gap is an
+  order-of-magnitude check); transfer claims rescoped to target benign-only
+  training (IDS2018 15 target-benign graphs; CTU-13 Virut 4 / Rbot 2); Virut
+  0.0570% bound replaces the "top 0.05%" claim.
+- FIXED (internal): §III/§VII rank-mean identity named (the 7e-4 cross-run gap is
+  E36-vs-E38 for rank-mean, not the adopted noisy-or); arms M5a/M5b defined; "v1" vs
+  "v2" defined (LogScaler 300 s vs 19-feature log(1+x) pipeline); "documented run"
+  and "report cards" defined; Table IV k=5 spreads labelled "not retained"; flip
+  test anchored (ADFA-LD host AE, checkpoint host_autoencoder_adfa.pt, threshold
+  tuned on the validation overlay, 228 true positives); Table V caption
+  rewritten (target benign only; UNSW single original run); Table VI gloss note
+  defines gate/refused/not shipped/loss; P@500 mean 0.788; Infiltration 0.9996;
+  print-verbatim adopted seeds 0.9996/0.9994/0.9996/0.9996; IDS2018 seed-3 named as
+  the binding case; Fig. 3 caption x-axis; Fig. 4/5 captions; Fig. 4 y-axis set to
+  "relative AUC (anchored at 0.8714)".
+- FIXED (availability and reproducibility): repository URL and artifact locations
+  stated; hardware model flagged as not centrally logged, not papered over.
+- UNVERIFIED IN THE REPO (accepted, kept flagged): the 0.8423 AutoGraphAD
+  comparator — kept with a provenance warning; [18] ISQED 2024, [20] ACSAC 2025,
+  [25] NCA 2025 venue years — unverifiable offline, flagged for camera-ready.
+- REMAINING STRUCTURE NOTES: placeholder author block; acknowledgment is a TODO;
+  9 pages in total (8 body + references page).
 
 ## Known gaps before submission
 
 - Author block is a placeholder (`TODO(authors)`).
 - Acknowledgment placeholder: "To be completed before submission."
 - `LID-DS` is cited as `@misc` with a repository URL; no venue claimed.
-- Connection-level comparison is a same-unit loss, not a re-implementation.
+- Connection-level loss uses a comparator whose provenance is not in the repo.
+- Reproducibility: hardware model and library versions are not centrally logged;
+  flagged in-text rather than papered over.

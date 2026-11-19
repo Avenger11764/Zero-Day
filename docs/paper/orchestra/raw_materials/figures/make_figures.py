@@ -179,7 +179,7 @@ def fig_adversarial():
     ax.plot(edges, edge_auc, "o-", color=C_OURS, ms=3.4, lw=1.2, label="injected edges (0-20)")
     ax.plot(nodes, node_auc, "s--", color=C_ACC, ms=3.2, lw=1.2, label="injected nodes (0-8)")
     ax.set_xlabel("spurious units injected")
-    ax.set_ylabel("AUC (edge / node unit-matched)")
+    ax.set_ylabel("relative AUC (anchored at 0.8714)")
     ax.set_ylim(0.68, 0.90)
     ax.legend(frameon=False)
     style(ax)

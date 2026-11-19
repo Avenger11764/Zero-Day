@@ -1,2 +1,8 @@
 # Local session state (roam captures subagent transcripts here); never commit.
 .opencode/
+
+# Build noise (regenerable via pdflatex)
+*.aux
+*.out
+*.log
+*.blg
