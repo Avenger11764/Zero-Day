@@ -1,0 +1,57 @@
+{
+  "figures": [
+    {
+      "filename": "fig1_architecture.png",
+      "pdf": "fig1_architecture.pdf",
+      "title": "Detector pipeline",
+      "description": "Vertical flow diagram with six stages: flows with src/dst/port/bytes/time; clock-based 60 s and 300 s windows; directed host-communication graph G_t=(V,E_t); two-layer GraphSAGE autoencoder with 8-d embedding and MSE score; rank fusion across windows (noisy-or, rank-mean); and the two reporting units (host rank and alert queue). Two side callouts: the autoencoder's weights and scaler are fitted on benign-only training with a 20% Monday hold-out, and node level measures model quality while edge level measures operational alert-queue quality, the two never being pooled.",
+      "width_fraction": 0.48,
+      "placement": "Section IV (Method), single column"
+    },
+    {
+      "filename": "fig2_fusion_ablation.png",
+      "pdf": "fig2_fusion_ablation.pdf",
+      "title": "Fusion ablation",
+      "description": "Horizontal bar chart of eight fusion configurations with error bars over four seeds. Values from top to bottom: noisy-or with revived arm 0.9996, revived arm inside 60 s+300 s 0.9996, 60 s+300 s rank mean 0.9990, 60 s+300 s rank max 0.9979, 300 s alone 0.9978, 60 s alone 0.9971, three-way with shipped flow arm 0.9862, shipped flow arm only 0.9499. x axis starts at 0.94 to make the differences visible; shaded bars mark configurations without the revived arm.",
+      "width_fraction": 0.48,
+      "placement": "Section VI-A (Results), single column"
+    },
+    {
+      "filename": "fig3_per_family.png",
+      "pdf": "fig3_per_family.pdf",
+      "title": "Per-family comparison against non-relational baselines",
+      "description": "Horizontal grouped bar chart, seven held-out families. Grey bars are the best non-relational baseline on identical features (PortScan 0.952, DDoS 0.963, Botnet 0.933, Infiltration 0.956, WebAttacks 0.989, Patator 0.986, DoS 0.944); blue bars are the host-graph model with multi-window fusion (0.9999, 1.0000, 0.9987, 0.9996, 1.0000, 1.0000, 1.0000). x axis spans 0.90 to 1.01.",
+      "width_fraction": 0.48,
+      "placement": "Section VI-B (Results), single column"
+    },
+    {
+      "filename": "fig4_adversarial.png",
+      "pdf": "fig4_adversarial.pdf",
+      "title": "Adversarial stress",
+      "description": "Two panels. (a) AUC against number of spurious neighbours injected: injected edges (circles, solid) fall 0.8714, 0.8553, 0.8395, 0.8191, 0.8088, 0.7149 at 0,1,2,5,10,20 edges; injected nodes (squares, dashed) fall 0.8714, 0.8523, 0.8253, 0.7948, 0.7317 at 0,1,2,4,8 nodes. (b) edge AUC against temporal dilation of the same sweep, with a dotted chance line at 0.5: 60 s window 0.8714, 0.3578, 0.0637, 0.0651 at x1,x2,x5,x10; 300 s window 0.9589, 0.4390, 0.0990 at x1,x2,x5.",
+      "width_fraction": 1.0,
+      "placement": "Section VI-F (Results), figure* across both columns"
+    },
+    {
+      "filename": "fig5_p100_cap.png",
+      "pdf": "fig5_p100_cap.pdf",
+      "title": "P@100 is fixed by the base rate",
+      "description": "Two panels. (a) scatter of unique-host P@100 against number of attacker hosts, with points at (1, 0.010) five times, (2, 0.020) and (8, 0.080), lying exactly on the dashed identity line y = n_bad/100. (b) bar chart of P@100 at host-window unit by family: PortScan 0.110, DDoS 0.430, Botnet 0.390, WebAttacks 0.330, Patator 0.040, DoS 0.300, Infiltration 0.090.",
+      "width_fraction": 1.0,
+      "placement": "Section VI-C (Results), figure* across both columns"
+    },
+    {
+      "filename": "fig6_host_pillar.png",
+      "pdf": "fig6_host_pillar.pdf",
+      "title": "Host syscall pillar",
+      "description": "Two panels sharing a y axis from 0.60 to 0.90. (a) ADFA-LD, four seeds: sequence autoencoder 0.7768 (visible thin error bar), HMM control 0.7217, sequence autoencoder with a longer epoch grid 0.8340. (b) LID-DS, four seeds: sequence autoencoder 0.7709 with error bar, count-only autoencoder of the same capacity 0.7226 with a visibly larger error bar.",
+      "width_fraction": 1.0,
+      "placement": "Section VI-E (Results), figure* across both columns"
+    }
+  ],
+  "notes": [
+    "All numeric values plotted here are the same values tabulated in the paper and traceable to docs/paper/orchestra/raw_materials/experimental_log.md.",
+    "Figures are vector PDF for LaTeX; PNG copies are generated for review.",
+    "Do not describe any figure as showing more than the listed series."
+  ]
+}

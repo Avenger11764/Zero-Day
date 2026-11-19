@@ -1,0 +1,278 @@
+{
+ "count": 39,
+ "entries": {
+  "Debar1999": {
+   "type": "article",
+   "title": "Towards a taxonomy of intrusion-detection systems",
+   "year": "1999",
+   "venue": "Computer Networks",
+   "cited_for": "anomaly-detection taxonomy"
+  },
+  "Axelsson2000": {
+   "type": "techreport",
+   "title": "Intrusion Detection Systems: A Survey and Taxonomy",
+   "year": "2000",
+   "venue": "",
+   "cited_for": "intrusion-detection taxonomy"
+  },
+  "Chandola2009": {
+   "type": "article",
+   "title": "Anomaly detection: A survey",
+   "year": "2009",
+   "venue": "ACM Computing Surveys",
+   "cited_for": "anomaly-detection framing"
+  },
+  "Sommer2010": {
+   "type": "inproceedings",
+   "title": "Outside the closed world: On using machine learning for network intrusion detection",
+   "year": "2010",
+   "venue": "Proc. IEEE Symposium on Security and Privacy",
+   "cited_for": "why ML evaluation for NIDS is hard"
+  },
+  "Sharafaldin2018": {
+   "type": "inproceedings",
+   "title": "Toward generating a new intrusion detection dataset and intrusion traffic characterization",
+   "year": "2018",
+   "venue": "Proc. 4th Int. Conf. Information Systems Security and Privacy (ICISSP)",
+   "cited_for": "CICIDS2017 dataset"
+  },
+  "CSE2018": {
+   "type": "misc",
+   "title": "{CSE-CIC-IDS2018} on {AWS}",
+   "year": "2018",
+   "venue": "Canadian Institute for Cybersecurity",
+   "cited_for": "CSE-CIC-IDS2018 dataset"
+  },
+  "Garcia2014": {
+   "type": "article",
+   "title": "An empirical comparison of botnet detection methods",
+   "year": "2014",
+   "venue": "Computers \\& Security",
+   "cited_for": "CTU-13 dataset and botnet-detection pitfalls"
+  },
+  "Moustafa2015": {
+   "type": "inproceedings",
+   "title": "{UNSW-NB15}: A comprehensive data set for network intrusion detection systems",
+   "year": "2015",
+   "venue": "Proc. Military Communications and Information Systems Conf. (MilCIS)",
+   "cited_for": "UNSW-NB15 dataset"
+  },
+  "Liu2008": {
+   "type": "inproceedings",
+   "title": "Isolation forest",
+   "year": "2008",
+   "venue": "Proc. 8th IEEE Int. Conf. Data Mining (ICDM)",
+   "cited_for": "isolation-forest baseline"
+  },
+  "An2015": {
+   "type": "techreport",
+   "title": "Variational autoencoder based anomaly detection using reconstruction probability",
+   "year": "2015",
+   "venue": "",
+   "cited_for": "reconstruction-based anomaly detection"
+  },
+  "Sakurada2014": {
+   "type": "inproceedings",
+   "title": "Anomaly detection using autoencoders with nonlinear dimensionality reduction",
+   "year": "2014",
+   "venue": "Proc. MLSDA 2014 2nd Workshop on Machine Learning for Sensory Data Analysis",
+   "cited_for": "autoencoder anomaly detection"
+  },
+  "Mirsky2018": {
+   "type": "inproceedings",
+   "title": "Kitsune: An ensemble of autoencoders for online network intrusion detection",
+   "year": "2018",
+   "venue": "Proc. Network and Distributed System Security Symposium (NDSS)",
+   "cited_for": "per-flow ensemble baseline bar"
+  },
+  "Hamilton2017": {
+   "type": "inproceedings",
+   "title": "Inductive representation learning on large graphs",
+   "year": "2017",
+   "venue": "Proc. Advances in Neural Information Processing Systems (NeurIPS)",
+   "cited_for": "GraphSAGE"
+  },
+  "Kipf2017": {
+   "type": "inproceedings",
+   "title": "Semi-supervised classification with graph convolutional networks",
+   "year": "2017",
+   "venue": "Proc. Int. Conf. Learning Representations (ICLR)",
+   "cited_for": "GCN, and why degree renormalisation hurts here"
+  },
+  "Paudel2022": {
+   "type": "inproceedings",
+   "title": "{PIKACHU}: Temporal walk based dynamic graph embedding for network anomaly detection",
+   "year": "2022",
+   "venue": "Proc. IEEE/IFIP Network Operations and Management Symp. (NOMS)",
+   "cited_for": "temporal-walk dynamic graph embedding"
+  },
+  "King2022": {
+   "type": "inproceedings",
+   "title": "Euler: Detecting network lateral movement via scalable temporal graph link prediction",
+   "year": "2022",
+   "venue": "Proc. Network and Distributed System Security Symposium (NDSS)",
+   "cited_for": "lateral movement via temporal link prediction"
+  },
+  "Lo2022": {
+   "type": "inproceedings",
+   "title": "{E-GraphSAGE}: A graph neural network based intrusion detection system for {IoT}",
+   "year": "2022",
+   "venue": "Proc. IEEE/IFIP Network Operations and Management Symp. (NOMS)",
+   "cited_for": "E-GraphSAGE"
+  },
+  "Caville2022": {
+   "type": "article",
+   "title": "{Anomal-E}: A self-supervised network intrusion detection system based on graph neural networks",
+   "year": "2022",
+   "venue": "Knowledge-Based Systems",
+   "cited_for": "Anomal-E"
+  },
+  "Gu2024": {
+   "type": "inproceedings",
+   "title": "Always be pre-training: Representation learning for network intrusion detection with {GNNs}",
+   "year": "2024",
+   "venue": "Proc. Int. Symp. Quality Electronic Design (ISQED)",
+   "cited_for": "pre-training for graph NIDS"
+  },
+  "Jia2024": {
+   "type": "inproceedings",
+   "title": "{MAGIC}: Detecting advanced persistent threats via masked graph representation learning",
+   "year": "2024",
+   "venue": "Proc. 33rd USENIX Security Symposium",
+   "cited_for": "provenance-graph APT detection"
+  },
+  "Wang2022": {
+   "type": "article",
+   "title": "{ThreaTrace}: Detecting and tracing host-based threats in node level through provenance graph learning",
+   "year": "2022",
+   "venue": "IEEE Trans. Information Forensics and Security",
+   "cited_for": "provenance host-level threat detection"
+  },
+  "Han2020": {
+   "type": "inproceedings",
+   "title": "{UNICORN}: Runtime provenance-based detector for advanced persistent threats",
+   "year": "2020",
+   "venue": "Proc. Network and Distributed System Security Symposium (NDSS)",
+   "cited_for": "provenance-based APT detection"
+  },
+  "Wang2025": {
+   "type": "inproceedings",
+   "title": "{R+R}: From claims to crashes: A systematic re-evaluation of graph-based network intrusion detection systems",
+   "year": "2025",
+   "venue": "Proc. Annual Computer Security Applications Conf. (ACSAC)",
+   "cited_for": "re-evaluation of graph-NIDS claims"
+  },
+  "Alshehri2025": {
+   "type": "article",
+   "title": "Systematic review of graph neural network for malicious attack detection",
+   "year": "2025",
+   "venue": "Information",
+   "cited_for": "graph-NIDS survey, protocol heterogeneity"
+  },
+  "Venturi2024": {
+   "type": "misc",
+   "title": "Problem space structural adversarial attacks for network intrusion detection systems based on graph neural networks",
+   "year": "2024",
+   "venue": "",
+   "cited_for": "problem-space structural attacks on graph NIDS"
+  },
+  "Galli2025": {
+   "type": "inproceedings",
+   "title": "Defending network intrusion detection systems based on graph neural networks against structural adversarial attacks",
+   "year": "2025",
+   "venue": "Proc. 23rd IEEE Int. Symp. Network Computing and Applications (NCA)",
+   "cited_for": "defence against structural attacks"
+  },
+  "Gama2014": {
+   "type": "article",
+   "title": "A survey on concept drift adaptation",
+   "year": "2014",
+   "venue": "ACM Computing Surveys",
+   "cited_for": "concept drift adaptation"
+  },
+  "Lundberg2017": {
+   "type": "inproceedings",
+   "title": "A unified approach to interpreting model predictions",
+   "year": "2017",
+   "venue": "Proc. Advances in Neural Information Processing Systems (NIPS)",
+   "cited_for": "SHAP"
+  },
+  "Apruzzese2023": {
+   "type": "inproceedings",
+   "title": "Real attackers don't compute gradients: Bridging the gap between adversarial {ML} research and practice",
+   "year": "2023",
+   "venue": "Proc. 1st IEEE Conf. Secure and Trustworthy Machine Learning (SaTML)",
+   "cited_for": "feature-space adversarial ML vs real attackers"
+  },
+  "Vitorino2023": {
+   "type": "inproceedings",
+   "title": "An adversarial robustness benchmark for enterprise network intrusion detection",
+   "year": "2023",
+   "venue": "Proc. 16th Int. Symp. Foundations and Practice of Security (FPS)",
+   "cited_for": "adversarial robustness benchmark"
+  },
+  "Sharon2022": {
+   "type": "article",
+   "title": "{TANTRA}: Timing-based adversarial network traffic reshaping attack",
+   "year": "2022",
+   "venue": "IEEE Trans. Information Forensics and Security",
+   "cited_for": "timing-only evasion"
+  },
+  "Vitorino2022": {
+   "type": "article",
+   "title": "Adaptative perturbation patterns: Realistic adversarial learning for robust intrusion detection",
+   "year": "2022",
+   "venue": "Future Internet",
+   "cited_for": "realistic perturbation patterns"
+  },
+  "Zhang2025": {
+   "type": "inproceedings",
+   "title": "Continual learning with strategic selection and forgetting for network intrusion detection",
+   "year": "2025",
+   "venue": "Proc. IEEE Int. Conf. Computer Communications (INFOCOM)",
+   "cited_for": "continual learning for NIDS"
+  },
+  "Yang2024": {
+   "type": "inproceedings",
+   "title": "{ReCDA}: Concept drift adaptation with representation enhancement for network intrusion detection",
+   "year": "2024",
+   "venue": "Proc. 30th ACM SIGKDD Conf. Knowledge Discovery and Data Mining",
+   "cited_for": "concept drift adaptation for NIDS"
+  },
+  "Gaspar2024": {
+   "type": "article",
+   "title": "Explainable {AI} for intrusion detection systems: {LIME} and {SHAP} applicability on multi-layer perceptron",
+   "year": "2024",
+   "venue": "IEEE Access",
+   "cited_for": "XAI fidelity for IDS"
+  },
+  "Slack2020": {
+   "type": "inproceedings",
+   "title": "Fooling {LIME} and {SHAP}: Adversarial attacks on post hoc explanation methods",
+   "year": "2020",
+   "venue": "Proc. AAAI/ACM Conf. AI, Ethics, and Society (AIES)",
+   "cited_for": "post-hoc explanations are attackable"
+  },
+  "Creech2013": {
+   "type": "inproceedings",
+   "title": "Generation of a new {IDS} test dataset: Time to retire the {KDD} collection",
+   "year": "2013",
+   "venue": "Proc. IEEE Wireless Communications and Networking Conf. (WCNC)",
+   "cited_for": "ADFA-LD dataset"
+  },
+  "LidDS2019": {
+   "type": "misc",
+   "title": "{LID-DS}: Leipzig Intrusion Detection Data Set",
+   "year": "2019",
+   "venue": "University of Hamburg / HTWK Leipzig",
+   "cited_for": "LID-DS dataset"
+  },
+  "Gretton2012": {
+   "type": "article",
+   "title": "A kernel two-sample test",
+   "year": "2012",
+   "venue": "Journal of Machine Learning Research",
+   "cited_for": "kernel two-sample test (MMD)"
+  }
+ }
+}

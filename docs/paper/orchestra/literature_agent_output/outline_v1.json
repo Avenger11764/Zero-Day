@@ -1,0 +1,313 @@
+{
+  "title": "Saturated Nodes, Fragile Edges: Evaluating Unsupervised Host-Graph Autoencoders on Held-Out Attack Families",
+  "venue": "IEEE conference (IEEEtran, conference option), 8-page limit",
+  "thesis": "Under a strictly benign-only training regime a host-graph autoencoder separates all seven CICIDS2017 attack families at node level, but the operational edge-level queue is far weaker, and a large part of that gap is a property of label semantics rather than model error. Report both units, and report the components that failed.",
+  "abstract_plan": {
+    "problem": "Unsupervised anomaly detection is the standard answer to zero-day detection, but the standard evaluation leaks attack traffic into training or evaluates on a random split of the same families.",
+    "method": "A benign-only, held-out-family protocol; a two-layer GraphSAGE autoencoder over directed host-communication graphs at 60 s and 300 s; rank fusion across windows; a host syscall autoencoder as a second pillar; and a feature-preserving adversarial harness.",
+    "results": ["node-level mean AUC 0.9997 over seven families and four seeds",
+                "external transfer to IDS2018 and CTU-13 without tuning",
+                "slow-drip evasion collapses edge AUC from 0.87 to 0.06 while camouflage does nothing"],
+    "limitation": "The node/edge gap, the label-semantics ceiling on edge targets, and three components that were built, measured and refused."
+  },
+  "sections": [
+    {
+      "section_title": "Introduction",
+      "subsections": [
+        {
+          "subsection_title": "The evaluation problem",
+          "points": [
+            "Signature matching is structurally blind to unseen families; anomaly detection is the standard answer.",
+            "The standard evaluation answers a different question: train on mixtures containing attacks, or split the same attack randomly.",
+            "Contribution 1: a benign-only, held-out-family protocol that reports node-level and edge-level granularity separately and never pools them."
+          ],
+          "citation_candidates": ["Debar1999", "Axelsson2000", "Chandola2009", "Sommer2010"]
+        },
+        {
+          "subsection_title": "What we find",
+          "points": [
+            "Node level saturates: 0.9997 mean over seven families, four seeds, and it beats the best non-relational baseline on identical features by 4.7 points.",
+            "Edge level does not: the alert queue ranges 0.71-0.96 depending on family and operator, and on Botnet 99.43% of positive edges carry no attack traffic, capping any per-flow detector at 0.5169.",
+            "P@100 at unique-host level equals n_bad/100 exactly, so it is a restatement of the base rate, not a model metric.",
+            "The detector is evadable by one mechanism only: rate. Stretching the same sweep over 5x the time drives edge AUC to 0.06; adding cover traffic or narrowing ports does nothing.",
+            "Three components were built, measured and refused: v3 features, the temporal arm, and the drift monitor as a detector."
+          ],
+          "citation_candidates": ["Mirsky2018", "Hamilton2017", "Lo2022", "Caville2022"]
+        },
+        {
+          "subsection_title": "Contributions",
+          "points": [
+            "A protocol, not a leaderboard number.",
+            "A quantified statement of what the metric units mean, including the label-semantics ceiling.",
+            "A feature-preserving adversarial harness that separates structural evasion from feature evasion.",
+            "Negative results reported in the same place as positive ones."
+          ],
+          "citation_candidates": ["Apruzzese2023", "Vitorino2023"]
+        }
+      ]
+    },
+    {
+      "section_title": "Related Work",
+      "subsections": [
+        {
+          "subsection_title": "Anomaly detection for intrusion detection",
+          "points": [
+            "Taxonomies and the classical framing of anomaly detection.",
+            "Reconstruction-based detectors: autoencoders, variational autoencoders, isolation forests.",
+            "Kitsune as the canonical per-flow ensemble and the baseline the field treats as the thing to beat."
+          ],
+          "citation_candidates": ["Debar1999", "Axelsson2000", "Chandola2009", "Liu2008", "Sakurada2014", "An2015", "Mirsky2018"]
+        },
+        {
+          "subsection_title": "Graph-based network intrusion detection",
+          "points": [
+            "GraphSAGE and GCN as the two message-passing primitives; why degree heterogeneity matters here.",
+            "E-GraphSAGE and Anomal-E as the closest IoT/NIDS graph autoencoders.",
+            "PIKACHU as a temporal-walk dynamic-graph embedding and the reported bar on CICIDS2017; its numbers rest on labelled APT captures and are not held-out-family results.",
+            "EULER for lateral movement via temporal link prediction.",
+            "Provenance-graph systems (MAGIC, ThreaTrace, Unicorn) as the host-side analogue.",
+            "AWTY pre-training, and the systematic re-evaluation literature that shows many graph-NIDS claims do not survive re-implementation."
+          ],
+          "citation_candidates": ["Hamilton2017", "Kipf2017", "Lo2022", "Caville2022", "Paudel2022", "King2022", "Jia2024", "Wang2022", "Han2020", "Gu2024", "Wang2025", "Alshehri2025"]
+        },
+        {
+          "subsection_title": "Drift, adversarial robustness and explanation",
+          "points": [
+            "Concept drift adaptation as a mature literature that has not been connected to held-out-family NIDS evaluation.",
+            "Problem-space adversarial attacks on graph NIDS, and the defence line that follows them.",
+            "Timing-only evasion and realistic-perturbation constraints.",
+            "SHAP and the demonstration that post-hoc explanations are themselves attackable, which is why a faithfulness test is reported here rather than an explanation figure."
+          ],
+          "citation_candidates": ["Gama2014", "Yang2024", "Zhang2025", "Venturi2024", "Galli2025", "Sharon2022", "Vitorino2022", "Lundberg2017", "Slack2020", "Gaspar2024"]
+        }
+      ]
+    },
+    {
+      "section_title": "Evaluation Protocol",
+      "subsections": [
+        {
+          "subsection_title": "Benign-only training and held-out families",
+          "points": [
+            "Only Monday enters training, early stopping and scaler fitting.",
+            "Each of seven families is a separate binary problem against benign traffic, full files, no sampling.",
+            "Why a random split is not a zero-day evaluation."
+          ],
+          "citation_candidates": ["Sommer2010", "Sharafaldin2018"]
+        },
+        {
+          "subsection_title": "Two units and a no-regression rule",
+          "points": [
+            "Node level answers 'does the model rank hosts correctly'; edge level answers 'is the alert queue usable'.",
+            "A configuration is adopted only if best-or-tied on every family in every seed.",
+            "Paired tests over seeds rather than differences of means.",
+            "The measured band is configuration-dependent and is quoted per claim."
+          ],
+          "citation_candidates": ["Gama2014"]
+        }
+      ]
+    },
+    {
+      "section_title": "Method",
+      "subsections": [
+        {
+          "subsection_title": "Host-communication graph",
+          "points": [
+            "Nodes are hosts; edges are directed and aggregated per (src,dst) pair per window.",
+            "Windows are clock-based because '200 peers in 60 s' is a rate; row-count chunking would make the same sweep look different on a busy day.",
+            "Eight base node features and eleven shape features (19 total), with the reason each shape feature exists.",
+            "Why the 79-column CICIDS release cannot be used for this: no IP columns, and the builder raises rather than degrading silently."
+          ],
+          "citation_candidates": ["Sharafaldin2018", "Lashkari2017"]
+        },
+        {
+          "subsection_title": "Graph autoencoder and scaling",
+          "points": [
+            "Two SAGEConv layers to an 8-d latent, MLP decoder, per-node MSE; SAGEConv rather than GCN because symmetric normalisation erases the degree signal.",
+            "Edge score is the mean of endpoint node scores because the alert schema is per pair.",
+            "log1p before min-max: plain min-max maps the busiest host to 1.0 and squashes everything else; log1p raised P@100 from 0.250 to 0.413.",
+            "Node score is reported at node unit and edge score at edge unit; they are never mixed."
+          ],
+          "citation_candidates": ["Hamilton2017", "Kipf2017", "Sakurada2014"]
+        },
+        {
+          "subsection_title": "Multi-window fusion",
+          "points": [
+            "Scores are converted to within-window percentile ranks before fusion.",
+            "Operators: rank mean, rank max, noisy-or; noisy-or is the non-regression rule but is batch-only.",
+            "Why rank calibration rather than raw score averaging."
+          ],
+          "citation_candidates": []
+        },
+        {
+          "subsection_title": "Cosine edge augmentation and port conditioning",
+          "points": [
+            "k nearest neighbours by cosine similarity on log1p features, auxiliary edges with zero edge attributes.",
+            "Family-dependent effect: helps sparse families, slightly hurts already-dense ones; a matched-edge-count random control bounds the similarity claim.",
+            "Port-conditioned scoring fixes a dense-subgraph blind spot at TCP/443."
+          ],
+          "citation_candidates": ["Venturi2024"]
+        },
+        {
+          "subsection_title": "Host syscall pillar",
+          "points": [
+            "Vocabulary pinned from benign traces only; histogram plus unknown mass, log length and unique-rate.",
+            "Bottleneck autoencoder over that vector, MSE scoring.",
+            "Controls: an HMM sequence model and a count-only autoencoder of identical capacity."
+          ],
+          "citation_candidates": ["Creech2013", "LidDS2019"]
+        },
+        {
+          "subsection_title": "Drift monitor and explanation",
+          "points": [
+            "Shipped monitor is a mean-shift test on three score streams with per-stream baselines; it is an observability signal, not a detector.",
+            "A kernel two-sample statistic (MMD with median-heuristic bandwidth) was also evaluated and is reported as a negative.",
+            "SHAP per alert, with a flip test for faithfulness rather than a picture of an explanation."
+          ],
+          "citation_candidates": ["Gretton2012", "Lundberg2017", "Slack2020", "Gaspar2024"]
+        }
+      ]
+    },
+    {
+      "section_title": "Experimental Setup",
+      "subsections": [
+        {
+          "subsection_title": "Datasets",
+          "points": [
+            "CICIDS2017 GeneratedLabelledFlows, seven families, Monday benign only.",
+            "CSE-CIC-IDS2018 (LOIC-HTTP day) and CTU-13 (Neris, Virut, Rbot) for transfer.",
+            "ADFA-LD and LID-DS for the host pillar; NF-UNSW-NB15-v2 for cross-network adaptation and the connection-level control.",
+            "Label quirks that change the threat model: Patator direction inversion, CTU-13 label inflation, UNSW IP degeneracy."
+          ],
+          "citation_candidates": ["Sharafaldin2018", "CSE2018", "Garcia2014", "Moustafa2015", "Creech2013", "LidDS2019"]
+        },
+        {
+          "subsection_title": "Baselines and reproducibility",
+          "points": [
+            "PCA reconstruction, isolation forest and a plain MLP autoencoder on the same feature matrices and the same protocol.",
+            "Determinism: cudnn flags alone did not pin SAGEConv's scatter; deterministic algorithms are required, at ~10x training cost.",
+            "Device sensitivity is a reproducibility hazard: the same seed gave 0.5048 on CPU and 0.9948 on GPU before the flags."
+          ],
+          "citation_candidates": ["Liu2008", "An2015"]
+        }
+      ]
+    },
+    {
+      "section_title": "Results",
+      "subsections": [
+        {
+          "subsection_title": "Held-out family detection and fusion ablation",
+          "points": [
+            "Report the 10-configuration table and Figure 2.",
+            "Fusion's defensible benefit is variance, not mean: the worst fused seed beats the worst single-window seed.",
+            "The shipped flow arm hurts fusion while the revived one helps; same label, different models."
+          ],
+          "citation_candidates": []
+        },
+        {
+          "subsection_title": "Relations versus features",
+          "points": [
+            "Baselines on identical features: 0.9357, 0.9417, 0.9517 against 0.9997.",
+            "Gains concentrate on topological families and vanish on flow-visible ones, which is the mechanism check.",
+            "Corollary: shape features alone reach ~0.95, so the claim is aggregation plus relations."
+          ],
+          "citation_candidates": ["Lo2022", "Caville2022"]
+        },
+        {
+          "subsection_title": "The P@100 unit problem and the edge ceiling",
+          "points": [
+            "P@100 at unique-host unit equals n_bad/100 by construction.",
+            "Edge-level Botnet: 0.7005 at k=0 to 0.9649 at k=30, with a plateau from k=30 to k=80.",
+            "The label-semantics ceiling of 0.5169 and the 736-of-26000 flow statistic.",
+            "Filtering small windows does not change P@100; the top-of-queue noise is background shift, not degenerate windows."
+          ],
+          "citation_candidates": []
+        },
+        {
+          "subsection_title": "External transfer",
+          "points": [
+            "IDS2018: all ten attackers inside the top 35 of 32,935 hosts in every seed.",
+            "CTU-13: infected host in the top 0.05% on all three scenarios; the inflated malicious set makes recall@100 meaningless there.",
+            "UNSW: the scaler, not the weights, is the transfer lever; +0.255 AUC from refitting it."
+          ],
+          "citation_candidates": ["Garcia2014", "CSE2018", "Moustafa2015"]
+        },
+        {
+          "subsection_title": "Host pillar",
+          "points": [
+            "ADFA-LD: 0.7768 against an HMM control at 0.7217; 0.8340 with a longer grid.",
+            "LID-DS: 0.7709 against a count-only control at 0.7226.",
+            "Both deltas are modest and the honest reading is that sequence content adds signal but the pillar is not yet at network-pillar quality."
+          ],
+          "citation_candidates": ["Creech2013", "LidDS2019"]
+        },
+        {
+          "subsection_title": "Adversarial stress",
+          "points": [
+            "Harness synthesises attacks from untouched benign flows, rewriting only addresses and timestamps, so feature-level evasion is removed by construction.",
+            "Cover traffic and port narrowing never evade; slow scan at 50x and 16 machines do.",
+            "Temporal dilation collapses detection; burst position is irrelevant, so the mechanism is rate, not shape.",
+            "Structural injection is gradual and monotone, not a cliff."
+          ],
+          "citation_candidates": ["Sharon2022", "Venturi2024", "Apruzzese2023"]
+        },
+        {
+          "subsection_title": "Explanation faithfulness and drift",
+          "points": [
+            "Flip test: removing top-k attributed features moves 12-25x more alerts across threshold than removing random features.",
+            "Non-monotonicity between k=3 and k=5 is reported rather than smoothed.",
+            "Drift monitor as an attack detector: 0.00-0.31 AUC. Reported as a negative and replaced by its honest role."
+          ],
+          "citation_candidates": ["Lundberg2017", "Slack2020", "Gretton2012"]
+        }
+      ]
+    },
+    {
+      "section_title": "Discussion and Limitations",
+      "subsections": [
+        {
+          "subsection_title": "What the numbers license",
+          "points": [
+            "Node-level AUC on a testbed capture is not an operational claim.",
+            "Edge-level AUC on a host-labelled dataset is dominated by label geometry.",
+            "The transfer results move from 'testbed' to 'real capture' and the numbers drop accordingly, which is the useful part."
+          ],
+          "citation_candidates": ["Sommer2010"]
+        },
+        {
+          "subsection_title": "Threats to validity",
+          "points": [
+            "Single testbed for the headline; CICIDS2017 capture properties.",
+            "Seed and device sensitivity; the measured band is configuration-dependent.",
+            "k=30 is a plateau point tuned on CICIDS only.",
+            "Host pillar evaluated on two datasets with small attack sets.",
+            "No live deployment; batch-only fusion cannot score an isolated alert."
+          ],
+          "citation_candidates": ["Wang2025"]
+        }
+      ]
+    },
+    {
+      "section_title": "Conclusion",
+      "subsections": [
+        {
+          "subsection_title": "",
+          "points": [
+            "The protocol is the contribution; the detector is one instantiation.",
+            "Node saturation and edge fragility are two facts about one system and must be reported together.",
+            "The evasive mechanism is rate, which sets the next research question: rate-agnostic representations or cross-window tracking."
+          ],
+          "citation_candidates": []
+        }
+      ]
+    }
+  ],
+  "tables": [
+    {"id": "tab_dataset", "placement": "Section V", "content": "Datasets: role, unit, training split, evaluation split, known label quirk"},
+    {"id": "tab_fusion", "placement": "Section VI-A", "content": "Fusion ablation, 10 configurations, 4 seeds, node level"},
+    {"id": "tab_perfamily", "placement": "Section VI-A", "content": "Per-family node-level AUC, hosts, attacker count, worst attacker rank"},
+    {"id": "tab_external", "placement": "Section VI-D", "content": "External transfer across IDS2018, CTU-13 and UNSW"},
+    {"id": "tab_host", "placement": "Section VI-E", "content": "Host pillar against controls"},
+    {"id": "tab_harness", "placement": "Section VI-F", "content": "Named evasion techniques, threshold and cost"},
+    {"id": "tab_refused", "placement": "Section VI-G", "content": "Components built and refused, with the measurement that refused them"}
+  ]
+}
