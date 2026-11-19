@@ -163,7 +163,7 @@ def fig_per_family():
     for yi, b in zip(y, base):
         ax.text(b - 0.002, yi + h / 2, f"{b:.3f}", va="center", ha="right",
                 fontsize=5.6, color="#3c3c3c")
-    ax.set_title("Same features, with and without relations", loc="left")
+    ax.set_title("v1-era baselines vs host graph + fusion (same protocol)", loc="left")
     save(fig, "fig3_per_family")
 
 
@@ -179,7 +179,7 @@ def fig_adversarial():
     ax.plot(edges, edge_auc, "o-", color=C_OURS, ms=3.4, lw=1.2, label="injected edges (0-20)")
     ax.plot(nodes, node_auc, "s--", color=C_ACC, ms=3.2, lw=1.2, label="injected nodes (0-8)")
     ax.set_xlabel("spurious units injected")
-    ax.set_ylabel("relative AUC (anchored at 0.8714)")
+    ax.set_ylabel("relative AUC (anchor = 0.8714)")
     ax.set_ylim(0.68, 0.90)
     ax.legend(frameon=False)
     style(ax)
@@ -200,7 +200,7 @@ def fig_adversarial():
     style(ax)
     ax.set_title("(b) slow-drip collapses detection", loc="left")
 
-    save(fig, "fig4_adversarial")
+    save(fig, "fig5_adversarial")
 
 
 # ---------------------------------------------------------------- fig 5
@@ -246,7 +246,7 @@ def fig_p100():
     style(ax)
     ax.set_title("(b) free denominator, four seeds (IDS2018)", loc="left")
 
-    save(fig, "fig5_p100_cap")
+    save(fig, "fig4_p100_cap")
 
 
 def fig_host():

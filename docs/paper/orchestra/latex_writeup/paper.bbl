@@ -107,8 +107,7 @@ Z.~Jia \emph{et~al.}, ``{MAGIC}: Detecting advanced persistent threats via
 \bibitem{Gu2024}
 Z.~Gu, D.~T. Lopez, L.~Alrahis, and O.~Sinanoglu, ``Always be pre-training:
   Representation learning for network intrusion detection with {GNNs},'' in
-  \emph{Proc. Int. Symp. Quality Electronic Design (ISQED)}, 2024,
-  arXiv:2402.18986.
+  \emph{Proc. Int. Symp. Quality Electronic Design (ISQED)}, 2024, pp. 1--8.
 
 \bibitem{Alshehri2025}
 S.~M. Alshehri, S.~A. Sharaf, and R.~A. Molla, ``Systematic review of graph
@@ -119,7 +118,7 @@ S.~M. Alshehri, S.~A. Sharaf, and R.~A. Molla, ``Systematic review of graph
 C.~Wang, P.~Zheng, J.~Gui, C.~Hua, and W.~U. Hassan, ``{R+R}: From claims to
   crashes: A systematic re-evaluation of graph-based network intrusion
   detection systems,'' in \emph{Proc. Annual Computer Security Applications
-  Conf. (ACSAC)}, Honolulu, HI, USA, 2025, arXiv:2503.20281.
+  Conf. (ACSAC)}, Honolulu, HI, USA, 2025.
 
 \bibitem{Gama2014}
 J.~Gama, I.~{\v Z}liobait{\. e}, A.~Bifet, M.~Pechenizkiy, and A.~Bouchachia,
@@ -136,7 +135,7 @@ S.~Yang, X.~Zheng, J.~Li, J.~Xu, X.~Wang, and E.~C.~H. Ngai, ``{ReCDA}: Concept
 X.~Zhang, R.~Zhao, Z.~Jiang, H.~Chen, Y.~Ding, E.~C.~H. Ngai, and S.-H. Yang,
   ``Continual learning with strategic selection and forgetting for network
   intrusion detection,'' in \emph{Proc. IEEE Int. Conf. Computer Communications
-  (INFOCOM)}, 2025.
+  (INFOCOM)}, 2025, pp. 1--10.
 
 \bibitem{Venturi2024}
 A.~Venturi, D.~Stabili, and M.~Marchetti, ``Problem space structural
@@ -155,9 +154,9 @@ Y.~Sharon, D.~Berend, Y.~Liu, A.~Shabtai, and Y.~Elovici, ``{TANTRA}:
   Trans. Information Forensics and Security}, vol.~17, 2022.
 
 \bibitem{Vitorino2022}
-J.~Vitorino, N.~Oliveira, and I.~Pra{\c c}a, ``Adaptative perturbation
-  patterns: Realistic adversarial learning for robust intrusion detection,''
-  \emph{Future Internet}, vol.~14, no.~4, p. 108, 2022.
+J.~Vitorino, N.~Oliveira, and I.~Pra{\c c}a, ``Adaptive perturbation patterns:
+  Realistic adversarial learning for robust intrusion detection,'' \emph{Future
+  Internet}, vol.~14, no.~4, p. 108, 2022.
 
 \bibitem{Vitorino2023}
 J.~Vitorino, M.~Silva, E.~Maia, and I.~Pra{\c c}a, ``An adversarial robustness
@@ -212,8 +211,8 @@ G.~Creech and J.~Hu, ``Generation of a new {IDS} test dataset: Time to retire
 \bibitem{LidDS2019}
 \BIBentryALTinterwordspacing
 M.~Grimmer \emph{et~al.}, ``{LID-DS}: Leipzig intrusion detection data set,''
-  University of Hamburg / HTWK Leipzig, 2019. [Online]. Available:
-  \url{https://github.com/LID-DS/LID-DS}
+  HTWK Leipzig University of Applied Sciences and Leipzig University, 2019.
+  [Online]. Available: \url{https://github.com/LID-DS/LID-DS}
 \BIBentrySTDinterwordspacing
 
 \bibitem{Moustafa2015}
