@@ -104,7 +104,7 @@ S.~Wang \emph{et~al.}, ``{ThreaTrace}: Detecting and tracing host-based threats
 Z.~Jia, Y.~Xiong, Y.~Nan, Y.~Zhang, J.~Zhao, and M.~Wen, ``{MAGIC}: Detecting
   advanced persistent threats via masked graph representation learning,'' in
   \emph{Proc. 33rd USENIX Security Symposium (USENIX Security 24)},
-  Philadelphia, PA, USA, 8 2024, pp. 5197--5214, arXiv:2310.09831. [Online].
+  Philadelphia, PA, USA, 2024, pp. 5197--5214, arXiv:2310.09831. [Online].
   Available:
   \url{https://www.usenix.org/conference/usenixsecurity24/presentation/jia-zian}
 \BIBentrySTDinterwordspacing
@@ -218,7 +218,7 @@ G.~Creech and J.~Hu, ``Generation of a new {IDS} test dataset: Time to retire
 \BIBentryALTinterwordspacing
 M.~Grimmer \emph{et~al.}, ``{LID-DS}: Leipzig intrusion detection data set,''
   HTWK Leipzig University of Applied Sciences and Leipzig University, 2019,
-  accessed 19 Nov 2026. [Online]. Available:
+  dataset repository; accessed 19 Nov 2026. [Online]. Available:
   \url{https://github.com/LID-DS/LID-DS}
 \BIBentrySTDinterwordspacing
 

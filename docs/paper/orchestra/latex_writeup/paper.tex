@@ -14,6 +14,7 @@
 \setlength{\abovecaptionskip}{2pt}
 
 \begin{document}
+\pagestyle{plain}
 
 \title{Saturated Nodes, Fragile Edges:\\Evaluating Unsupervised Host-Graph Autoencoders\\on Held-Out Attack Families}
 
@@ -27,30 +28,29 @@ City, Country}}
 
 \begin{abstract}
 Unsupervised anomaly detection is the standard answer to the zero-day problem,
-yet much of the literature evaluates it on splits that leak: attacks appear in
-training, or the evaluation reuses the families the model has already seen. We
-report a detector evaluated under a strictly benign-only regime, in which one
-day of attack-free traffic enters training and each of seven attack families is
-scored as a separate unseen family (CICIDS2017, one lab-executed capture; zero-day-family
-generalisation is bounded by this scope, not by the held-out split alone). The detector is a two-layer GraphSAGE
+yet much of the literature evaluates it on splits that leak: attacks in
+training, or evaluation families the model has seen. We report a detector: one
+day of attack-free traffic enters training and each of the seven attack
+families is a separate unseen family (CICIDS2017, one lab-executed capture;
+generalisation is bounded by this scope). The detector is a two-layer GraphSAGE
 autoencoder over directed host-communication graphs at 60\,s and 300\,s, fused
-batch-scored by within-window rank (not an online scorer). At node granularity it separates every family from benign
-traffic, with a cross-family mean area under the receiver operating characteristic (ROC) curve (AUC) of $0.9996 \pm 0.0001$ ($\pm$ = seed standard deviation) over four seeds
-(run E36, adopted noisy-or; the three top configurations are indistinguishable at
-the 10$^{-3}$ resolution asserted here), and beats the strongest older-feature non-relational baseline by
-4.8 points (E38 rank-mean vs E33 multilayer-perceptron (MLP) autoencoder; older-feature, not re-fitted on v2, dispersion unrecorded; +0.039 against the per-family best-of-three, 0.9603). On the only
-edge surface we instrumented---the Botnet target---evaluated edge configurations
-range 0.877--0.9645 in the 3-seed paired run (spanning M5a-with-reputation and
-graph-operator rules; a 6-seed reproduction (E89) reaches 0.9660 at k=30), and a perfect per-flow
-scorer pooled to the same records scores 0.5169 (one oracle construction, not an upper bound; 99.43\% of the flows inside
-positive edges are not Botnet-labelled).
-We show that precision@100 at unique-host granularity is capped at
-the number of labelled attacker hosts divided by 100 ($n_{\mathrm{bad}}/100$) and, at recall@100 = 1.0 on the CICIDS2017/IDS2018 evaluations, carries no discriminative
-information when every configuration attains it; report the six components that were built and measured---five not adopted, one withheld---and show with a feature-preserving
-adversarial harness that the operative evasion lever is rate: stretching a sweep
-over five times the duration collapses edge AUC from 0.87 to 0.06 (canonical run), while added
-cover traffic and port narrowing achieve nothing at up to 2{,}000 added flows (within the tested envelope) or
-down to one destination port.
+by within-window rank (batch-scored, not online). At node granularity every
+family separates from benign traffic; cross-family mean ROC-AUC is $0.9996
+\pm 0.0001$ ($\pm$ = seed SD) over four seeds (run E36, adopted noisy-or),
+beating the best single older-feature non-relational model by 4.8 points (E38
+rank-mean vs E33 MLP autoencoder, 0.9517) and the per-family best-of-three by
+3.9 (0.9603); both are older-feature, not re-fitted on v2, dispersion
+unrecorded. On the only edge surface instrumented (the Botnet target),
+configurations range 0.877--0.9645 (3-seed paired, M5a-with-reputation and
+graph-operator rules; E89 6-seed 0.9660 at k=30), and a perfect per-flow
+scorer pooled to the same records scores 0.5169 (one oracle construction, not
+an upper bound; 99.43\% of the flows inside positive edges are not
+Botnet-labelled). We show unique-host precision@100 is capped at
+$n_{\mathrm{bad}}/100$ and uninformative at these evaluations' recall@100 = 1.0;
+we report six components (five not adopted, one withheld) and test with a
+feature-preserving adversarial harness: a 5x stretch of the sweep collapses
+edge AUC 0.87 to 0.06 (canonical run); cover traffic and port narrowing
+achieve nothing up to 2{,}000 added flows or one destination port.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -78,9 +78,10 @@ nothing tuned after a family has been scored.
 \subsection{What we find}
 
 \emph{Node level saturates.} Cross-family mean AUC is $0.9996 \pm 0.0001$ over
-four seeds, every attacker host ranks inside the top 44 of a population of
-thousands, and the relational layer beats the strongest older-feature non-relational baseline by
-4.8 points (E38 rank-mean 0.9997 vs E33 MLP autoencoder 0.9517; baselines
+four seeds (run E36); in the E38 rank-mean run every attacker host ranks inside the top 44 of a population of
+thousands, and the relational layer beats the best single older-feature non-relational model by
+4.8 points and the per-family best-of-three by 3.9 (E38 rank-mean 0.9997 vs E33
+MLP autoencoder 0.9517 and best-of-three 0.9603; baselines
 under the same benign-only protocol, older-feature, not re-fitted on v2 ---
 a coarse sanity check, not a like-for-like bound). The gain concentrates
 where topology should matter
@@ -168,17 +169,25 @@ Monday is split by host-preserving partition into training and a 20\,\%
 early-stopping portion ($\approx 490$ training graphs on the 60\,s run; seeds
 are 0--3; the 300-second count is not separately recorded), and scalers are
 fitted on the training portion only. Each
-family is then a separate binary problem against all benign traffic from the
-remaining days, on full files. No family influences any parameter, so results
-describe generalisation to an unseen family rather than to unseen samples of a
-known one.
+family is then a separate binary problem over all hosts in that family's capture
+file; the Hosts column of Table~\ref{tab:perfamily} is the denominator of every
+AUC in that table, which is why the denominators differ by family. No family
+influences any \emph{fitted} parameter: weights, scalers and the benign baseline
+see only training-day benign traffic. Configuration choices (operator, $k$,
+feature set) were made by comparing scores across these same seven families, so
+the generalisation claim covers the fitted parameters, not the selection
+procedure; that is the main remaining leakage path and Section~\ref{sec:limits}
+states it.
 
 Node-level scoring asks whether malicious \emph{hosts} rank above benign ones;
 edge-level scoring asks whether the alert queue is usable. The denominators
 differ, so we report both and never average them. Configurations are adopted by a constraint---the operator has to avoid
 regressing against the incumbent across families and seeds, which in practice
-means \emph{most consistently} rather than \emph{universally}. Noisy-or won on
-consistency, and the chaotic nature of seed bands makes a strict
+means \emph{most consistently} rather than \emph{universally}. Noisy-or is the
+gate's recorded choice; it is not a measured superiority claim, because three
+two-window configurations reach 0.9996 in Table~\ref{tab:fusion} and the
+between-run gap of $7\times10^{-4}$ (below) exceeds every difference among them.
+The chaotic nature of seed bands makes a strict
 best-or-tied gate vacuous: the seed band is configuration-dependent
 (Section~\ref{sec:validity}). Two independent runs of the same pipeline gave
 0.9990 and 0.9997 for the same (rank-mean) operator (E36 seed SD $\pm0.0003$;
@@ -212,7 +221,7 @@ In Table~\ref{tab:edge},
 window-context dimensions; the separate 76-dim shipped artefact evaluated in
 Table~\ref{tab:fusion} as the shipped-flow-arm control is a different model, not
 the M5a of the edge ablation); ``M5b'' names the two-layer GraphSAGE graph
-autoencoder (Sec.~\ref{sec:graph}). The \emph{revived arm} is M5a. All edge-aggregation operators
+autoencoder (Section~\ref{sec:graph}). The \emph{revived arm} is M5a. All edge-aggregation operators
 in Table~\ref{tab:edge} are within-window-rank pooled scores under a causal
 running-mean reputation rule: the reputation rule maintains a history-only mean
 anomaly score per host, and one edge's reputation is the mean of its two
@@ -228,8 +237,11 @@ Fig.~\ref{fig:arch} shows the pipeline.
 \begin{figure}[!tb]
 \centering
 \includegraphics[width=0.88\columnwidth]{figures/fig1_architecture.pdf}
-\caption{Pipeline. Clock-based windows, a directed host graph, a two-layer
-GraphSAGE autoencoder, and within-window rank fusion. Weights and scalers see
+\caption{Pipeline, drawn as the rank-fusion baseline from which the adopted
+configuration varies. Clock-based windows, a directed host graph, a two-layer
+GraphSAGE autoencoder, and within-window rank fusion (the adopted arm replaces
+rank fusion with noisy-or over the same ranked streams and adds the revived
+per-flow arm). Weights and scalers see
 benign training only. The two reporting units are kept separate.}
 \label{fig:arch}
 \end{figure}
@@ -295,29 +307,18 @@ report the deployment consequence rather than choosing the better number.
 \subsection{Cosine edges and port conditioning}
 \label{sec:auxedges}
 
-Where malicious hosts do not talk to each other, the real graph is too sparse for
-message passing. We add $k$ auxiliary edges per host by cosine similarity on
-$\log(1+x)$ features, directed and with zero attributes, so they are scaffolding
-and never evidence. The $k=30$ setting is the repository's default for the
-headline edge runs, adopted untuned on this dataset; the $k=5$ arm in
+Sparse graphs are a message-passing problem: we add $k$ auxiliary edges per host
+by cosine similarity on $\log(1+x)$ features, directed and with zero attributes,
+so they are scaffolding and never evidence. $k=30$ is the repository's default
+for the headline edge runs, adopted untuned on this dataset; the $k=5$ arm in
 Table~\ref{tab:edge} is an ablation, not a retuning.
 
-The evidence for auxiliary edges is three repetitions of an edge-level sweep
-against a random-control: under the shipped within-window-rank protocol with 300 s
-windows, k=5 beats k=0 on pooled mean AUC in all three repeats (0.8284 $\to$
-0.8481, $+0.020$), the three lowest-density families (Botnet, WebAttacks, Patator) lifting consistently, same
-direction in all three repeats (Botnet $+0.057$, WebAttacks $+0.037$, Patator $+0.032$; DDoS $-0.008$)
-(RC-13, v1 pipeline). A density-matched random control is the decisive test on
-rarity savings: under the same protocol, cosine edges stay below random at low
-density ($-0.141$ at 285 edges), first exceed it at 2{,}187 edges ($+0.021$) and
-hold the lead through 4{,}088 ($+0.026$; mean gap $-0.011$ across the whole
-range) (E91). Edge gains at higher k are modest and coverage-limited; we treat the repository
-default of k=30 as an untuned setting, not a tuned optimum (the k-curve plateaus from k=30 to k=80 with a total spread of 0.0024 in the edge-sweep records).
-The $v2$ graph results in Tables~\ref{tab:fusion} and \ref{tab:perfamily} do not
-use auxiliary edges. Port conditioning addresses a separate blind spot: on
-TCP/443 the dense benign-dominated subgraph ranks a host inside the benign mass,
-and scoring within the destination-port slice recovered that slice from 0.21 to
-0.89 (Section~\ref{sec:adv}).
+Three 300 s repetitions of the within-window-rank protocol give k=5$>$k=0
+($0.8284\to0.8481$, lifts +0.057/+0.037/+0.032, DDoS $-0.008$). Random
+control (E91): cosine edges stay below random at low density ($-0.141$ at
+285 edges) and lead through 4{,}088 ($+0.026$). At the shipped $k=30$ the
+similarity effect is $\approx0.02$; the gain is the arm becoming useful.
+Port conditioning addresses the TCP/443 blind spot (Section~\ref{sec:adv}).
 
 \subsection{Host syscall pillar}
 
@@ -353,7 +354,7 @@ $k$ random features.
 Dataset & Role & Label property that matters \\
 \midrule
 CICIDS2017 & headline, node and edge & 85-column release only; needs IP and time \\
-IDS2018 & transfer (DDoS attacks; LOIC-HTTP day, 2018-02-20; LOIC = Low Orbit Ion Cannon) & \textasciitilde 14 min pre-attack benign (attack starts 01:14:17; 165{,}120 flows, 15 graphs) \\
+IDS2018 & transfer (DDoS attacks; LOIC-HTTP day, 2018-02-20) & $\sim$14 min pre-attack benign (attack starts 01:14:17; 165{,}120 flows, 15 graphs) \\
 CTU-13 & transfer, 3 captures & malicious set inflated to every contacted host \\
 ADFA-LD & host pillar & small attack set \\
 LID-DS & host pillar & 38-symbol vocabulary \\
@@ -404,8 +405,8 @@ seeds. The adopted one, noisy-or plus the revived flow arm, reaches
 $0.9996 \pm 0.0001$.
 
 \begin{table}[!tb]
-\caption{Fusion ablation, node level, 7 held-out families, 4 seeds (run E36).
-$\pm$ is the SD of the cross-family mean across seeds ($0.0000$ = identical seeds).}
+\caption{Fusion ablation, node level, 7 held-out families, 4 seeds (run E36);
+$\pm$ is the cross-family-mean SD across seeds ($0.0000$ = identical seeds).}
 \label{tab:fusion}
 \centering
 \footnotesize
@@ -427,17 +428,20 @@ shipped flow arm inside multi-window & 0.9499 & 0.0021 \\
 \end{tabular}
 \end{table}
 
-Against the revived-arm runner-ups, fusion's defensible benefit is \emph{variance}, not mean. The adopted
-configuration's seeds are 0.9996, 0.9994, 0.9996, 0.9996 (mean 0.9996, seed SD
-0.0001); the revived arm in both windows scores 0.9996 in every seed;
-$60\,s$ alone, 0.9952--0.9983; $300\,s$ alone, 0.9964--0.9985. The adopted configuration's worst seed beats either single
-window's worst seed (0.9952, 0.9964), while its mean improvement over the
-revived-arm runner-ups (the three 0.9996 rows tie it; the next-best revived row,
-revived + rank-max, trails it)
-is inside Section~\ref{sec:protocol}'s run-to-run spread. The shipped flow model and its
-revived counterpart carry the same label and different models: inside the
-three-way fusion the shipped model harms (0.9862) and the revived one helps
-(0.9996). 300\,s wins on the mean but not on every seed.
+The top of the table is a tie, not an ordering. Three two-window configurations
+reach 0.9996: noisy-or + revived arm (seeds 0.9996, 0.9994, 0.9996, 0.9996; SD
+0.0001), the revived arm fused over both windows (0.9996 in every seed; SD
+0.0000), and the three-way revived fusion (0.9996; SD 0.0001). Differences among
+these three are below $10^{-4}$, two orders of magnitude under the
+$7\times10^{-4}$ between-run gap, so no ranking is claimed and the adopted row
+rests on the recorded gate decision (Section~\ref{sec:protocol}), not on a
+higher mean. What separates every two-window arm from the single windows is
+variance and coverage: $60\,s$ alone spans 0.9952--0.9983 and $300\,s$ alone
+0.9964--0.9985, so every seed of every two-window arm beats every single-window
+seed. The next revived row, revived + rank-max, trails at 0.9992. The shipped
+flow model and its revived counterpart carry the same label and different
+models: inside the three-way fusion the shipped model harms (0.9862) and the
+revived one helps (0.9996). $300\,s$ wins on the mean but not on every seed.
 
 \begin{figure}[!tb]
 \centering
@@ -455,14 +459,21 @@ Table~\ref{tab:perfamily} and Fig.~\ref{fig:family} give the per-family
 breakdown, alongside Fig.~\ref{fig:fusion} for the full ablation. Per-family
 scores are reported for the E38 v2 rank-mean run, not for the adopted E36
 noisy-or configuration; E36's family-wise records are not assembled in a single
-table in this build. The two operators agree within $7\times10^{-4}$
-cross-family (Section~\ref{sec:protocol}), and we treat rank-mean as the family-wise proxy.
+table in this build. The $7\times10^{-4}$ gap was measured for the \emph{same}
+(rank-mean) operator in two runs, so it bounds cross-run drift rather than
+operator agreement; E36's noisy-or and rank-mean differ by
+$6\times10^{-4}$ cross-family (0.9996 vs 0.9990). Using E38's rank-mean family
+breakdown for the E36 headline therefore assumes the two operators rank families
+alike; that assumption is not verifiable from the records in this build, and
+every table names its run for this reason.
 
 \begin{table}[!tb]
 \caption{Per-family node-level AUC and attacker ranks, 4 seeds (run E38,
 rank-mean operator). Worst rank is the maximum over seeds of the worst
 attacker in that seed. $\pm$ is seed SD (the seed SD of the
-cross-family mean is $\pm0.0001$). Hosts counts
+cross-family mean is $\pm0.0001$). AUC uses the pipeline's tie handling and does
+not round-trip from the printed ranks (DDoS seed 1: ranks 1 and 3, AUC 0.9998).
+Hosts counts
 unique hosts in the family's evaluation population; Attackers counts labelled attack hosts.}
 \label{tab:perfamily}
 \centering
@@ -486,14 +497,14 @@ Cross-family & 0.9997 & 0.0005$^{\dagger}$ & & & \\
 \end{table}
 
 Botnet is the only family with a material tail: eight attackers, worst rank 44 of
-5{,}350 (0.8th percentile), with per-seed worst ranks 36, 44, 31, 17. Every other
+5{,}350 (top 0.82\,\% of the population), with per-seed worst ranks 36, 44, 31, 17. Every other
 family keeps all attackers in the top five, and five of seven in the top three.
-Against the best non-relational baseline run under an identical benign-only
+Against the best single non-relational model run under an identical benign-only
 protocol---isolation forest 0.9357, PCA 0.9417, MLP autoencoder 0.9517 (E33,
 v1 pipeline; these baselines predate the v2 features and were not re-fitted, so we treat the
 gap as a coarse sanity check, not a tight bound)---the v2 rank-mean
-cross-family mean (0.9997, run E38) is a 4.8-point gain over MLP alone; per-family
-best-of-three it is $+0.039$ (mean 0.9603). The v1 comparison (v1 pipeline,
+cross-family mean (0.9997, run E38) is a 4.8-point gain over MLP alone and a
+3.9-point gain over the stronger per-family best-of-three baseline (mean 0.9603). The v1 comparison (v1 pipeline,
 rank-mean operator, pre-v2) measured 0.9987 vs 0.9517, i.e. 4.7 points.
 The distribution is the evidence consistent with the hypothesis: Botnet $0.9335\!\to\!0.9987$
 ($+0.065$), DoS $0.9438\!\to\!1.0000$ ($+0.056$), PortScan
@@ -524,7 +535,7 @@ x-axis starts at 0.90; bars must be read with the axis.}
 \label{sec:edge}
 
 The denominator counts that appear below are: 165{,}120 training flows (15 graphs,
-the \textasciitilde{}14-minute pre-attack slice; the full IDS2018 LOIC-HTTP file
+the $\sim$14-minute pre-attack slice; the full IDS2018 LOIC-HTTP file
 holds 7{,}783{,}628 flows),
 32{,}935 unique hosts in the IDS2018 evaluation population, and 898{,}852 (host, 60\,s)
 cells scored in the original run (60 s cells; the 300\,s cells are not
@@ -548,9 +559,11 @@ Top-of-queue noise is background shift, a calibration problem, not degenerate wi
 \centering
 \includegraphics[width=0.47\textwidth]{figures/fig4_p100_cap.pdf}
 \caption{(a) Unique-host P@100 by attacker count with the cap $y=n_{\mathrm{bad}}/100$:
-a bound attained because recall@100 = 1.0 here. (b) Host-window P@100 on the
-four-seed CSE-CIC-IDS2018 re-measure (0.80, 1.00, 0.87, 0.07; dashed line at the
-mean, 0.685). The per-seed values span more than an order of magnitude.}
+a bound attained because recall@100 = 1.0 here, plotted to show that it carries no
+model comparison. (b) Host-window P@100 (0.80, 1.00, 0.87, 0.07; dashed line at the
+mean, 0.685) and P@500 (0.89, 1.00, 0.97, 0.29; mean 0.788) on the four-seed
+CSE-CIC-IDS2018 re-measure. The P@100 values span more than an order of
+magnitude; P@500 does not (the second series is the point of the pair).}
 \label{fig:p100}
 \end{figure*}
 
@@ -570,9 +583,10 @@ eight attackers in Table~\ref{tab:perfamily} are all hosts with a Botnet-labelle
 flow in either direction; the five edge positives counted here are the
 source-labelled infected machines, so the two counts legitimately differ (the
 three additional node-level attackers appear only as destinations). A perfect per-flow scorer of the same records---1 exactly on Botnet-labelled
-flows, 0 otherwise, ties checked with a surrogate-jitter pool---scores 0.5169.
-Three estimates agree within \textasciitilde 0.014 of each other: a naive tie model predicts 0.5029; the
-verify-purity oracle scores 0.5169; the same construction under within-window
+flows, 0 otherwise, ties among the flat scores broken by a surrogate-jitter pool
+of small random offsets)---scores 0.5169.
+Three estimates agree within $\sim$0.014 of each other: a naive tie model predicts 0.5029; the
+independent re-measurement (E80) scores 0.5169; the same construction under within-window
 tie-safe ranking scores 0.5032. We report a measured per-flow-oracle
 reference score, not an optimality proof: no scorer is shown to beat it,
 so it is not an upper bound. Table~\ref{tab:edge} gives the edge result at
@@ -581,7 +595,7 @@ this table does not separate it from the flow arm or the reputation rule. The de
 not recognise botnet traffic---it recognises a host whose communication pattern
 changed. The $t$ statistics are paired across the three seeds (df = 2, n = 3);
 t = 18.8 and t = 8.0 correspond to two-sided p $\approx$ 0.003 and $\approx$ 0.015,
-shown for context only --- n = 3 cannot support a confirmatory claim.
+shown for context only---n = 3 cannot support a confirmatory claim.
 
 \begin{table}[!tb]
 \caption{Botnet at edge granularity, 3 seeds, paired. $t$ values are paired-seed
@@ -613,7 +627,10 @@ of 32{,}935 in every seed (per-seed ranks 1--10, 1--10, 2--11, 23--34; seed 3, r
 run reports host-window P@100 of 0.01 (P@500 0.508; 777 attacker windows among
 898{,}852; 15 training graphs); the four-seed re-measure reports P@100
 0.80, 1.00, 0.87, 0.07 and P@500 0.89, 1.00, 0.97, 0.29 (0.685$\pm$0.418 and
-0.788$\pm$0.335). The re-measure is the trustworthy estimate; the single run is
+0.788$\pm$0.335). The two are not contradictory: at P@100/P@500 of 0.01/0.508 the
+single run places about 253 of its top-500 positive cells in ranks 101--500, so
+its ranking is dense just below the queue the top-100 cut exposes; the top-of-queue
+block is what fails. The re-measure is the trustworthy estimate; the single run is
 retained because the filtering diagnostic ran under it. The unit is a
 (host, window) cell ranked by pooled score across the two windows; positives are attacker-host cells.
 
@@ -624,15 +641,14 @@ top 112 of a half-million hosts, i.e. $\le 0.0214\%$ in every seed (Neris
 denominator; the Rbot and Virut shares are smaller). The original
 documented single-seed run gives the same host at 257 of 522{,}167 (Neris), 179 of
 314{,}177 (Virut) and 55 of 434{,}730 (Rbot); the Virut case (0.0570\,\%) is the
-worst of the three CTU-13 documented runs. Reported separately: Neris takes its
-smallest share at 0.0214\,\% (sweep; 0.0492\,\% documented), Rbot at
-0.0127\,\% (documented), Virut at 0.0570\,\% (documented; rank 1 in all four
-sweeps) --- Virut is the binding case. Virut and Rbot both begin minutes before the attack is first
+worst of the three CTU-13 documented runs. Read separately: Neris's worst share is
+0.0214\,\% in the sweep and 0.0492\,\% in the documented run; Rbot is
+0.0127\,\% (documented); Virut is 0.0570\,\% (documented; rank 1 in all four
+sweeps). Virut is the binding case. Virut and Rbot both begin minutes before the attack is first
 observed; the first windows are overwhelmingly benign but cannot be certified
 attack-free. They are retained here as documented runs only and are never pooled with Neris (the strictly clean case; see Table~\ref{tab:external}), not as instances of the headline benign-only
 training regime. The Neris result, which has a full benign slice, is the transfer
-test that satisfies the protocol most strictly; ``documented run'' means the
-original single-seed walk in the report cards, quoted alongside the four-seed sweep.
+test that satisfies the protocol most strictly.
 
 \begin{table*}[t]
 \caption{External transfer. IDS2018 and CTU-13 trained on target benign
@@ -647,9 +663,9 @@ a target-side recalibration curve (single original run).}
 Dataset & Quantity measured & Result & Reading \\
 \midrule
 CSE-CIC-IDS2018, LOIC-HTTP & rank of 10 attackers among 32{,}935 unique hosts & 1--10, 1--10, 2--11, 23--34 (4 seeds) & all inside top 35 \\
-CTU-13 Neris & infected host among 522{,}167 & 15--112 (4 seeds); 257 documented & $\le$0.06\% \\
-CTU-13 Virut & infected host among 314{,}177 & 1, 1, 1, 1 (4 seeds); 179 documented (0.0570\%) & $\le$0.06\% \\
-CTU-13 Rbot & infected host among 434{,}730 & 2, 18, 1, 1 (4 seeds); 55 documented & $\le$0.06\% \\
+CTU-13 Neris & infected host among 522{,}167 & 15--112 (4 seeds); 257 documented & 0.021--0.049\% \\
+CTU-13 Virut & infected host among 314{,}177 & 1, 1, 1, 1 (4 seeds); 179 documented (0.0570\%) & 0.0570\% \\
+CTU-13 Rbot & infected host among 434{,}730 & 2, 18, 1, 1 (4 seeds); 55 documented & 0.0127\% \\
 NF-UNSW-NB15-v2 & host AUC by adaptation arm (single run, no dispersion recorded) & 0.5816 zero-shot; 0.8362 scaler refit; 0.8798 finetune; 0.8946 scratch & scaler is the lever \\
 \bottomrule
 \end{tabular}
@@ -685,9 +701,13 @@ the SHAP explainer type are not recorded in the runs.
 \begin{figure}[!tb]
 \centering
 \includegraphics[width=0.88\columnwidth]{figures/fig5_host_pillar.pdf}
-\caption{Host-pillar comparisons (y-axis starts at 0.6; bars must be read with the axis). LID-DS: sequence model vs count-only control
-of identical capacity (0.7709 vs 0.7226, 4 seeds per arm); ADFA-LD: sequence autoencoder
-vs HMM control (0.7768 vs 0.7217, matched budget); the longer-grid ADFA-LD bar (0.8340) is shown in panel (a).}
+\caption{Host-pillar comparisons (y-axis starts at 0.6; bars must be read with the
+axis). (a) ADFA-LD: matched-budget sequence autoencoder 0.7768, HMM control
+0.7217, longer-grid sequence autoencoder 0.8340. (b) LID-DS: sequence
+autoencoder 0.7709 against a count-only control of identical capacity 0.7226,
+4 seeds per arm. Seed SDs are shown for the sequence arms ($\pm0.0050$ and
+$\pm0.0037$ on ADFA-LD, $\pm0.0114$ and $\pm0.0291$ on LID-DS); the ADFA-LD HMM
+control's SD is not recorded.}
 \label{fig:host}
 \end{figure}
 
@@ -715,8 +735,8 @@ if it were precise.
 A second instrument measures the same mechanism. Temporal dilation of a fixed
 sweep gives edge AUC 0.8714, 0.3578, 0.0637, 0.0651 at $1,2,5,10\times$
 (Fig.~\ref{fig:adv}b); a 300\,s window delays the collapse (0.9589, 0.4390, 0.0990
-at $1,2,5\times$) without preventing it. Even, front-loaded and back-loaded bursts
-all score exactly 0.8714, so the failure is rate-driven rather than shape-driven.
+at $1,2,5\times$) without preventing it. Burst position does not matter: even,
+front-loaded and back-loaded variants all sit at the same 0.8714 undilated anchor, so the failure is rate-driven rather than shape-driven.
 
 Structural injection is milder (Fig.~\ref{fig:adv}a): twenty spurious edges cost
 0.157 edge AUC (0.8714 to 0.7149) and eight spurious neighbours cost 0.140 on the
@@ -726,19 +746,25 @@ node-series baseline is bit-identical to its edge-series baseline, which we flag
 as a bookkeeping defect in the run, and we read these curves as \emph{relative}
 degradation from that sweep's anchor rather than as absolute node AUC (which is
 0.9996 elsewhere in this paper). The graph is neither brittle to casual
-poisoning nor defended, which is the correct pair of statements.
+poisoning nor defended, which is the correct pair of statements. The two
+experiments perturb different objects: cover traffic adds real benign flows that
+the detector already ranks benign, whereas structural injection adds edges with
+no supporting flow record, which is why 20 injected edges cost more than 2{,}000
+added flows.
 
 \begin{figure*}[!tb]
 \centering
 \includegraphics[width=0.68\textwidth]{figures/fig6_adversarial.pdf}
 \caption{(a) Structural poisoning degrades AUC gradually, with no cliff at one
-injected neighbour. (b) Temporal dilation of the same sweep: detection collapses
+injected neighbour (the two series are separate perturbation families---injected
+edges 0--20 and injected nodes 0--8---plotted on a shared count axis). (b) Temporal dilation of the same sweep: detection collapses
 between $2\times$ and $5\times$ and stays collapsed at $10\times$ (the uptick is
 not reported as recovery: single canonical run, no interval recorded).}
 \label{fig:adv}
 \end{figure*}
 
-The TCP/443 blind spot is a real attacker lever with a working fix. On that
+The TCP/443 blind spot is a measurable detection failure, and port-conditioned
+scoring lifts it---though not only there. On that
 sub-graph the PortScan slice scores 0.2139 (the 443 sub-graph contains PortScan attack edges)
 and the DoS slice 0.2329 (the 443 sub-graph records no labelled DoS attack
 edges; the value is E13's stored calibration constant (carried in the run records, never re-measured in this paper), not an interpretable classification
@@ -749,7 +775,7 @@ failures, not detection metrics. Scoring within the destination-port slice
 recovers the 443 PortScan slice to 0.8935 edge AUC with 0.8600 post-fix on the non-443 PortScan edges (same protocol, port-conditioned scoring rule);
 separately, fusing \emph{host} scores across the two windows reaches 0.9946 host
 AUC (two units, quoted separately), which is the figure we quote in place of the
-slice's five labelled-attack edges (five-positive interval, construction unrecorded). A look-ahead comparison agrees:
+slice's five labelled-attack edges, too few for a stable AUC comparison. A look-ahead comparison agrees:
 transductive 1.0000, deployable running mean 0.9997---the gain does not require the day's future.
 
 \subsection{Explanation faithfulness and drift}
@@ -782,7 +808,7 @@ either: F1 falls from 0.4745 at $\sigma=0$ to 0.2549 frozen and 0.2559 repinned 
 $\sigma=0.05$, and stays flat at $\sigma=0.1$ and $0.2$. The shipped monitor is
 therefore described as an observability signal that prompts retraining review.
 
-\subsection{Components built, measured and refused}
+\subsection{Components built, measured and not adopted}
 
 Table~\ref{tab:refused} lists what was built, measured and refused, with the
 measurement that rejected each (five not adopted, one comparison withheld). The temporal arm shows that the structural half carries the model;
@@ -791,10 +817,10 @@ raw connections (at connection level there is no degree signal to aggregate),
 and its external comparison is withheld as undefined (Table~\ref{tab:refused}).
 
 \begin{table}[!tb]
-\caption{Components built, measured and refused (one comparison withheld;
-``refused'' = not adopted, ``not a detector'' = failed in that role, ``not
-shipped'' = hardening not enabled for deployment, ``comparison withheld'' = an external F1 figure from the project's log, carried without venue, year
-or metric definition; reported as recorded, not treated as a measured loss).}
+\caption{Components built, measured and not adopted (one comparison withheld;
+``refused''/``not a detector'' = role failed, ``not shipped'' = hardening not
+enabled, ``comparison withheld'' = external F1 figure from the project log,
+no venue/year/metric; reported as recorded, not as a measured loss).}
 \label{tab:refused}
 \centering
 \scriptsize
@@ -807,59 +833,64 @@ Temporal arm & $+0.0005$ host; $-0.138$ edge (0.568 temporal half vs 0.706 graph
 MMD drift stat. & 0.00--0.31 AUC as an attack detector & not a detector \\
 Threshold repin & F1 0.4745 $\to$ 0.2549 frozen, 0.2559 repinned & refused \\
 Injection hardening & slope better in 2/4 runs, clean AUC worse in 2/4 & not shipped \\
-Connection face-off & F1 0.1731 (ours; NF-UNSW-NB15-v2, raw connection rows, identical features) vs an external figure from the project log (venue, year and metric definition unrecorded) & not comparable --- metric undefined; comparison withheld \\
+Connection face-off & F1 0.1731 (ours; NF-UNSW-NB15-v2, raw connection rows, identical features) vs an external figure from the project log (venue, year and metric definition unrecorded) & not comparable---metric undefined; comparison withheld \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \section{Discussion and Limitations}
-A node-level AUC of 0.9996 states only that the model ranks malicious hosts
-above benign ones given a correctly built feature matrix; it is not an
-operational claim. The operational number is the edge-level queue on the one edge
-surface we instrumented---the Botnet target, between 0.877 and 0.9645 in the 3-seed paired run,
-spanning M5a-with-reputation and graph operators---and we expect it to be lower in deployment, because a real system has neither label nor clean window boundary (the IDS2018 seed-3
-re-measure, P@100 = 0.07, is the empirical case). The edge number is also
-partly label geometry: when 99.43\% of the flows inside those positive edges
-are not Botnet-labelled, the 0.5169 per-flow-oracle reference score (one construction, on these
-records, for this edge-scoring rule) is a property of the data under that rule,
-not of the representation or of any candidate universal bound. Reporting it
-without that
-sentence misleads in both directions---too harsh if read as quality, too
-generous if read as detection rate---so it is reported beside the
-score.
-
+\label{sec:limits}
+A node-level AUC of 0.9996 says the model ranks malicious hosts above benign
+ones given a correctly built feature matrix; it is not operational. The
+operational number is the edge-level queue on the Botnet target
+(0.877--0.9645 in the 3-seed paired run; M5a-with-reputation and graph
+operators), expected lower in deployment (the IDS2018 seed-3 re-measure,
+P@100 = 0.07, P@500 = 0.29, is the empirical case). The edge number is partly
+label geometry: 99.43\% of positive-edge flows are not Botnet-labelled, so the
+0.5169 per-flow-oracle reference (one construction on these records) is a
+property of the data under that rule, not of the representation; we report it
+beside the score. Two baselines are missing and we name them: no benign-only graph baseline
+was built (the cited detectors are supervised/self-supervised; a benign-graph
+autoencoder was not evaluated). The edge headline is AUC, a ranking measure
+invariant to calibration and queue length; no precision-at-$K$ or
+alerts-per-day operating point is reported for the CICIDS2017 edge queue.
 \emph{Threats to validity.}\label{sec:validity} CICIDS2017 is one capture from
-one institution with lab-executed attacks, so no zero-day-family claim is fully
-validated on it. Uncertainty bands are configuration-specific: Table~\ref{tab:fusion}'s
-printed seed SDs run 0.0000--0.0021, and the two executions of the rank-mean
-operator (E36 vs E38) differ by $7\times10^{-4}$; for v1 the report cards record
-$\pm0.109$ at 300\,s over five retrains and $\pm0.0044$ for its 60\,s fused rank-max,
-and an edge-noise floor of 0.0165 (protocol and run noted there, not
-machine-readable). We claim nothing tighter than a run's recorded band.
-The single-positive AUC quantum ($1/n_{\mathrm{neg}} \approx 1.1\times10^{-4}$ for DoS) sits below $10^{-3}$; seed bands set the
-comparison floor, so sub-$10^{-3}$ ordering is not meaningful and no ranking of
-Table~\ref{tab:fusion}'s top configurations is claimed beyond it. The injection baseline is bit-identical to the edge baseline; injection curves
-are reported as relative degradation only. Aux edges are not used by the v2 fusion (Tables~\ref{tab:fusion} and~\ref{tab:perfamily}) or
-by the node-level headline; they appear only in the Section~\ref{sec:auxedges}
-evidence and
-the Table~\ref{tab:edge} edge comparison. The edge
-experiments inherit the repository's defaults (varied only where an ablation
-does), and were not tuned on this dataset. Fusion is batch-only, so noisy-or
-cannot score an isolated alert; the host pillar rests on small attack sets
-(sign agreement across arms, no p-value claim); and the connection-level face-off
-is a same-unit comparison withheld as unverifiable, not a measured loss. Composed
-into one operational statement: the four $k=30$ operator rows on the Botnet target
-span 0.925--0.965 edge AUC (full k=5/k=30 sweep: 0.877--0.9645; the weakest k=30 row is \texttt{single\_m5b} at 0.9253);
-out of distribution, the recorded numbers are 0.58 host AUC with zero adaptation
-(UNSW-NB15 zero-shot), 0.84 with only a target-side scaler refit, and 0.07
-host-window P@100 at IDS2018 seed 3 --- the spread is the honest uncertainty
-budget for the deployment claim.
+one institution with lab-executed attacks; no zero-day-family claim is
+fully validated on it. Uncertainty bands are configuration-specific:
+Table~\ref{tab:fusion}'s seed SDs run 0.0000--0.0021, and the two rank-mean
+executions (E36 vs E38) differ by $7\times10^{-4}$; for v1 the report cards
+record $\pm0.109$ at 300\,s over five retrains and $\pm0.0044$ for its 60\,s
+fused rank-max (the card does not record the 0.109's metric or protocol, so
+it is not used as a bound on v1's 0.9987), plus an edge-noise floor of 0.0165
+(protocol and run noted there, not machine-readable). We claim nothing
+tighter than a run's band. The single-positive AUC quantum ($1/n_{\mathrm{neg}} \approx 1.1\times10^{-4}$
+for DoS) sits below $10^{-3}$; seed bands set the comparison floor, so
+sub-$10^{-3}$ ordering is not meaningful and no ranking of Table~\ref{tab:fusion}'s
+top configurations is claimed beyond it. Aux edges appear only in the
+Section~\ref{sec:auxedges} evidence and the Table~\ref{tab:edge} comparison.
+Fusion is batch-only, so noisy-or cannot score an isolated alert; the host
+pillar rests on small attack sets (sign agreement across arms, no p-value
+claim). The connection-level face-off is an unverifiable comparison, not a
+measured loss. Composed into one operational statement: the four $k=30$
+operator rows on the Botnet target span 0.925--0.965 edge AUC (full k=5/k=30
+sweep: 0.877--0.9645; the weakest row is \texttt{single\_m5b} at 0.9253);
+out of distribution: 0.58 host AUC zero-shot (UNSW-NB15), 0.84 scaler-refit
+(IDS2018), 0.07 host-window P@100 (0.29 at P@500) at seed 3.
 
 \section{Conclusion}
 
-The contribution is a protocol and the pair of numbers it produces. Under strictly benign training the model separates every held-out family at node granularity ($0.9996 \pm 0.0001$, run E36; top configurations indistinguishable at recorded resolution), beats the strongest older-feature non-relational baseline by 4.8 points (E38 rank-mean vs E33, older-feature; the adopted arm is E36, see Section~\ref{sec:protocol}), and transfers to IDS2018 and CTU-13 (Neris clean; Virut/Rbot first windows not certifiably attack-free) using only target benign traffic (no target attack labels), and to UNSW-NB15 with only a target-side scaler refit; at edge granularity the measured configurations range 0.877--0.9645 in the 3-seed paired run on the Botnet target, the shortfall against the 0.5169 per-flow-oracle reference being partly label geometry. Node-level saturation (v2, on this capture) and edge fragility are two facts about one system, and reporting either alone tells half a story.
+The contribution is a protocol and the pair of numbers it produces. Under strictly benign training the model separates every held-out family at node granularity ($0.9996 \pm 0.0001$, run E36; top configurations indistinguishable at recorded resolution), beats the best single older-feature non-relational model by 4.8 points and the per-family best-of-three by 3.9 (E38 rank-mean vs E33, older-feature, adopted arm E36 — Section~\ref{sec:protocol}), and transfers to IDS2018 and CTU-13 (Neris clean; Virut/Rbot first windows not certifiably attack-free) using only target benign traffic (no target attack labels), and to UNSW-NB15 with only a target-side scaler refit; at edge granularity the measured configurations range 0.877--0.9645 in the 3-seed paired run on the Botnet target, the shortfall against the 0.5169 per-flow-oracle reference being partly label geometry. Node-level saturation and edge fragility are two facts about one system; reporting either alone tells half a story.
 
-The adversarial result is the one to replicate. The detector is not fooled by added traffic, narrower ports, or realistic injection; it is fooled by rate. Within the tested envelope ($\le$2{,}000 added flows, 20/50 windows, 8/16 machines): stretching a sweep over five times the duration drives edge AUC to 0.06 in the canonical run; sixteen cooperating machines likewise evade, a re-run evades at 10 windows and 8 machines (identical direction, different absolute threshold). \textbf{All evasion-rate findings are single-canonical-run measurements, not replicated rates.} That points at rate-agnostic representations, or cross-window identity tracking, rather than ``more robust models''.
+The adversarial result is the one to replicate: cover traffic and narrower
+ports do not evade; structural injection degrades without a cliff (0.157 edge
+AUC at twenty spurious edges); rate is the lever that collapses detection.
+Within the tested envelope ($\le$2{,}000 added flows, 20/50 windows, 8/16
+machines): a 5x stretch of the sweep drives edge AUC to 0.06 in the canonical
+run; sixteen cooperating machines likewise evade, and a re-run evades at 10
+windows and 8 machines (identical direction, different absolute threshold).
+\textbf{All evasion-rate findings are single-canonical-run measurements, not
+replicated rates.} That points at rate-agnostic representations or
+cross-window identity tracking.
 
 Six components were built, measured, and refused (one comparison withheld). Their
 absence from the final system is a result, and putting them beside the positive results helps build the evidence base a re-evaluation literature \cite{Wang2025} can use.
