@@ -100,9 +100,14 @@ S.~Wang \emph{et~al.}, ``{ThreaTrace}: Detecting and tracing host-based threats
   Information Forensics and Security}, vol.~17, pp. 3972--3987, 2022.
 
 \bibitem{Jia2024}
-Z.~Jia \emph{et~al.}, ``{MAGIC}: Detecting advanced persistent threats via
-  masked graph representation learning,'' in \emph{Proc. 33rd USENIX Security
-  Symposium}, Philadelphia, PA, USA, 2024, pp. 5197--5214, arXiv:2310.09831.
+\BIBentryALTinterwordspacing
+Z.~Jia, Y.~Xiong, Y.~Nan, Y.~Zhang, J.~Zhao, and M.~Wen, ``{MAGIC}: Detecting
+  advanced persistent threats via masked graph representation learning,'' in
+  \emph{Proc. 33rd USENIX Security Symposium (USENIX Security 24)},
+  Philadelphia, PA, USA, aug 2024, pp. 5197--5214, arXiv:2310.09831. [Online].
+  Available:
+  \url{https://www.usenix.org/conference/usenixsecurity24/presentation/jia-zian}
+\BIBentrySTDinterwordspacing
 
 \bibitem{Gu2024}
 Z.~Gu, D.~T. Lopez, L.~Alrahis, and O.~Sinanoglu, ``Always be pre-training:
