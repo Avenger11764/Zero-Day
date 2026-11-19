@@ -87,7 +87,7 @@ nothing tuned after a family has been scored.
 \emph{Node level saturates.} Cross-family mean AUC is $0.9996 \pm 0.0001$ over
 four seeds, every attacker host ranks inside the top 44 of a population of
 thousands, and the relational layer beats the strongest non-relational baseline by
-4.8 points on an identical protocol, older-feature baselines, not re-fitted on v2
+4.8 points (E38 rank-mean vs E33 MLP autoencoder) on an identical protocol, older-feature baselines, not re-fitted on v2
 (E38 rank-mean vs E33). The gain concentrates where topology should matter
 (Botnet, PortScan, DoS) and vanishes where single flows are
 already diagnostic (Patator, WebAttacks).
@@ -192,6 +192,27 @@ $1\times10^{-3}$ is claimed; dispersions are reported as recorded, not as precis
 claims. Adopted configurations and their seed spreads are
 listed per configuration in Table~\ref{tab:fusion}.
 
+\subsection{Terminology and run identifiers}
+``Report cards'' (``RC''-ids) are dated project memos archived under
+\texttt{experiments/E41\_lab\_digests}; ``E''-ids are machine-readable records
+under \texttt{experiments/}; ``documented run'' means the original single-seed
+pipeline walk recorded in the report cards; ``v1'' is the original
+Monday-trained pipeline with \texttt{LogScaler} at 300\,s as archived in
+E33--E35; ``v2'' is the pipeline of Tables~\ref{tab:fusion} and
+\ref{tab:perfamily} (19 features, $\log(1+x)$ + min--max). Three identifiers
+recur (E36 = ten-config fusion ablation, E38 = v2 feature-set
+run with ranks, E91 = cosine-versus-random edge-count sweep). In Table~\ref{tab:edge},
+``M5a'' names the 87-dim revived per-flow autoencoder (76 pinned flow features + 11
+window-context dimensions; the separate 76-dim shipped artefact evaluated in
+Table~\ref{tab:fusion} as the shipped-flow-arm control is a different model, not
+the M5a of the edge ablation); ``M5b'' names the two-layer GraphSAGE graph
+autoencoder (Sec.~IV-B). The \emph{revived arm} = M5a. The edge-aggregation
+operators in Table~\ref{tab:edge} are internal names (per
+\texttt{experiments/E74\_edge\_level\_rule}): \texttt{mean\_m5a\_rep} (mean of the matched M5a arm with the
+edge-reputation rule), \texttt{repfuse} (the reputation-fused rule),
+\texttt{mean3} (mean of three arms), \texttt{single\_m5b} (the strongest single
+graph arm).
+
 \section{Method}
 \label{sec:method}
 
@@ -289,29 +310,6 @@ use auxiliary edges. Port conditioning addresses a separate blind spot: on
 TCP/443 the dense benign-dominated subgraph ranks a host inside the benign mass,
 and scoring within the destination-port slice recovered that slice from 0.21 to
 0.89 (Section~\ref{sec:adv}).
-
-\subsection{Terminology and run identifiers}
-``Report cards'' (``RC''-ids) are dated project memos archived under
-\texttt{experiments/E41\_lab\_digests}; ``E''-ids are machine-readable records
-under \texttt{experiments/}; ``documented run'' means the original single-seed
-pipeline walk recorded in the report cards; ``v1'' is the original
-Monday-trained pipeline with \texttt{LogScaler} at 300\,s as archived in
-E33--E35; ``v2'' is the pipeline of Tables~\ref{tab:fusion} and
-\ref{tab:perfamily} (19 features, $\log(1+x)$ + min--max). Three identifiers
-recur (E36 = ten-config fusion ablation, E38 = v2 feature-set
-run with ranks, E91 = cosine-versus-random edge-count sweep). ``M5a'' names the per-flow baseline autoencoder; ``M5b'' names the graph
-autoencoder. The \emph{shipped
-flow arm} is a 76-dim per-flow MLP autoencoder that saturates and degrades
-fusion. The \emph{revived arm} is an 87-dim MLP autoencoder---the same 76 flow
-features plus 11 window-context dimensions (for example, distinct destinations
-this host contacted within the window)---with a 256$\to$128$\to$32 bottleneck and
-deterministic training; in Table~\ref{tab:fusion} it is what moves the
-three-way config from 0.9862 to 0.9996. The edge-aggregation operators in
-Table~\ref{tab:edge} are internal names retained because the result records
-store them under: \texttt{mean\_m5a\_rep} (mean of the matched M5a arm with the
-edge-reputation rule), \texttt{repfuse} (the reputation-fused rule),
-\texttt{mean3} (mean of three arms), \texttt{single\_m5b} (the strongest single
-graph arm).
 
 \subsection{Host syscall pillar}
 
@@ -555,7 +553,7 @@ flow in either direction; the five edge positives counted here are the
 source-labelled infected machines, so the two counts legitimately differ (the
 three additional node-level attackers appear only as destinations). A perfect per-flow scorer of the same records---1 exactly on Botnet-labelled
 flows, 0 otherwise, ties checked with a surrogate-jitter pool---scores 0.5169.
-Three estimates cluster around it: a naive tie model predicts 0.5029; the
+Three estimates agree within ~0.014 of each other: a naive tie model predicts 0.5029; the
 verify-purity oracle scores 0.5169; the same construction under within-window
 tie-safe ranking scores 0.5032. We report a measured per-flow-oracle
 reference score, not an optimality proof: no scorer is shown to beat it,
@@ -676,7 +674,7 @@ variants, so any detection above that floor is structural and any failure is los
 of structure.
 
 Cover traffic and port narrowing never evade, at up to 2{,}000 added flows and
-down to one destination port. Slow scanning and distribution do: a sweep is still
+down to one destination port. Slow scanning and distribution do: a sweep of 200 distinct targets is still
 caught when spread over 20 windows and evades at 50 (about four hosts per minute),
 and a distributed scan is caught with 8 source machines and evades at 16.
 Re-running the same harness later gave evasion at 10 windows and 8 machines---
@@ -816,8 +814,8 @@ machine-readable records); an edge-level noise floor of 0.0165 is recorded in
 the lab records. Any claim tighter than a run's recorded band is not made here.
 The AUC quantisation for single-positive families (1 unit in $\texttt{n\_neg}$;
 $\approx1.1\times10^{-4}$ for DoS) sets a resolution floor; seed bands set the
-statistical comparison floor---both are above 10$^{-3}$ for the v1 records,
-so sub-10$^{-3}$ ordering between configurations is not meaningful and
+statistical comparison floor---the quantisation floor ($\\approx1.1\\times10^{-4}$ for DoS) sits below $10^{-3}$,
+while the v1 retrain band ($\\pm0.109$) sits above it; sub-10$^{-3}$ ordering between configurations is not meaningful and
 no ranking of the top configurations in Table~\ref{tab:fusion} is claimed beyond
 that resolution. The injection baseline is bit-identical to the edge baseline; injection curves
 are reported as relative degradation only. Aux edges are not used by the v2 fusion (Tables II--III) or
