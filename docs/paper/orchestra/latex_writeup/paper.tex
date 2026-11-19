@@ -165,10 +165,10 @@ explanation figure as evidence, because post-hoc explanations are attackable
 \section{Evaluation Protocol}
 \label{sec:protocol}
 
-Monday is split by host-preserving partition into training and a 20\,\%
-early-stopping portion ($\approx 490$ training graphs — host-window cells of the
-training partition, the same cells the fusion aggregates — on the 60\,s run; seeds
-are 0--3; the 300-second count is not separately recorded), and scalers are
+Monday is split by host-preserving partition into training ($\approx 490$ training
+graphs — host-window cells of the training partition, the same cells the fusion
+aggregates — on the 60 s run; seeds 0--3) and a 20\% early-stopping portion;
+the 300-second count is not separately recorded, and scalers are
 fitted on the training portion only. Each
 family is then a separate binary problem over all hosts in that family's capture
 file; the Hosts column of Table~\ref{tab:perfamily} is the denominator of every
@@ -194,9 +194,10 @@ best-or-tied gate vacuous: the seed band is configuration-dependent
 0.9990 and 0.9997 for the same (rank-mean) operator (E36 seed SD $\pm0.0003$;
 E38 seed SD $\pm0.0001$), a $7\times10^{-4}$ gap
 which exceeds either run's seed SD, indicating run-to-run nondeterminism rather
-than seed noise; each table names its run and nothing below
-$1\times10^{-3}$ is claimed; dispersions are reported as recorded, not as precision
-claims. Adopted configurations and their seed spreads are
+than seed noise; each table names its run and no other sub-$10^{-3}$ differences are claimed
+(the recorded 6$\times$10$^{-4}$ E36--E38 gap, the $10^{-4}$ spread among the
+top three rows, and the 0.9992 gap to revived + rank-max; see \S3.2 and \S4-A);
+dispersions are reported as recorded, not as precision claims. Adopted configurations and their seed spreads are
 listed per configuration in Table~\ref{tab:fusion}. For reference: v1 rank-mean 0.9987;
 E36 adopted noisy-or 0.9996; E36 rank-mean 0.9990; E38 v2 rank-mean 0.9997.
 
@@ -441,9 +442,9 @@ these three are below $10^{-4}$, two orders of magnitude under the
 $7\times10^{-4}$ between-run gap, so no ranking is claimed and the adopted row
 rests on the recorded gate decision (Section~\ref{sec:protocol}), not on a
 higher mean. What separates every two-window arm from the single windows is
-variance and coverage: $60\,s$ alone spans 0.9952--0.9983 and $300\,s$ alone
-0.9964--0.9985, so every seed of every two-window arm beats every single-window
-seed. The next revived row, revived + rank-max, trails at 0.9992. The shipped
+variance and coverage: per-seed (E36, cross-family means) the two-window revived
+arm is 0.99960--0.99967 while 60 s alone is 0.99516--0.99829 and 300 s alone is
+0.99639--0.99846, so every two-window seed beats every single-window seed. The next revived row, revived + rank-max, trails at 0.9992 (E36, the same gate decision point as the top three rows). The shipped
 flow model and its revived counterpart carry the same label and different
 models: inside the three-way fusion the shipped model harms (0.9862) and the
 revived one helps (0.9996). $300\,s$ wins on the mean but not on every seed.
@@ -497,7 +498,9 @@ DoS / Heartbleed & 1.0000 & 0.0000 & 9{,}015 & 1 & 1 \\
 \midrule
 Cross-family & 0.9997 & 0.0001$^{\dagger}$ & & & \\
 \bottomrule
-\multicolumn{6}{@{}l}{\scriptsize $^{\dagger}$the row is the cross-family seed SD of the cross-family mean ($\pm0.0001$, matching the caption); the across-family SD of the seven family means is $\pm0.0005$.} \\
+\multicolumn{6}{@{}l}{\scriptsize $^{\dagger}$the row is the cross-family seed SD of the
+mean ($\pm0.0001$, matching the caption); the across-family SD of the family
+means is $\pm0.0005$.} \\
 \end{tabular}
 \end{table}
 
@@ -586,10 +589,13 @@ those flows, and 99.32\% of the edges (26{,}203 of 26{,}382), carry no botnet
 flow at all; only the 179 that do are the honest target. Two quantities answer
 different questions:
 26{,}382 counts the scored edge units; 129{,}768 counts the flows inside them. The
-eight attackers in Table~\ref{tab:perfamily} are all hosts with a Botnet-labelled
+eight attackers in Table~
+ef{tab:perfamily} are all hosts with a Botnet-labelled
 flow in either direction; the five edge positives counted here are the
-source-labelled infected machines, so the two counts legitimately differ (the
-three additional node-level attackers appear only as destinations). A perfect per-flow scorer of the same records---1 exactly on Botnet-labelled
+source-labelled infected machines; the eight node-level attackers = the five
+source-labelled edge-positive machines + the three destination-only
+Botnet-labelled hosts (eight Botnet-labelled hosts total, of which three appear
+only as destinations). A perfect per-flow scorer of the same records---1 exactly on Botnet-labelled
 flows, 0 otherwise, ties among the flat scores broken by a surrogate-jitter pool
 of small random offsets---scores 0.5169.
 Three estimates agree within $\sim$0.014 of each other: a naive tie model predicts 0.5029; the
@@ -688,8 +694,7 @@ remains below the from-scratch arm (0.8798 vs 0.8946).
 \subsection{Host pillar}
 
 Fig.~\ref{fig:host} summarises the two host-pillar comparisons. On ADFA-LD the sequence autoencoder reaches 0.7768 against an HMM control at
-0.7217 ($+0.055$ AUC, +0.096 F1 fraction, the harmonic mean of precision and
-recall at the operating point; no absolute F1s are recorded in the run records). No count-only control was run on ADFA-LD; the
+0.7217 ($+0.055$ AUC at the operating point; no absolute F1s are recorded in the run records). No count-only control was run on ADFA-LD; the
 LID-DS control of the next paragraph applies by role analogy, not measurement
 (both score plain reconstruction MSE on count features under the same bottleneck
 budget; the ADFA-LD ordering is consistent with content rather than capacity). A longer epoch grid (160/240/320/400) with validation-selected
@@ -775,16 +780,19 @@ The TCP/443 blind spot is a measurable detection failure, and port-conditioned
 scoring lifts it---though not only there. On that
 sub-graph the PortScan slice scores 0.2139 (the 443 sub-graph contains PortScan attack edges)
 and the DoS slice 0.2329 (the 443 sub-graph records no labelled DoS attack
-edges; the value is E13's stored calibration constant (carried in the run records, never re-measured in this paper), not an interpretable classification
-AUC), against 0.6604 PortScan / 0.7569 DoS pre-fix on the rest of the sub-graph. DoS and WebAttacks contribute no labelled attack
+edges; the value is E13's `e11\_prior` calibration constant, recorded in the
+run, never re-measured in this paper), against the E13 pre-fix values on the
+rest of the sub-graph (PortScan\_rest 0.6604, DoS\_rest 0.7569). DoS and WebAttacks contribute no labelled attack
 edges to the 443 slice (PortScan contributes 0.89\,\% of its attack edges
 there), which is why the slice figures are reported as stored calibration
 failures, not detection metrics. Scoring within the destination-port slice
 recovers the 443 PortScan slice to 0.8935 edge AUC with 0.8600 post-fix on the non-443 PortScan edges (same protocol, port-conditioned scoring rule);
 separately, fusing \emph{host} scores across the two windows reaches 0.9946 host
 AUC (two units, quoted separately), which is the figure we quote in place of the
-slice's five labelled-attack edges, too few for a stable AUC comparison. A look-ahead comparison agrees:
-transductive 1.0000, deployable running mean 0.9997---the gain does not require the day's future.
+slice's labelled-attack edges, too few for a stable AUC comparison. A look-ahead comparison agrees on the recovery itself:
+transductive 1.0000, deployable running mean 0.9997 for the port-conditioned
+443 PortScan recovery quoted above; the gain is not attributable to the day's
+future.
 
 \subsection{Explanation faithfulness and drift}
 The flip test runs on the ADFA-LD host autoencoder (count features, pinned
@@ -868,10 +876,10 @@ or alerts-per-day operating point is reported for the CICIDS2017 edge queue.
 one institution with lab-executed attacks; no zero-day-family claim is fully
 validated on it. Uncertainty bands are configuration-specific: Table~\ref{tab:fusion}'s
 seed SDs run 0.0000--0.0021, and the two rank-mean executions (E36 vs E38) differ
-by $7\times10^{-4}$; for v1 the report cards record a 300\,s card width of $\pm0.109$
-(metric/protocol unrecorded; not used as an AUC dispersion bound) and $\pm0.0044$
-for its 60\,s fused rank-max, plus an edge-noise floor of 0.0165 (protocol and
-run noted there, not machine-readable). We claim nothing tighter than a run's band.
+by $7\times10^{-4}$; for v1 the report cards record a 300\,s card width of $\pm0.109$ (unrecorded;
+not used as an AUC dispersion bound) and $\pm0.0044$ for its 60\,s fused
+rank-max, plus an edge-noise floor of 0.0165 (protocol/run noted, not
+machine-readable). We claim nothing tighter than a run's band.
 The single-positive AUC quantum ($1/n_{\mathrm{neg}} \approx 1.1\times10^{-4}$ for
 DoS) sits below $10^{-3}$; seed bands set the comparison floor, so
 sub-$10^{-3}$ ordering is not meaningful, and no ranking of Table~\ref{tab:fusion}'s
@@ -883,7 +891,7 @@ an unverifiable comparison, not a measured loss. Composed into one operational
 statement: the four $k=30$ operator rows on the Botnet target span 0.925--0.965
 edge AUC (full k=5/k=30 sweep: 0.877--0.9645; the weakest row is
 \texttt{single\_m5b} at 0.9253); out of distribution: 0.58 host AUC zero-shot
-(UNSW-NB15), 0.84 scaler-refit (IDS2018), 0.07 host-window P@100 (0.29 at
+(UNSW-NB15), 0.84 scaler-refit, 0.07 host-window P@100 (0.29 at
 P@500) at seed 3.
 
 \section{Conclusion}

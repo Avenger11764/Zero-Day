@@ -88,10 +88,13 @@ for v in ['0.7768', '0.7217', '0.8340', '0.7709', '0.7226']:
 
 # Adversarial + TLS + flip (unchanged numbers)
 for v in ['0.8714', '0.3578', '0.0637', '0.0651', '0.9589', '0.4390', '0.0990',
-          '0.7149', '0.7317', '0.2139', '0.2329', '0.6604', '0.7569', '0.8935',
+          '0.7149', '0.7317', '0.2139', '0.2329', '0.8935',
           '0.8600', '0.9946', '0.1324', '228', '12.4', '3.6', '10.5', '24.6',
           '0.4745', '0.2549', '0.2559', '0.0105', '0.0005', '0.1731']:
     check(v in flat, f'adversarial/rider: {v} present')
+# 0.6604/0.7569 (E13 PortScan_rest/DoS_rest): deleted from the text in round 19
+# R8 (unverifiable as printed there); they remain recorded in
+# experiments/E13_tls_fix/exp_e13_tls_fix.py (e11_prior).
 
 # Corrected values
 for v, label in [('26,382', 'edge label count'), ('129,768', 'flow pool'),
