@@ -167,7 +167,7 @@ def fig_per_family():
     save(fig, "fig3_per_family")
 
 
-# ---------------------------------------------------------------- fig 4
+# ---------------------------------------------------------------- fig 6
 def fig_adversarial():
     fig, axes = plt.subplots(1, 2, figsize=(7.1, 1.95))
 
@@ -203,7 +203,7 @@ def fig_adversarial():
     save(fig, "fig5_adversarial")
 
 
-# ---------------------------------------------------------------- fig 5
+# ---------------------------------------------------------------- fig 4
 def fig_p100():
     fams = ["PortScan", "DDoS", "Botnet", "WebAttacks", "Patator", "DoS", "Infiltration"]
     bad = [1, 2, 8, 1, 1, 1, 1]
