@@ -104,7 +104,7 @@ S.~Wang \emph{et~al.}, ``{ThreaTrace}: Detecting and tracing host-based threats
 Z.~Jia, Y.~Xiong, Y.~Nan, Y.~Zhang, J.~Zhao, and M.~Wen, ``{MAGIC}: Detecting
   advanced persistent threats via masked graph representation learning,'' in
   \emph{Proc. 33rd USENIX Security Symposium (USENIX Security 24)},
-  Philadelphia, PA, USA, aug 2024, pp. 5197--5214, arXiv:2310.09831. [Online].
+  Philadelphia, PA, USA, 8 2024, pp. 5197--5214, arXiv:2310.09831. [Online].
   Available:
   \url{https://www.usenix.org/conference/usenixsecurity24/presentation/jia-zian}
 \BIBentrySTDinterwordspacing
@@ -123,7 +123,7 @@ S.~M. Alshehri, S.~A. Sharaf, and R.~A. Molla, ``Systematic review of graph
 C.~Wang, P.~Zheng, J.~Gui, C.~Hua, and W.~U. Hassan, ``{R+R}: From claims to
   crashes: A systematic re-evaluation of graph-based network intrusion
   detection systems,'' in \emph{Proc. Annual Computer Security Applications
-  Conf. (ACSAC)}, Honolulu, HI, USA, 2025, pp. 499--515, iEEE Xplore document
+  Conf. (ACSAC)}, Honolulu, HI, USA, 2025, pp. 499--515, {IEEE} Xplore document
   11392041; arXiv:2503.20281.
 
 \bibitem{Gama2014}
