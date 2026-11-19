@@ -166,7 +166,8 @@ explanation figure as evidence, because post-hoc explanations are attackable
 \label{sec:protocol}
 
 Monday is split by host-preserving partition into training and a 20\,\%
-early-stopping portion ($\approx 490$ training graphs on the 60\,s run; seeds
+early-stopping portion ($\approx 490$ training graphs — host-window cells of the
+training partition, the same cells the fusion aggregates — on the 60\,s run; seeds
 are 0--3; the 300-second count is not separately recorded), and scalers are
 fitted on the training portion only. Each
 family is then a separate binary problem over all hosts in that family's capture
@@ -346,7 +347,10 @@ $k$ random features.
 
 \section{Experimental Setup}
 \begin{table}[!tb]
-\caption{Datasets and role. Citations are given in the text.}
+\caption{Datasets and role; the ``graphs'' column counts the day-level graphs of the
+capture (per-day host-communication graphs, the same kind of graph the GNN scores;
+the protocol's ``training graphs'' are the host-window cells of the training
+partition, \S3.2). Citations are given in the text.}
 \label{tab:dataset}
 \centering
 \footnotesize
@@ -367,7 +371,7 @@ UNSW-NB15 & adaptation, control & 40 source IPs for 9 families \\
 The datasets are CICIDS2017 \cite{Sharafaldin2018}, CSE-CIC-IDS2018
 \cite{CSE2018}, CTU-13 \cite{Garcia2014}, ADFA-LD \cite{Creech2013}, LID-DS
 \cite{LidDS2019} and the NF-UNSW-NB15-v2 subset, the NetFlow-derived conversion of UNSW-NB15 introduced by Sarhan
-\emph{et al.} \cite{Sarhan2022} (a variant of the original release,
+\emph{et al.} \cite{Sarhan2021} (a variant of the original release,
 \cite{Moustafa2015}; Table~\ref{tab:dataset}). The v2 subset is
 what was measured; its 40 source addresses for nine families make per-family
 tables degenerate. Three have label properties that change the threat
@@ -493,9 +497,7 @@ DoS / Heartbleed & 1.0000 & 0.0000 & 9{,}015 & 1 & 1 \\
 \midrule
 Cross-family & 0.9997 & 0.0001$^{\dagger}$ & & & \\
 \bottomrule
-\multicolumn{6}{@{}l}{\scriptsize $^{\dagger}$the row is the cross-family seed SD of the cross-family mean
-($\pm0.0001$, matching the caption); the across-family SD of the seven
-family means is $\pm0.0005$.} \\
+\multicolumn{6}{@{}l}{\scriptsize $^{\dagger}$the row is the cross-family seed SD of the cross-family mean ($\pm0.0001$, matching the caption); the across-family SD of the seven family means is $\pm0.0005$.} \\
 \end{tabular}
 \end{table}
 
@@ -507,9 +509,10 @@ protocol---isolation forest 0.9357, PCA 0.9417, MLP autoencoder 0.9517 (E33;
 recorded in the E33 run records, experimental\_log.md)---the v2 rank-mean
 cross-family mean (0.9997, run E38) is a 4.8-point gain over MLP alone and a
 3.9-point gain over the stronger per-family best-of-three baseline (mean 0.9603;
-the mean of the E33 per-family best baselines). The v1 comparison (v1 pipeline,
+the mean of the E33 per-family best baselines, experimental\_log.md). The v1 comparison (v1 pipeline,
 rank-mean operator, pre-v2) measured 0.9987 vs 0.9517, i.e. 4.7 points.
-The distribution is the evidence consistent with the hypothesis: Botnet $0.9335\!\to\!0.9987$
+The distribution is the evidence consistent with the hypothesis (v1 era; E33 run
+records, experimental\_log.md): Botnet $0.9335\!\to\!0.9987$
 ($+0.065$), DoS $0.9438\!\to\!1.0000$ ($+0.056$), PortScan
 $0.9520\!\to\!0.9999$ ($+0.048$), Infiltration $0.9557\!\to\!0.9996$ ($+0.044$),
 DDoS $0.9627\!\to\!1.0000$ ($+0.037$), Patator $0.9859\!\to\!1.0000$ ($+0.014$),
@@ -588,7 +591,7 @@ flow in either direction; the five edge positives counted here are the
 source-labelled infected machines, so the two counts legitimately differ (the
 three additional node-level attackers appear only as destinations). A perfect per-flow scorer of the same records---1 exactly on Botnet-labelled
 flows, 0 otherwise, ties among the flat scores broken by a surrogate-jitter pool
-of small random offsets)---scores 0.5169.
+of small random offsets---scores 0.5169.
 Three estimates agree within $\sim$0.014 of each other: a naive tie model predicts 0.5029; the
 independent re-measurement (E80) scores 0.5169; the same construction under within-window
 tie-safe ranking scores 0.5032. We report a measured per-flow-oracle
@@ -641,7 +644,7 @@ retained because the filtering diagnostic ran under it. The unit is a
 CTU-13 is three captures, one per scenario, each evaluated with four seeds
 (twelve runs). The infected host is 147.32.84.165 in all three. Ranks per seed:
 1, 1, 1, 1 (Virut); 2, 18, 1, 1 (Rbot); 72, 112, 18, 15 (Neris)---never outside the
-top 112 of a half-million hosts, i.e. 112/522{,}167 $\approx$ 0.0215\,\% in every seed (Neris
+top 112 of a half-million hosts, i.e. 112/522{,}167 $\approx$ 0.0214\,\% in every seed (Neris
 denominator; the Rbot and Virut shares are smaller). The original
 documented single-seed run gives the same host at 257 of 522{,}167 (Neris), 179 of
 314{,}177 (Virut) and 55 of 434{,}730 (Rbot); the Virut case (0.0570\,\%) is the
@@ -846,8 +849,10 @@ Connection face-off & F1 0.1731 (ours; NF-UNSW-NB15-v2, raw connection rows, ide
 \section{Discussion and Limitations}
 \label{sec:limits}
 A node-level AUC of 0.9996 says the model ranks malicious hosts above benign
-ones given a correctly built feature matrix; it is not operational. The
-operational number is the edge-level queue on the Botnet target
+ones given a correctly built feature matrix; it is not operational. The generalisation claim covers the fitted
+parameters, not the selection procedure: the operator and $k$ were chosen from
+held-out-family scores (\S3.2), so the main remaining leakage path is
+configuration selection. The operational number is the edge-level queue on the Botnet target
 (0.877--0.9645 in the 3-seed paired run; M5a-with-reputation and graph
 operators), expected lower in deployment (the IDS2018 seed-3 re-measure,
 P@100 = 0.07, P@500 = 0.29, is the empirical case). The edge number is partly
