@@ -37,9 +37,9 @@ autoencoder over directed host-communication graphs at 60\,s and 300\,s, fused
 by within-window rank (batch-scored, not online). At node granularity every
 family separates from benign traffic; cross-family mean ROC-AUC is $0.9996
 \pm 0.0001$ ($\pm$ = seed SD) over four seeds (run E36, adopted noisy-or),
-beating the best single older-feature non-relational model by 4.8 points (E38
-rank-mean vs E33 MLP autoencoder, 0.9517) and the per-family best-of-three by
-3.9 (0.9603); both are older-feature, not re-fitted on v2, dispersion
+beating the best single older-feature non-relational model (E33 MLP
+autoencoder, 0.9517) by 4.8 points (the E38 v2 rank-mean cross-family mean is
+0.9997), and the per-family best-of-three by 3.9 (0.9603); both are older-feature, not re-fitted on v2, dispersion
 unrecorded. On the only edge surface instrumented (the Botnet target),
 configurations range 0.877--0.9645 (3-seed paired, M5a-with-reputation and
 graph-operator rules; E89 6-seed 0.9660 at k=30), and a perfect per-flow
@@ -98,13 +98,12 @@ are not Botnet-labelled: the dataset labels a
 
 \emph{The standard ranking metric is degenerate here.} With one to eight
 attackers among thousands of hosts, precision@100 at unique-host granularity is
-capped at $n_{\mathrm{bad}}/100$, and at recall@100 = 1.0 on the CICIDS2017/IDS2018 evaluations, carries no
-discriminative information.
+capped at $n_{\mathrm{bad}}/100$, and at recall@100 = 1.0 (recorded scope: CICIDS2017, Table III/Fig. 6), uninformative.
 
 \emph{Evasion works by rate and little else.} A harness that synthesises attacks
 from untouched benign flows---rewriting only addresses and timestamps---shows
 cover traffic and port narrowing never evade, while a sweep stretched over 50
-windows and 16 cooperating machines do. In a single canonical run (the direction
+windows and 16 cooperating machines evade. In a single canonical run (the direction
 reproduced in a re-run), temporal dilation drives edge AUC from 0.8714 to
 0.0637 at $5\times$; burst position is
 irrelevant, so the mechanism is rate, not shape.
@@ -195,7 +194,7 @@ best-or-tied gate vacuous: the seed band is configuration-dependent
 E38 seed SD $\pm0.0001$), a $7\times10^{-4}$ gap
 which exceeds either run's seed SD, indicating run-to-run nondeterminism rather
 than seed noise; each table names its run and no other sub-$10^{-3}$ differences are claimed
-(the recorded 6$\times$10$^{-4}$ E36--E38 gap, the $10^{-4}$ spread among the
+(the recorded 7$\times$10$^{-4}$ E36--E38 gap, the $10^{-4}$ spread among the
 top three rows, and the 0.9992 gap to revived + rank-max; see \S3.2 and \S4-A);
 dispersions are reported as recorded, not as precision claims. Adopted configurations and their seed spreads are
 listed per configuration in Table~\ref{tab:fusion}. For reference: v1 rank-mean 0.9987;
