@@ -98,7 +98,7 @@ are not Botnet-labelled: the dataset labels a
 
 \emph{The standard ranking metric is degenerate here.} With one to eight
 attackers among thousands of hosts, precision@100 at unique-host granularity is
-capped at $n_{\mathrm{bad}}/100$, and at recall@100 = 1.0 (recorded scope: CICIDS2017, Table III/Fig. 6), uninformative.
+capped at $n_{\mathrm{bad}}/100$, and at recall@100 = 1.0 (recorded scope: CICIDS2017 — Table III populations and the §6-C cap discussion), uninformative.
 
 \emph{Evasion works by rate and little else.} A harness that synthesises attacks
 from untouched benign flows---rewriting only addresses and timestamps---shows
@@ -195,7 +195,7 @@ E38 seed SD $\pm0.0001$), a $7\times10^{-4}$ gap
 which exceeds either run's seed SD, indicating run-to-run nondeterminism rather
 than seed noise; each table names its run and no other sub-$10^{-3}$ differences are claimed
 (the recorded 7$\times$10$^{-4}$ E36--E38 gap, the $10^{-4}$ spread among the
-top three rows, and the gap to revived + rank-max is 0.0004 (0.9996 → 0.9992); see \S3.2 and \S4-A);
+top three rows, and the gap to revived + rank-max is 0.0004 (0.9996 → 0.9992));
 dispersions are reported as recorded, not as precision claims. Adopted configurations and their seed spreads are
 listed per configuration in Table~\ref{tab:fusion}. For reference: v1 rank-mean 0.9987;
 E36 adopted noisy-or 0.9996; E36 rank-mean 0.9990; E38 v2 rank-mean 0.9997.
@@ -350,7 +350,7 @@ $k$ random features.
 \caption{Datasets and role; the ``graphs'' column counts the day-level graphs of the
 capture (per-day host-communication graphs, the same kind of graph the GNN scores;
 the protocol's ``training graphs'' are the host-window cells of the training
-partition, \S3.2). Citations are given in the text.}
+partition). Citations are given in the text.}
 \label{tab:dataset}
 \centering
 \footnotesize
@@ -436,9 +436,8 @@ shipped flow arm inside multi-window & 0.9499 & 0.0021 \\
 The top of the table is a tie, not an ordering. Three two-window configurations
 reach 0.9996: noisy-or + revived arm (seeds 0.9996, 0.9994, 0.9996, 0.9996; SD
 0.0001), the revived arm fused over both windows (0.9996 in every seed; SD
-0.0000), and the three-way revived fusion (0.9996; SD 0.0001). Differences among
-these three are below $10^{-4}$, two orders of magnitude under the
-$7\times10^{-4}$ between-run gap, so no ranking is claimed and the adopted row
+0.0000), and the three-way revived fusion (0.9996; SD 0.0001). The three top rows are tied at 0.9996 (SDs 0.0001/0.0000/0.0001), and the next row
+trails by 0.0004 (0.9996 → 0.9992); no ranking is claimed and the adopted row
 rests on the recorded gate decision (Section~\ref{sec:protocol}), not on a
 higher mean. What separates every two-window arm from the single windows is
 variance and coverage: per-seed (E36, cross-family means) the two-window revived
@@ -591,16 +590,15 @@ those flows, and 99.32\% of the edges (26{,}203 of 26{,}382), carry no botnet
 flow at all; only the 179 that do are the honest target. Two quantities answer
 different questions:
 26{,}382 counts the scored edge units; 129{,}768 counts the flows inside them. The eight attackers in Table~\ref{tab:perfamily} are all hosts with a Botnet-labelled
-flow in either direction; the five edge positives counted here are the
-source-labelled infected machines; the eight node-level attackers = the five
-source-labelled edge-positive machines + the three destination-only
-Botnet-labelled hosts (eight Botnet-labelled hosts total, of which three appear
-only as destinations). A perfect per-flow scorer of the same records---1 exactly on Botnet-labelled
+flow in either direction; the five source-labelled machines that carry the positive edge class
+are the edge positives counted here; the eight node-level attackers = those five
++ the three destination-only Botnet-labelled hosts (eight Botnet-labelled hosts
+total, of which three appear only as destinations). A perfect per-flow scorer of the same records---1 exactly on Botnet-labelled
 flows, 0 otherwise, ties among the flat scores broken by a surrogate-jitter pool
 of small random offsets---scores 0.5169, the ceiling for the per-flow oracle
 (the positive class is 99.43\% unlabelled, so the AUC reflects the label
 structure, not the detector's rank quality; see the label-geometry
-discussion, \S3.5).
+discussion, \S6-C).
 Three estimates agree within $\sim$0.014 of each other: a naive tie model predicts 0.5029; the
 independent re-measurement (E80) scores 0.5169; the same construction under within-window
 tie-safe ranking scores 0.5032. We report a measured per-flow-oracle
@@ -862,7 +860,7 @@ Connection face-off & F1 0.1731 (ours; NF-UNSW-NB15-v2, raw connection rows, ide
 A node-level AUC of 0.9996 says the model ranks malicious hosts above benign
 ones given a correctly built feature matrix; it is not operational. The generalisation claim covers the fitted
 parameters, not the selection procedure: the operator and $k$ were chosen from
-held-out-family scores (\S3.2), so the main remaining leakage path is
+held-out-family scores, so the main remaining leakage path is
 configuration selection. The operational number is the edge-level queue on the Botnet target
 (0.877--0.9645 in the 3-seed paired run; M5a-with-reputation and graph
 operators), expected lower in deployment (the IDS2018 seed-3 re-measure,
