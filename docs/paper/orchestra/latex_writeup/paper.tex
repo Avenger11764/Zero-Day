@@ -195,7 +195,7 @@ E38 seed SD $\pm0.0001$), a $7\times10^{-4}$ gap
 which exceeds either run's seed SD, indicating run-to-run nondeterminism rather
 than seed noise; each table names its run and no other sub-$10^{-3}$ differences are claimed
 (the recorded 7$\times$10$^{-4}$ E36--E38 gap, the $10^{-4}$ spread among the
-top three rows, and the 0.9992 gap to revived + rank-max; see \S3.2 and \S4-A);
+top three rows, and the gap to revived + rank-max is 0.0004 (0.9996 → 0.9992); see \S3.2 and \S4-A);
 dispersions are reported as recorded, not as precision claims. Adopted configurations and their seed spreads are
 listed per configuration in Table~\ref{tab:fusion}. For reference: v1 rank-mean 0.9987;
 E36 adopted noisy-or 0.9996; E36 rank-mean 0.9990; E38 v2 rank-mean 0.9997.
@@ -443,7 +443,7 @@ rests on the recorded gate decision (Section~\ref{sec:protocol}), not on a
 higher mean. What separates every two-window arm from the single windows is
 variance and coverage: per-seed (E36, cross-family means) the two-window revived
 arm is 0.99960--0.99967 while 60 s alone is 0.99516--0.99829 and 300 s alone is
-0.99639--0.99846, so every two-window seed beats every single-window seed. The next revived row, revived + rank-max, trails at 0.9992 (E36, the same gate decision point as the top three rows). The shipped
+0.99639--0.99846, so every two-window seed beats every single-window seed. The next revived row, revived + rank-max, trails the top three by 0.0004 (0.9996 → 0.9992). The shipped
 flow model and its revived counterpart carry the same label and different
 models: inside the three-way fusion the shipped model harms (0.9862) and the
 revived one helps (0.9996). $300\,s$ wins on the mean but not on every seed.
@@ -506,6 +506,7 @@ family means is $\pm0.0005$.} \\
 Botnet is the only family with a material tail: eight attackers, worst rank 44 of
 5{,}350 (top 0.82\,\% of the population), with per-seed worst ranks 36, 44, 31, 17. Every other
 family keeps all attackers in the top five, and five of seven in the top three.
+The Worst column values are the recorded worst ranks from the run records.
 Against the best single non-relational model run under an identical benign-only
 protocol---isolation forest 0.9357, PCA 0.9417, MLP autoencoder 0.9517 (E33;
 recorded in the E33 run records, experimental\_log.md)---the v2 rank-mean
@@ -535,7 +536,9 @@ training executions, and we do not attach a confidence interval to the 4.8- and
 \includegraphics[width=0.82\columnwidth]{figures/fig3_per_family.pdf}
 \caption{Per-family node-level AUC (blue) against the per-family best of the
 three non-relational baselines (gray: isolation forest, PCA, MLP autoencoder;
-run E33, v1-era features, not re-fitted on v2; cross-family mean 0.9603). The
+run E33, v1-era features, not re-fitted on v2; cross-family mean 0.9603; the blue
+series is the v1-era per-family AUCs — Botnet 0.9335, DoS 0.9438, PortScan
+0.9520, Infiltration 0.9557, DDoS 0.9627, Patator 0.9859, WebAttacks 0.9888). The
 x-axis starts at 0.90; bars must be read with the axis.}
 \label{fig:family}
 \end{figure}
@@ -587,14 +590,17 @@ edges span
 those flows, and 99.32\% of the edges (26{,}203 of 26{,}382), carry no botnet
 flow at all; only the 179 that do are the honest target. Two quantities answer
 different questions:
-26{,}382 counts the scored edge units; 129{,}768 counts the flows inside them. The eight attackers in Table~ef{tab:perfamily} are all hosts with a Botnet-labelled
+26{,}382 counts the scored edge units; 129{,}768 counts the flows inside them. The eight attackers in Table~\ref{tab:perfamily} are all hosts with a Botnet-labelled
 flow in either direction; the five edge positives counted here are the
 source-labelled infected machines; the eight node-level attackers = the five
 source-labelled edge-positive machines + the three destination-only
 Botnet-labelled hosts (eight Botnet-labelled hosts total, of which three appear
 only as destinations). A perfect per-flow scorer of the same records---1 exactly on Botnet-labelled
 flows, 0 otherwise, ties among the flat scores broken by a surrogate-jitter pool
-of small random offsets---scores 0.5169.
+of small random offsets---scores 0.5169, the ceiling for the per-flow oracle
+(the positive class is 99.43\% unlabelled, so the AUC reflects the label
+structure, not the detector's rank quality; see the label-geometry
+discussion, \S3.5).
 Three estimates agree within $\sim$0.014 of each other: a naive tie model predicts 0.5029; the
 independent re-measurement (E80) scores 0.5169; the same construction under within-window
 tie-safe ranking scores 0.5032. We report a measured per-flow-oracle
