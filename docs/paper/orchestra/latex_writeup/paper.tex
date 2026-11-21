@@ -35,12 +35,12 @@ families is a separate unseen family (CICIDS2017, one lab-executed capture;
 generalisation is bounded by this scope). The detector is a two-layer GraphSAGE
 autoencoder over directed host-communication graphs at 60\,s and 300\,s, fused
 by within-window rank (batch-scored, not online). At node granularity every
-family separates from benign traffic; cross-family mean ROC-AUC is $0.9996
-\pm 0.0001$ ($\pm$ = seed SD) over four seeds (run E36, adopted noisy-or),
-beating the best single older-feature non-relational model (E33 MLP
-autoencoder, 0.9517) by 4.8 points (the E38 v2 rank-mean cross-family mean is
-0.9997), and the per-family best-of-three by 3.9 (0.9603); both are older-feature, not re-fitted on v2, dispersion
-unrecorded. On the only edge surface instrumented (the Botnet target),
+family separates from benign traffic; the adopted E36 headline is
+cross-family mean ROC-AUC $0.9996 \pm 0.0001$ (SD over four seeds), and the
+E38 v2 rank-mean cross-family mean is 0.9997; the best single older-feature
+non-relational model (the E33 MLP autoencoder, 0.9517) is beaten by 4.8
+points; the per-family best-of-three is beaten by 3.9 (0.9603); both are
+older-feature, not re-fitted on v2, dispersion unrecorded. On the only edge surface instrumented (the Botnet target),
 configurations range 0.877--0.9645 (3-seed paired, M5a-with-reputation and
 graph-operator rules; E89 6-seed 0.9660 at k=30), and a perfect per-flow
 scorer pooled to the same records scores 0.5169 (one oracle construction, not
@@ -504,7 +504,7 @@ family means is $\pm0.0005$.} \\
 
 Botnet is the only family with a material tail: eight attackers, worst rank 44 of
 5{,}350 (top 0.82\,\% of the population), with per-seed worst ranks 36, 44, 31, 17. Every other
-family keeps all attackers in the top five, and five of seven in the top three.
+family keeps all attackers in the top six, and five of seven in the top five.
 The Worst column values are the recorded worst ranks from the run records.
 Against the best single non-relational model run under an identical benign-only
 protocol---isolation forest 0.9357, PCA 0.9417, MLP autoencoder 0.9517 (E33;
@@ -587,7 +587,9 @@ destinations, so eight hosts carry the target in node-level accounting. Those
 edges span
 129{,}768 flows, of which 736 (0.57\,\%) are labelled Botnet (run records), so \pct{99.43} of
 those flows, and 99.32\% of the edges (26{,}203 of 26{,}382), carry no botnet
-flow at all; only the 179 that do are the honest target. Two quantities answer
+flow at all; the 179 that do are the honest target \u2014 the 736 labelled Botnet
+flows (0.57\% of the flows in the positive-edge population, \u22484.1 per
+honest-target edge, run records) sit inside them. Two quantities answer
 different questions:
 26{,}382 counts the scored edge units; 129{,}768 counts the flows inside them. The eight attackers in Table~\ref{tab:perfamily} are all hosts with a Botnet-labelled
 flow in either direction; the five source-labelled machines that carry the positive edge class
@@ -883,7 +885,9 @@ rank-max, plus an edge-noise floor of 0.0165 (protocol/run noted, not
 machine-readable). We claim nothing tighter than a run's band.
 The single-positive AUC quantum ($1/n_{\mathrm{neg}} \approx 1.1\times10^{-4}$ for
 DoS) sits below $10^{-3}$; seed bands set the comparison floor, so
-sub-$10^{-3}$ ordering is not meaningful, and no ranking of Table~\ref{tab:fusion}'s
+sub-$10^{-3}$ ordering of configurations is not meaningful \u2014 the run-to-run
+gap claimed in the protocol (\S3.2) is the exception, a pipeline property
+rather than a configuration ordering; no ranking of Table~\ref{tab:fusion}'s
 top configurations is claimed beyond it; aux edges appear only in the
 Section~\ref{sec:auxedges} evidence and the Table~\ref{tab:edge} comparison;
 fusion is batch-only (the host pillar rests on small attack sets; sign
