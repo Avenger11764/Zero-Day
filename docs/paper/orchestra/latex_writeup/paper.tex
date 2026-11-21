@@ -496,7 +496,7 @@ DoS / Heartbleed & 1.0000 & 0.0000 & 9{,}015 & 1 & 1 \\
 \midrule
 Cross-family & 0.9997 & 0.0001$^{\dagger}$ & & & \\
 \bottomrule
-\multicolumn{6}{@{}l}{\scriptsize $^{\dagger}$the row is the cross-family seed SD of the
+\multicolumn{6}{@{}p{\columnwidth}@{}}{\scriptsize $^{\dagger}$The row is the cross-family seed SD of the
 mean ($\pm0.0001$, matching the caption); the across-family SD of the
 family means is $\pm0.0005$.} \\
 \end{tabular}
@@ -536,7 +536,7 @@ training executions, and we do not attach a confidence interval to the 4.8- and
 \caption{Per-family node-level AUC (blue) against the per-family best of the
 three non-relational baselines (gray: isolation forest, PCA, MLP autoencoder;
 run E33, v1-era features, not re-fitted on v2; cross-family mean 0.9603; the blue
-series is the v1-era per-family AUCs — Botnet 0.9335, DoS 0.9438, PortScan
+series is the v1-era per-family AUCs — Botnet 0.9335, DoS / Heartbleed 0.9438, PortScan
 0.9520, Infiltration 0.9557, DDoS 0.9627, Patator 0.9859, WebAttacks 0.9888). The
 x-axis starts at 0.90; bars must be read with the axis.}
 \label{fig:family}
@@ -587,8 +587,8 @@ destinations, so eight hosts carry the target in node-level accounting. Those
 edges span
 129{,}768 flows, of which 736 (0.57\,\%) are labelled Botnet (run records), so \pct{99.43} of
 those flows, and 99.32\% of the edges (26{,}203 of 26{,}382), carry no botnet
-flow at all; the 179 that do are the honest target \u2014 the 736 labelled Botnet
-flows (0.57\% of the flows in the positive-edge population, \u22484.1 per
+flow at all; the 179 that do are the honest target---the 736 labelled Botnet
+flows (0.57\% of the flows in the positive-edge population, $\approx$4.1 per
 honest-target edge, run records) sit inside them. Two quantities answer
 different questions:
 26{,}382 counts the scored edge units; 129{,}768 counts the flows inside them. The eight attackers in Table~\ref{tab:perfamily} are all hosts with a Botnet-labelled
@@ -885,8 +885,8 @@ rank-max, plus an edge-noise floor of 0.0165 (protocol/run noted, not
 machine-readable). We claim nothing tighter than a run's band.
 The single-positive AUC quantum ($1/n_{\mathrm{neg}} \approx 1.1\times10^{-4}$ for
 DoS) sits below $10^{-3}$; seed bands set the comparison floor, so
-sub-$10^{-3}$ ordering of configurations is not meaningful \u2014 the run-to-run
-gap claimed in the protocol (\S3.2) is the exception, a pipeline property
+sub-$10^{-3}$ ordering of configurations is not meaningful---the run-to-run
+gap claimed in the protocol is the exception, a pipeline property
 rather than a configuration ordering; no ranking of Table~\ref{tab:fusion}'s
 top configurations is claimed beyond it; aux edges appear only in the
 Section~\ref{sec:auxedges} evidence and the Table~\ref{tab:edge} comparison;
