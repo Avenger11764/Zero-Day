@@ -3,6 +3,14 @@
 /Resources**
 /data/practice/
 /data/splits/*.npy
+/data/CICIDS2017_improved/
+/data/CICIDS2017_improved.zip
+/data/CTU13/
+/data/GeneratedLabelledFlows/
+/data/MachineLearningCSV/
+/.paper_tmp/
+*.bak
+/_pg*.png
 /venv/
 /venv312/
 .vscode/
