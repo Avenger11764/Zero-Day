@@ -5,8 +5,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Circle
 import os
+from pathlib import Path
 
-OUT = r"C:\Users\trex2\Potential-Gold\Zero-Day\docs\report\figures"
+# resolve relative to this file (<repo>/docs/report/figures)
+OUT = str(Path(__file__).resolve().parent)
 os.makedirs(OUT, exist_ok=True)
 
 INK = "#1a1a1a"

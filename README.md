@@ -68,20 +68,19 @@ you will be citing this dataset. Skip the PCAPs (~50 GB); you only need the CSVs
 
 ## Running
 
-Run the detector with the batch launcher:
-
-```bat
-run_detector.bat
-```
-
-If you want to use PowerShell directly, run:
+The production scoring entrypoint is `detection/alert_pipeline.py`
+(`score_window(df, feature_columns=None, window_seconds=60)`); train the graph
+model with `detection/gnn_model.py`. Every script has `--help`, and most have a
+dataset-free self-test:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\run_detector.ps1
+python detection/graph_builder.py                                  # self-test, no dataset needed
+python detection/gnn_model.py <benign.csv> --feature-set v2 --seed 0   # train M5b
+python detection/ensembler.py                                      # M5a + M5b fusion / ablation table
 ```
 
-In VS Code, open `detection/stub_detector.py` and use the top-right Run button,
-or pick `Python: Stub Detector` from Run and Debug.
+`detection/stub_detector.py` no longer exists in `detection/`; it was moved to
+`legacy/stub_detector.py` (kept only as an ablation arm — do not extend it).
 
 ## Path convention
 

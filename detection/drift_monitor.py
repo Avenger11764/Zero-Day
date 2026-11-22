@@ -149,27 +149,26 @@ class DriftMonitor:
 if __name__ == "__main__":
     import torch
     import torch.nn as nn
-    import pandas as pd
+    import sys
     from pathlib import Path
-    from sklearn.preprocessing import MinMaxScaler
 
     print("Testing drift monitor on CICIDS2017 Monday data...\n")
 
     # Repo-root-relative so this runs on any machine
-    DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "MachineLearningCSV" / "MachineLearningCVE"
+    REPO_ROOT = Path(__file__).resolve().parent.parent
+    sys.path.insert(0, str(REPO_ROOT))
+    sys.path.insert(0, str(REPO_ROOT / "detection"))
+    from detection.graph_builder import normalize_columns, read_flows
+    from detection.ensembler import pin_canonical, flow_features
+    from detection.evaluate_gnn import FLOWS
 
-    # Load a sample of training data to set baseline
-    df = pd.read_csv(DATA_DIR / "Monday-WorkingHours.pcap_ISCX.csv")
-    df.columns = df.columns.str.strip()
-    df = df[df['Label'] == 'BENIGN'].head(5000)  # sample for speed
-    df = df.drop(columns=['Label', 'Flow ID', 'Source IP',
-                          'Destination IP', 'Timestamp'], errors='ignore')
-    df = df.replace([float('inf'), float('-inf')], float('nan'))
-    df = df.dropna(axis=1)
-
-    scaler = MinMaxScaler()
-    data = scaler.fit_transform(df)
-    X = torch.tensor(data, dtype=torch.float32)
+    # Load a sample of training data to set baseline. Feature columns are
+    # pinned once from the training file (CLAUDE.md gotcha #5) -- never
+    # derived with dropna(axis=1).
+    df = normalize_columns(read_flows(FLOWS / "Monday-WorkingHours.pcap_ISCX.csv"))
+    df = df[df["label"].astype(str).str.strip().str.upper() == "BENIGN"].head(5000)  # sample for speed
+    pin_canonical(df)
+    X = torch.tensor(flow_features(df), dtype=torch.float32)
 
     # Load your trained model
     class Autoencoder(nn.Module):
@@ -191,7 +190,7 @@ if __name__ == "__main__":
                 return torch.mean((recon - x) ** 2, dim=1)
 
     model = Autoencoder(input_dim=X.shape[1])
-    model.load_state_dict(torch.load("detection/autoencoder_v2-256.pt",
+    model.load_state_dict(torch.load(REPO_ROOT / "legacy" / "autoencoder_v2-256.pt",
                                      map_location="cpu", weights_only=True))
     model.eval()
 

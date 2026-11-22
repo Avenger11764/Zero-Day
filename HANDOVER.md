@@ -38,9 +38,9 @@ All other checkpoints deleted (gnn_autoencoder_v1.pt, gnn_autoencoder_v1_k*.pt, 
 
 | Person | Files |
 |---|---|
-| **A (Saharsh)** | `capture/*`, `detection/graph_builder.py`, `detection/stub_detector.py`, `detection/ensembler.py` (`pin_canonical`) |
+| **A (Saharsh)** | `capture/*`, `detection/graph_builder.py`, `legacy/stub_detector.py` (moved from `detection/`), `detection/ensembler.py` (`pin_canonical`) |
 | **B (You)** | All `detection/*` — training, checkpoints, ablation |
-| **C (Aditya)** | `detection/alert_pipeline.score_window()`, `detection/shap_explainer.py`, `detection/stub_detector.Autoencoder.anomaly_score()` |
+| **C (Aditya)** | `detection/alert_pipeline.score_window()`, `detection/shap_explainer.py`, `legacy/stub_detector.Autoencoder.anomaly_score()` |
 | **D (Avinash)** | `detection/alert_pipeline.score_window(df, feature_columns, window_seconds=60, k=0)` — **only API**, loads both checkpoints internally |
 
 ---
