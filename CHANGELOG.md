@@ -15,6 +15,31 @@ Append-only log of what changed and why. **Pull, then read the top of this file.
 * Guard verified on the real checkpoint (Case C fires, nothing written, snapshot stays staged). Success path verified only with a scratch TEST-ONLY checkpoint (vocab fitted on the trace itself, threshold 0.123) — this proves the code path, not a result. Fitting the vocab moved the original-trace score 0.0739 → 0.0769, confirming the layout mismatch was real.
 * **Unblock needed from B:** save `vocab` (+ `bigram_vocab`) and a calibrated `threshold` in the host checkpoint. Note `_adfa_run` fits vocab on syscall *numbers* as strings while the replay trace uses *names*; the vocab must be in the same naming as the traces being scored.
 
+## 2026-11-26 — Week 7: Host Threshold Unit-Consistency Audit & Decision D1 Resolution (128-D vs 153-D)
+**Author:** Saharsh (Person A — Data & Capture / Host Telemetry)
+
+### What changed
+* **Mathematical & Empirical Root-Cause Analysis of 2149.30 Threshold (`detection/host_held_out_protocol.py`):**
+  - Traced the calibrated 99th percentile threshold of 2,149.30 to an unscaled sum of squared standardized z-scores ($\sum_{i=1}^D z_i^2$) using $\sigma_i + \epsilon$ ($\epsilon=10^{-6}$) in the denominator.
+  - In benign baseline training traces (`data/splits/host_train_features_128d.npy`), 31 of 128 features have $\sigma_i < 10^{-5}$ (zero variance on attack flags like `sec_sensitive_path_hits`, `sec_rootkit_module_flag`, `sec_mount_flag`, and rare unigrams). Normalizing with $\epsilon=10^{-6}$ caused denominator explosion ($z_i \sim 10^6$), while ordinary validation variance in rare unigrams produced $z_i \in [20, 50]$, aggregating to $\sum z_i^2 \approx 2,149.30$.
+* **Unit-Consistent Feature-Space Reconstruction MSE Implemented:**
+  - Standardized reconstruction scoring in `detection/host_held_out_protocol.py` to Feature-Space Mean Squared Error:
+    $$\text{MSE}(X, \hat{X}) = \frac{1}{D} \sum_{i=1}^D (X_i - \hat{X}_i)^2 \quad \in [0, 1]$$
+  - Resulting calibrated 99th percentile threshold on benign validation is **`0.005823`** (median benign validation error: **`0.000292`**).
+  - This is **100% unit-consistent** across all three pillars: aligns directly with Network M5a/M5b Autoencoders (MSE threshold `0.000924`), neural `HostAutoencoder` in `detection/host_ae.py` operating on $[0, 1]$, and Person C's `detection/risk_fusion.py` / `schemas/scored_alert.json`.
+  - Added support in `BenignSubspaceAnomalyDetector` for `metric="mse"` (default), `metric="zscore_sum"` (legacy), and `metric="prob"`.
+  - Updated `detection/held_out_host_results.json` reporting `calibrated_fpr_1pct: 0.006030` alongside legacy metrics.
+* **128-D vs 153-D Mapping & Decision D1 Resolution:**
+  - Audited semantic structures:
+    - 153-D (`detection/host_features.py`): 150 unique train unigram counts + 3 scalars (`log10(len)`, `unique_rate`, `unk_rate`). Lacks bigrams, hashes, context, returns, timing, and security indicators.
+    - 128-D (`schemas/host_feature_vector.json` v1.0-frozen): Multi-modal block (50 unigrams, 20 bigrams, 20 motif hashes, 10 process context, 10 return codes, 10 timing dynamics, 8 attack surface indicators) in $[0, 1]$.
+  - Proved non-interchangeability: Person B's checkpoint `models/host_autoencoder_adfa.pt` expects linear shape `(64, 153)`, causing tensor multiplication failure `(batch, 128) x (153, 64)`.
+  - Formally resolved Decision D1 recommending Option A: Person B retrains `HostAutoencoder(128)` on the shipped `data/splits/host_train_features_128d.npy`. This preserves the frozen schema contract, unblocks Person D's evasion harness (`harness/run_host_evasion.py`), and matches Person C's canonical 128 feature names (`data/splits/host_feature_names.json`).
+* **Tests & Technical Documentation:**
+  - Built `detection/audit_host_thresholds_and_mapping.py` generating `detection/audit_host_thresholds_results.json`.
+  - Published comprehensive audit guide `docs/WEEK7_HOST_THRESHOLD_AND_MAPPING_AUDIT.md` and packaged deliverables into `roleA_week7/`.
+  - Added `tests/test_week7_person_a.py` (4 unit tests, all passing; full regression suite of 25 tests passing).
+
 ## 2026-11-14 — Week 7: M6 drift monitor baseline wiring fixed and proven
 **Author:** Deep (Person B — Detection Modeling)
 

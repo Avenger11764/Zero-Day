@@ -96,14 +96,19 @@ def compute_roc_metrics(y_true: np.ndarray, scores: np.ndarray) -> Dict[str, flo
 class BenignSubspaceAnomalyDetector:
     """
     Fast, robust unsupervised reconstruction detector on benign host subspace.
-    Uses PCA / low-rank subspace projection with Mahalanobis-weighted reconstruction residual.
+    Supports:
+      - metric='mse': Unit-consistent feature-space Mean Squared Error in [0, 1]
+        matching neural Autoencoders (M5a, M5b, HostAutoencoder). Week 7 calibrated.
+      - metric='zscore_sum': Legacy unscaled squared standardized residual (reported 2149.30).
     """
 
-    def __init__(self, n_components: int = 16):
+    def __init__(self, n_components: int = 16, metric: str = "mse"):
         self.n_components = n_components
+        self.metric = metric
         self.mean: Optional[np.ndarray] = None
         self.std: Optional[np.ndarray] = None
         self.components: Optional[np.ndarray] = None
+        self.components_raw: Optional[np.ndarray] = None
         self.val_threshold: float = 0.0
 
     def fit(self, X_train: np.ndarray) -> None:
@@ -111,20 +116,35 @@ class BenignSubspaceAnomalyDetector:
         self.std = np.std(X_train, axis=0) + 1e-6
         X_norm = (X_train - self.mean) / self.std
 
-        # SVD / PCA
+        # SVD on standardized features (for legacy zscore metric)
         U, S, Vt = np.linalg.svd(X_norm, full_matrices=False)
         k = min(self.n_components, Vt.shape[0])
         self.components = Vt[:k]
 
+        # SVD on centered raw features in [0, 1] (for physical feature-space MSE)
+        U_raw, S_raw, Vt_raw = np.linalg.svd(X_train - self.mean, full_matrices=False)
+        k_raw = min(self.n_components, Vt_raw.shape[0])
+        self.components_raw = Vt_raw[:k_raw]
+
     def score(self, X: np.ndarray) -> np.ndarray:
         if self.mean is None or self.components is None or self.std is None:
             raise ValueError("Detector must be fitted before scoring.")
-        X_norm = (X - self.mean) / self.std
-        # Project onto subspace and reconstruct
-        proj = np.dot(X_norm, self.components.T)
-        recon = np.dot(proj, self.components)
-        residual = np.sum((X_norm - recon) ** 2, axis=1)
-        return residual
+        
+        if self.metric == "mse":
+            # Feature-Space MSE in [0, 1] matching neural Autoencoders
+            proj = np.dot(X - self.mean, self.components_raw.T)
+            recon = np.dot(proj, self.components_raw) + self.mean
+            return np.mean((X - recon) ** 2, axis=1)
+        elif self.metric == "zscore_sum":
+            # Legacy unscaled squared standardized residual
+            X_norm = (X - self.mean) / self.std
+            proj = np.dot(X_norm, self.components.T)
+            recon = np.dot(proj, self.components)
+            return np.sum((X_norm - recon) ** 2, axis=1)
+        else:
+            proj = np.dot(X - self.mean, self.components_raw.T)
+            recon = np.dot(proj, self.components_raw) + self.mean
+            return np.mean((X - recon) ** 2, axis=1)
 
 
 def run_held_out_protocol(root_dir: Path, output_file: Path | None = None) -> Dict[str, Any]:
@@ -171,16 +191,23 @@ def run_held_out_protocol(root_dir: Path, output_file: Path | None = None) -> Di
     detector_1g = BenignSubspaceAnomalyDetector(n_components=8)
     detector_1g.fit(X_train_1g)
 
-    # Score Benign Validation Pool
+    # Score Benign Validation Pool (Feature-Space MSE by default)
     val_scores_full = detector_full.score(X_val_full)
     val_scores_1g = detector_1g.score(X_val_1g)
 
-    # Calibrate 1.0% and 0.1% FPR thresholds on Benign Validation
+    # Calibrate 1.0% and 0.1% FPR thresholds on Benign Validation (unit-consistent MSE)
     thr_1pct_full = float(np.percentile(val_scores_full, 99.0))
     thr_01pct_full = float(np.percentile(val_scores_full, 99.9))
 
     thr_1pct_1g = float(np.percentile(val_scores_1g, 99.0))
     thr_01pct_1g = float(np.percentile(val_scores_1g, 99.9))
+
+    # Also compute legacy z-score sum for audit and backward compatibility
+    det_legacy_full = BenignSubspaceAnomalyDetector(n_components=16, metric="zscore_sum")
+    det_legacy_full.fit(X_train_full)
+    val_scores_legacy = det_legacy_full.score(X_val_full)
+    thr_1pct_legacy = float(np.percentile(val_scores_legacy, 99.0))
+    thr_01pct_legacy = float(np.percentile(val_scores_legacy, 99.9))
 
     # 4. Evaluate on Held-out Attack Families
     families = sorted(list(set(t["family"] for t in attack_traces if t["family"] is not None)))
@@ -233,14 +260,18 @@ def run_held_out_protocol(root_dir: Path, output_file: Path | None = None) -> Di
     report_payload = {
         "protocol": "Held-Out Host Attack-Family Zero-Day Benchmark",
         "author": "Person A (Saharsh - Data & Capture)",
-        "week": 5,
+        "week": 7,
         "dataset": "ADFA-LD Linux System Call Dataset",
         "benign_train_size": len(train_traces),
         "benign_val_size": len(val_traces),
         "attack_test_size": len(attack_traces),
         "thresholds": {
             "calibrated_fpr_1pct": thr_1pct_full,
-            "calibrated_fpr_01pct": thr_01pct_full
+            "calibrated_fpr_01pct": thr_01pct_full,
+            "unit": "Feature-Space Reconstruction MSE in [0, 1]",
+            "unit_consistent_mse_threshold_1pct": thr_1pct_full,
+            "legacy_zscore_sum_threshold_1pct": thr_1pct_legacy,
+            "note": "Week 7 resolution: calibrated_fpr_1pct is now unit-consistent Feature-Space MSE in [0, 1] (~0.0058), matching M5a/M5b (0.000924). The legacy ~2149.30 was unscaled sum of squared standardized z-scores."
         },
         "macro_metrics": {
             "unigram_baseline_macro_auroc": avg_auc_1g,
