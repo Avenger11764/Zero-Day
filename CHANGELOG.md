@@ -2,6 +2,19 @@
 
 Append-only log of what changed and why. **Pull, then read the top of this file.**
 
+## 2026-11-26 — Role D: host evasion guard (Case C), honest dashboard host labels, restored kill-chain trace
+**Author:** Avinash (Person D — Adversarial Eval & Delivery)
+
+### What changed
+* **Restored `harness/results/host_attack_story_trace.jsonl` + `host_attack_story_summary.json`** from `395c8b3`. They were dropped from `main` when `exp/host-seqae-p37` was merged (the branch predated them), which broke `host_evasion_variants.py` and `run_host_evasion.py` with file-not-found.
+* **`harness/run_host_evasion.py` — new Case C guard.** The 128-D `detection/host_autoencoder.pt` (2026-11-05) now passes the dimension check, but the checkpoint holds only `model`, `scaler`, `n_dim`. The script previously fell back to an invented `threshold=0.05` and scored with an *unfitted* extractor, so ~69 of 128 vocab-indexed n-gram dims did not match training. It now refuses to score unless the checkpoint carries `threshold` and `vocab` (optional `bigram_vocab`, `threshold_source`), re-extracts with the training vocab when it does, writes `threshold_source` to the CSV, and deletes stale result files on refusal.
+* **`harness/build_dashboard_snapshot.py`.** Kill-chain stage alerts always stay `STAGED_HOST`: their per-stage scores are illustrative and the host model scores the whole trace once. A real whole-trace score, when present, is shown alongside with its threshold and source. Pre-guard CSVs (no `threshold_source` column) are ignored. Previously a successful host run flipped the badge to `MEASURED_HOST` while still displaying the staged 0.94/0.99 numbers.
+
+### Results & caveats
+* **No host evasion numbers are claimed.** An unguarded run had produced 0.0739 / 0.0713 / 0.0788 vs the invented 0.05 cutoff ("all flagged"); those outputs were discarded as invalid.
+* Guard verified on the real checkpoint (Case C fires, nothing written, snapshot stays staged). Success path verified only with a scratch TEST-ONLY checkpoint (vocab fitted on the trace itself, threshold 0.123) — this proves the code path, not a result. Fitting the vocab moved the original-trace score 0.0739 → 0.0769, confirming the layout mismatch was real.
+* **Unblock needed from B:** save `vocab` (+ `bigram_vocab`) and a calibrated `threshold` in the host checkpoint. Note `_adfa_run` fits vocab on syscall *numbers* as strings while the replay trace uses *names*; the vocab must be in the same naming as the traces being scored.
+
 ## 2026-11-14 — Week 7: M6 drift monitor baseline wiring fixed and proven
 **Author:** Deep (Person B — Detection Modeling)
 

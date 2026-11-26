@@ -41,20 +41,32 @@ M5B_RESULTS_CSV = RESULTS_DIR / "m5b_evasion.csv"
 
 
 def check_host_scoring_status() -> tuple[bool, dict[str, Any]]:
-    """Determine if real host evasion scores exist or if Case B applies."""
+    """Determine if real host evasion scores exist or if Case B/C applies.
+
+    Only CSVs written by the guarded run_host_evasion.py count: they carry a
+    `threshold_source` column. Older CSVs (written with an invented 0.05
+    fallback cutoff) are rejected rather than shown as measured.
+    """
     if not HOST_RESULTS_CSV.exists():
         return False, {}
 
     scores = {}
     with open(HOST_RESULTS_CSV, "r", encoding="utf-8") as f:
         reader = csv.DictReader(f)
+        if "threshold_source" not in (reader.fieldnames or []):
+            print(f"[!] Ignoring {HOST_RESULTS_CSV.name}: no threshold_source column "
+                  "(pre-guard run with an uncalibrated cutoff). Host stays STAGED.")
+            return False, {}
         for r in reader:
             scores[r["variant"]] = {
                 "score": float(r["anomaly_score"]),
                 "threshold": float(r["threshold"]),
                 "flagged": r["flagged"].strip().lower() in ("true", "1", "yes"),
+                "threshold_source": r["threshold_source"],
             }
-    return len(scores) > 0, scores
+    if "original_kill_chain" not in scores:
+        return False, {}
+    return True, scores
 
 
 def load_m5b_measured_evasion() -> list[dict[str, Any]]:
@@ -202,21 +214,30 @@ def build_snapshot_alerts() -> list[dict[str, Any]]:
     ]
 
     for stage in kill_chain_stages:
-        # If Case B, host score is staged/simulated
+        # The per-stage numbers below (raw_score, confidence, risk, host_score)
+        # are illustrative and ALWAYS stay staged: the host model scores the
+        # whole trace once, so no measured per-stage score exists. When a real
+        # whole-trace score is available it is shown alongside, labelled as such.
+        badge_text = "STAGED_HOST"
+        attack_title = f"{stage['attack_type']} [STAGED PREVIEW]"
         if not has_real_host:
-            host_status = "staged (pending Person B 128-D HostAutoencoder)"
-            badge_text = "STAGED_HOST"
-            attack_title = f"{stage['attack_type']} [STAGED PREVIEW]"
+            host_status = "staged (pending Person B 128-D HostAutoencoder with threshold + vocab)"
             explanation = [
                 f"[STAGED PREVIEW] Host score simulated: awaiting Person B 128-D model. Syscall trace verified with Person A extractor.",
                 stage["explanations"][0],
                 stage["explanations"][1],
             ]
         else:
-            host_status = "measured"
-            badge_text = "MEASURED_HOST"
-            attack_title = stage["attack_type"]
-            explanation = stage["explanations"]
+            orig = host_scores["original_kill_chain"]
+            host_status = (f"whole-trace score measured ({orig['score']:.6f} vs threshold "
+                           f"{orig['threshold']:.6f}, {orig['threshold_source']}); per-stage scores staged")
+            explanation = [
+                f"[MEASURED, WHOLE TRACE] Host AE scored the full kill-chain trace {orig['score']:.6f} "
+                f"vs threshold {orig['threshold']:.6f} -> {'FLAGGED' if orig['flagged'] else 'NOT flagged'}.",
+                "[STAGED PREVIEW] The per-stage score shown here is illustrative, not measured.",
+                stage["explanations"][0],
+                stage["explanations"][1],
+            ]
 
         alert = {
             "alert_id": stage["id"],

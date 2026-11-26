@@ -38,7 +38,7 @@ const sampleAlerts = [
     "data_source_status": {
       "network": "measured (M5b/M5a baseline)",
       "identity": "staged / simulated (pending UEBA integration)",
-      "host": "staged (pending Person B 128-D HostAutoencoder)"
+      "host": "staged (pending Person B 128-D HostAutoencoder with threshold + vocab)"
     },
     "network_score": 0.05,
     "identity_score": 0.12,
@@ -104,7 +104,7 @@ const sampleAlerts = [
     "data_source_status": {
       "network": "measured (M5b/M5a baseline)",
       "identity": "staged / simulated (pending UEBA integration)",
-      "host": "staged (pending Person B 128-D HostAutoencoder)"
+      "host": "staged (pending Person B 128-D HostAutoencoder with threshold + vocab)"
     },
     "network_score": 0.0,
     "identity_score": 0.0,
@@ -170,7 +170,7 @@ const sampleAlerts = [
     "data_source_status": {
       "network": "measured (M5b/M5a baseline)",
       "identity": "staged / simulated (pending UEBA integration)",
-      "host": "staged (pending Person B 128-D HostAutoencoder)"
+      "host": "staged (pending Person B 128-D HostAutoencoder with threshold + vocab)"
     },
     "network_score": 0.0,
     "identity_score": 0.45,
@@ -236,7 +236,7 @@ const sampleAlerts = [
     "data_source_status": {
       "network": "measured (M5b/M5a baseline)",
       "identity": "staged / simulated (pending UEBA integration)",
-      "host": "staged (pending Person B 128-D HostAutoencoder)"
+      "host": "staged (pending Person B 128-D HostAutoencoder with threshold + vocab)"
     },
     "network_score": 0.35,
     "identity_score": 0.65,

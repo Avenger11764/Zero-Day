@@ -22,6 +22,19 @@ GUARD (CASE B):
 If the available host model does not accept the 128-D HostFeatureVector
 (e.g., ADFA 153-D or skeleton 32-D), abort with a clear message and do NOT
 force the trace into an incompatible format.
+
+GUARD (CASE C) -- added 2026-11-26:
+-----------------------------------
+A 128-D checkpoint is not enough on its own. Scoring is refused unless the
+checkpoint also carries:
+  * "threshold" -- a cutoff calibrated on benign data. There is NO default:
+    a made-up cutoff makes "flagged" meaningless.
+  * "vocab" (and optionally "bigram_vocab") -- the syscall vocabulary the
+    extractor was fitted with at training time. ~69 of the 128 dims are
+    vocab-indexed n-gram counts; an unfitted extractor fills them differently
+    from training, so the scores compare two different feature layouts.
+When refused, stale result files are removed so the dashboard cannot pick up
+numbers from an earlier, invalid run.
 """
 
 from __future__ import annotations
@@ -112,6 +125,26 @@ def inspect_model_compatibility() -> tuple[bool, int | None, Path | None]:
     return False, 32, None
 
 
+def check_scoring_metadata(ckpt) -> list[str]:
+    """Return what the checkpoint lacks for valid scoring (empty list = OK)."""
+    missing = []
+    if not isinstance(ckpt, dict):
+        return ["checkpoint is not a dict (no metadata at all)"]
+    thr = ckpt.get("threshold")
+    if not isinstance(thr, (int, float)) or isinstance(thr, bool):
+        missing.append("'threshold' (calibrated on benign data, e.g. 99th percentile of val scores)")
+    vocab = ckpt.get("vocab")
+    if not isinstance(vocab, dict) or not vocab:
+        missing.append("'vocab' (syscall-name -> index map the extractor was fitted with)")
+    return missing
+
+
+def remove_stale_results() -> None:
+    for p in (OUTPUT_CSV, OUTPUT_MD):
+        if p.exists():
+            p.unlink()
+
+
 def main():
     print("=" * 70)
     print("Zero-Day Detection FYP -- Host Syscall Evasion Evaluator (Week 5-6)")
@@ -149,6 +182,7 @@ def main():
     is_128d_compatible, model_dim, model_path = inspect_model_compatibility()
 
     if not is_128d_compatible:
+        remove_stale_results()
         print("\n" + "!" * 70)
         print("[CASE B TRIGGERED - HOST SCORING BLOCKED ON PERSON B]")
         print(f"Current host detector does not accept the 128-D HostFeatureVector.")
@@ -165,13 +199,39 @@ def main():
         print("!" * 70 + "\n")
         return
 
-    # CASE A: Real Model Scoring
-    print(f"\n[Step 3] Model is 128-D compatible ({model_path}). Scoring traces...")
     import torch
     from detection.host_ae import HostAutoencoder, HostScaler
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     ckpt = torch.load(model_path, map_location=device)
+
+    # CASE C: 128-D, but missing what is needed to score it correctly
+    missing = check_scoring_metadata(ckpt)
+    if missing:
+        remove_stale_results()
+        print("\n" + "!" * 70)
+        print("[CASE C TRIGGERED - HOST SCORING REFUSED]")
+        print(f"Checkpoint {model_path.name} is 128-D but cannot be scored correctly.")
+        for item in missing:
+            print(f"  - missing: {item}")
+        print("\nWhy this matters:")
+        print("  Without a calibrated threshold, 'flagged' depends on an invented cutoff.")
+        print("  Without the training vocab, the n-gram dims of our trace do not line up")
+        print("  with the dims the model was trained on.")
+        print("\nNo scores written. Stale host_evasion_results.* removed if present.")
+        print("!" * 70 + "\n")
+        return
+
+    # CASE A: Real Model Scoring
+    print(f"\n[Step 3] Model is 128-D compatible with threshold + vocab ({model_path}). Scoring traces...")
+    # Re-extract with the training-time vocabulary so dims match the model.
+    scoring_extractor = HostFeatureExtractor(
+        vocab=dict(ckpt["vocab"]),
+        bigram_vocab=dict(ckpt.get("bigram_vocab") or {}),
+    )
+    vectors = {name: extract_128d_vector(load_records(path), scoring_extractor)
+               for name, path in traces.items()}
+
     model = HostAutoencoder(input_dim=128).to(device)
     model.load_state_dict(ckpt["model"])
     model.eval()
@@ -180,7 +240,8 @@ def main():
     if "scaler" in ckpt:
         scaler.load_state_dict(ckpt["scaler"])
 
-    threshold = float(ckpt.get("threshold", 0.05))
+    threshold = float(ckpt["threshold"])
+    threshold_source = str(ckpt.get("threshold_source", "checkpoint"))
 
     results = []
     for name, vec in vectors.items():
@@ -194,6 +255,7 @@ def main():
             "anomaly_score": score,
             "threshold": threshold,
             "flagged": flagged,
+            "threshold_source": threshold_source,
         })
 
     # METHOD RULE: Check original baseline trace
@@ -209,7 +271,7 @@ def main():
 
     # Write CSV
     with open(OUTPUT_CSV, "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=["variant", "anomaly_score", "threshold", "flagged"])
+        writer = csv.DictWriter(f, fieldnames=["variant", "anomaly_score", "threshold", "flagged", "threshold_source"])
         writer.writeheader()
         writer.writerows(results)
     print(f"\nWrote CSV -> {OUTPUT_CSV}")
