@@ -1,114 +1,118 @@
 {
   "protocol": "Held-Out Host Attack-Family Zero-Day Benchmark",
   "author": "Person A (Saharsh - Data & Capture)",
-  "week": 5,
+  "week": 7,
   "dataset": "ADFA-LD Linux System Call Dataset",
   "benign_train_size": 833,
   "benign_val_size": 4372,
   "attack_test_size": 746,
   "thresholds": {
-    "calibrated_fpr_1pct": 2149.302978515625,
-    "calibrated_fpr_01pct": 22360.458984375
+    "calibrated_fpr_1pct": 0.006030083633959293,
+    "calibrated_fpr_01pct": 0.009694840759038925,
+    "unit": "Feature-Space Reconstruction MSE in [0, 1]",
+    "unit_consistent_mse_threshold_1pct": 0.006030083633959293,
+    "legacy_zscore_sum_threshold_1pct": 2149.302978515625,
+    "note": "Week 7 resolution: calibrated_fpr_1pct is now unit-consistent Feature-Space MSE in [0, 1] (~0.0058), matching M5a/M5b (0.000924). The legacy ~2149.30 was unscaled sum of squared standardized z-scores."
   },
   "macro_metrics": {
-    "unigram_baseline_macro_auroc": 0.7873336948724398,
-    "rich_context_128d_macro_auroc": 0.7525326875741759,
-    "rich_context_macro_tpr_at_1pct_fpr": 0.043939052662322814,
-    "rich_context_macro_f1": 0.14560601187295563,
-    "gain_over_unigram_auroc": -0.03480100729826385
+    "unigram_baseline_macro_auroc": 0.7948627603399672,
+    "rich_context_128d_macro_auroc": 0.712815888568579,
+    "rich_context_macro_tpr_at_1pct_fpr": 0.014251467504611301,
+    "rich_context_macro_f1": 0.15003183432946457,
+    "gain_over_unigram_auroc": -0.08204687177138814
   },
   "by_family": {
     "Adduser": {
       "trace_count": 91,
       "unigram_baseline": {
-        "auroc": 0.8115429858339283,
-        "pr_auc": 0.09287135080269042,
-        "tpr_at_1pct_fpr": 0.13186813186813187,
+        "auroc": 0.8883906578325609,
+        "pr_auc": 0.09460427553237886,
+        "tpr_at_1pct_fpr": 0.04395604395604396,
         "tpr_at_01pct_fpr": 0.0,
-        "best_f1": 0.20512820512820512
+        "best_f1": 0.20224719101123595
       },
       "rich_context_128d": {
-        "auroc": 0.7965273518795934,
-        "pr_auc": 0.0925124083548757,
-        "tpr_at_1pct_fpr": 0.13186813186813187,
+        "auroc": 0.8259051104430793,
+        "pr_auc": 0.0828044253750246,
+        "tpr_at_1pct_fpr": 0.04395604395604396,
         "tpr_at_01pct_fpr": 0.0,
-        "best_f1": 0.20512820512820512
+        "best_f1": 0.16822429906542058
       },
-      "calibrated_tpr_at_1pct_fpr": 0.13186813186813187,
-      "detected_traces": 12
+      "calibrated_tpr_at_1pct_fpr": 0.04395604395604396,
+      "detected_traces": 4
     },
     "Hydra_FTP": {
       "trace_count": 162,
       "unigram_baseline": {
-        "auroc": 0.7666392757502852,
-        "pr_auc": 0.0830498985747142,
-        "tpr_at_1pct_fpr": 0.006172839506172839,
+        "auroc": 0.6972033027232784,
+        "pr_auc": 0.0748067625996544,
+        "tpr_at_1pct_fpr": 0.0,
         "tpr_at_01pct_fpr": 0.0,
-        "best_f1": 0.21862348178137653
+        "best_f1": 0.19533527696793002
       },
       "rich_context_128d": {
-        "auroc": 0.7304846780296612,
-        "pr_auc": 0.07055320536148332,
-        "tpr_at_1pct_fpr": 0.006172839506172839,
+        "auroc": 0.6395200094879875,
+        "pr_auc": 0.06414902499585326,
+        "tpr_at_1pct_fpr": 0.0,
         "tpr_at_01pct_fpr": 0.0,
-        "best_f1": 0.16143497757847536
+        "best_f1": 0.1781818181818182
       },
-      "calibrated_tpr_at_1pct_fpr": 0.006172839506172839,
-      "detected_traces": 1
+      "calibrated_tpr_at_1pct_fpr": 0.0,
+      "detected_traces": 0
     },
     "Hydra_SSH": {
       "trace_count": 176,
       "unigram_baseline": {
-        "auroc": 0.791524577892373,
-        "pr_auc": 0.09388564679626347,
-        "tpr_at_1pct_fpr": 0.028409090909090908,
+        "auroc": 0.6468487482325542,
+        "pr_auc": 0.06617720629039674,
+        "tpr_at_1pct_fpr": 0.0,
         "tpr_at_01pct_fpr": 0.0,
-        "best_f1": 0.1954507160909857
+        "best_f1": 0.16715542521994134
       },
       "rich_context_128d": {
-        "auroc": 0.7455397987191217,
-        "pr_auc": 0.07757199175360963,
-        "tpr_at_1pct_fpr": 0.028409090909090908,
+        "auroc": 0.559834535889545,
+        "pr_auc": 0.051535988143142836,
+        "tpr_at_1pct_fpr": 0.0,
         "tpr_at_01pct_fpr": 0.0,
-        "best_f1": 0.16201117318435754
+        "best_f1": 0.15400624349635797
       },
-      "calibrated_tpr_at_1pct_fpr": 0.028409090909090908,
-      "detected_traces": 5
+      "calibrated_tpr_at_1pct_fpr": 0.0,
+      "detected_traces": 0
     },
     "Java_Meterpreter": {
       "trace_count": 124,
       "unigram_baseline": {
-        "auroc": 0.8047195496266564,
-        "pr_auc": 0.0932996143445954,
-        "tpr_at_1pct_fpr": 0.08870967741935484,
+        "auroc": 0.8641483192161261,
+        "pr_auc": 0.12226771442080156,
+        "tpr_at_1pct_fpr": 0.016129032258064516,
         "tpr_at_01pct_fpr": 0.0,
-        "best_f1": 0.15548281505728315
+        "best_f1": 0.26506024096385544
       },
       "rich_context_128d": {
-        "auroc": 0.7702258507216009,
-        "pr_auc": 0.08429287105050443,
-        "tpr_at_1pct_fpr": 0.08870967741935484,
+        "auroc": 0.7283796446595638,
+        "pr_auc": 0.06613582409120031,
+        "tpr_at_1pct_fpr": 0.016129032258064516,
         "tpr_at_01pct_fpr": 0.0,
-        "best_f1": 0.1437908496732026
+        "best_f1": 0.14325068870523416
       },
-      "calibrated_tpr_at_1pct_fpr": 0.08870967741935484,
-      "detected_traces": 11
+      "calibrated_tpr_at_1pct_fpr": 0.016129032258064516,
+      "detected_traces": 2
     },
     "Meterpreter": {
       "trace_count": 75,
       "unigram_baseline": {
-        "auroc": 0.7533455321744433,
-        "pr_auc": 0.032914035514147136,
+        "auroc": 0.8438487343702349,
+        "pr_auc": 0.0527547562001738,
         "tpr_at_1pct_fpr": 0.0,
         "tpr_at_01pct_fpr": 0.0,
-        "best_f1": 0.08206958073148973
+        "best_f1": 0.13802083333333334
       },
       "rich_context_128d": {
-        "auroc": 0.6940774626410491,
-        "pr_auc": 0.02724860226466115,
+        "auroc": 0.722976517230863,
+        "pr_auc": 0.03435075881942909,
         "tpr_at_1pct_fpr": 0.0,
         "tpr_at_01pct_fpr": 0.0,
-        "best_f1": 0.06954282034771411
+        "best_f1": 0.0962962962962963
       },
       "calibrated_tpr_at_1pct_fpr": 0.0,
       "detected_traces": 0
@@ -116,21 +120,21 @@
     "Web_Shell": {
       "trace_count": 118,
       "unigram_baseline": {
-        "auroc": 0.7962302479569525,
-        "pr_auc": 0.06356246733803403,
-        "tpr_at_1pct_fpr": 0.0,
+        "auroc": 0.8287367996650489,
+        "pr_auc": 0.07623765282683609,
+        "tpr_at_1pct_fpr": 0.01694915254237288,
         "tpr_at_01pct_fpr": 0.0,
-        "best_f1": 0.13603473227206947
+        "best_f1": 0.17619783616692428
       },
       "rich_context_128d": {
-        "auroc": 0.7783409834540296,
-        "pr_auc": 0.05855109222190316,
-        "tpr_at_1pct_fpr": 0.00847457627118644,
+        "auroc": 0.8002795137004357,
+        "pr_auc": 0.06996656816923283,
+        "tpr_at_1pct_fpr": 0.025423728813559324,
         "tpr_at_01pct_fpr": 0.0,
-        "best_f1": 0.13172804532577906
+        "best_f1": 0.16023166023166024
       },
-      "calibrated_tpr_at_1pct_fpr": 0.00847457627118644,
-      "detected_traces": 1
+      "calibrated_tpr_at_1pct_fpr": 0.025423728813559324,
+      "detected_traces": 3
     }
   }
 }

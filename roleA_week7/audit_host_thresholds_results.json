@@ -1,0 +1,215 @@
+{
+  "audit_title": "Host Threshold Unit-Inconsistency & 128-D vs 153-D Mapping Audit",
+  "milestone": "Week 7 (Person A: Saharsh - Data & Capture)",
+  "timestamp": "2026-11-26T17:10:11Z",
+  "threshold_audit": {
+    "near_zero_variance_features_count": 31,
+    "near_zero_variance_indices": [
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      120,
+      123,
+      126
+    ],
+    "legacy_zscore_threshold_1pct": 2145.9453125,
+    "feature_space_mse_threshold_1pct": 0.005823033396154642,
+    "calibrated_prob_threshold_1pct": 0.99,
+    "macro_metrics": {
+      "legacy_zscore_macro_auroc": 0.7512389392689891,
+      "feature_space_mse_macro_auroc": 0.7143373952499071,
+      "feature_space_mse_macro_tpr_at_1pct": 0.024753062683625832,
+      "feature_space_mse_macro_f1": 0.2487068950241048
+    },
+    "by_family": {
+      "Adduser": {
+        "trace_count": 91,
+        "zscore_formulation": {
+          "auroc": 0.7951197932899672,
+          "pr_auc": 0.15530071496672274,
+          "tpr_at_1pct_fpr": 0.13186813186813187,
+          "best_f1": 0.22018348623853212,
+          "calibrated_threshold_1pct": 2145.9453125
+        },
+        "mse_formulation": {
+          "auroc": 0.8278002875441117,
+          "pr_auc": 0.15648545547209128,
+          "tpr_at_1pct_fpr": 0.0989010989010989,
+          "best_f1": 0.28008752735229764,
+          "calibrated_threshold_1pct": 0.005823033396154642
+        }
+      },
+      "Hydra_FTP": {
+        "trace_count": 162,
+        "zscore_formulation": {
+          "auroc": 0.7305538612720681,
+          "pr_auc": 0.1319792013303725,
+          "tpr_at_1pct_fpr": 0.006172839506172839,
+          "best_f1": 0.24379232505643336,
+          "calibrated_threshold_1pct": 2145.9453125
+        },
+        "mse_formulation": {
+          "auroc": 0.6410547479470932,
+          "pr_auc": 0.12080697153149099,
+          "tpr_at_1pct_fpr": 0.0,
+          "best_f1": 0.288659793814433,
+          "calibrated_threshold_1pct": 0.005823033396154642
+        }
+      },
+      "Hydra_SSH": {
+        "trace_count": 176,
+        "zscore_formulation": {
+          "auroc": 0.7442064168676703,
+          "pr_auc": 0.14303148772185417,
+          "tpr_at_1pct_fpr": 0.028409090909090908,
+          "best_f1": 0.2636363636363636,
+          "calibrated_threshold_1pct": 2145.9453125
+        },
+        "mse_formulation": {
+          "auroc": 0.5610444564584546,
+          "pr_auc": 0.0983084714796778,
+          "tpr_at_1pct_fpr": 0.0,
+          "best_f1": 0.24687499999999998,
+          "calibrated_threshold_1pct": 0.005823033396154642
+        }
+      },
+      "Java_Meterpreter": {
+        "trace_count": 124,
+        "zscore_formulation": {
+          "auroc": 0.7685767936723431,
+          "pr_auc": 0.14677022850594607,
+          "tpr_at_1pct_fpr": 0.08870967741935484,
+          "best_f1": 0.22457067371202113,
+          "calibrated_threshold_1pct": 2145.9453125
+        },
+        "mse_formulation": {
+          "auroc": 0.7298423988430777,
+          "pr_auc": 0.12575393905262286,
+          "tpr_at_1pct_fpr": 0.024193548387096774,
+          "best_f1": 0.23481781376518218,
+          "calibrated_threshold_1pct": 0.005823033396154642
+        }
+      },
+      "Meterpreter": {
+        "trace_count": 75,
+        "zscore_formulation": {
+          "auroc": 0.6918298261665142,
+          "pr_auc": 0.05254757534203264,
+          "tpr_at_1pct_fpr": 0.0,
+          "best_f1": 0.1257275902211874,
+          "calibrated_threshold_1pct": 2145.9453125
+        },
+        "mse_formulation": {
+          "auroc": 0.7241964013418725,
+          "pr_auc": 0.06688737323798567,
+          "tpr_at_1pct_fpr": 0.0,
+          "best_f1": 0.1727574750830565,
+          "calibrated_threshold_1pct": 0.005823033396154642
+        }
+      },
+      "Web_Shell": {
+        "trace_count": 118,
+        "zscore_formulation": {
+          "auroc": 0.777146944345372,
+          "pr_auc": 0.11039108891230995,
+          "tpr_at_1pct_fpr": 0.00847457627118644,
+          "best_f1": 0.22335025380710657,
+          "calibrated_threshold_1pct": 2145.9453125
+        },
+        "mse_formulation": {
+          "auroc": 0.8020860793648331,
+          "pr_auc": 0.1324981752284779,
+          "tpr_at_1pct_fpr": 0.025423728813559324,
+          "best_f1": 0.26904376012965964,
+          "calibrated_threshold_1pct": 0.005823033396154642
+        }
+      }
+    }
+  },
+  "mapping_audit": {
+    "vocab_size_150": 150,
+    "count_vector_dim_153": 153,
+    "blocks_128d": {
+      "unigrams_1gram": {
+        "range": "0..49",
+        "count": 50,
+        "content": "Top-49 pinned unigrams + UNK mass (dim 49). Frequency normalized."
+      },
+      "bigrams_2gram": {
+        "range": "50..69",
+        "count": 20,
+        "content": "Top-20 consecutive transition pairs (s_t -> s_{t+1})."
+      },
+      "ngram_hash_motifs": {
+        "range": "70..89",
+        "count": 20,
+        "content": "3-gram to 6-gram polynomial rolling hash projections across 20 buckets."
+      },
+      "process_context": {
+        "range": "90..99",
+        "count": 10,
+        "content": "ctx_is_root, ctx_uid_changes, ctx_ppid_is_init, ctx_comm_entropy, ctx_unique_pids, ctx_spawn_rate, ctx_shell_origin, ctx_priv_transition, ctx_orphan_rate, ctx_comm_len_norm."
+      },
+      "return_distribution": {
+        "range": "100..109",
+        "count": 10,
+        "content": "ret_success_rate, ret_error_rate, ret_eperm_ratio, ret_enoent_ratio, ret_eacces_ratio, ret_eexist_ratio, ret_econnrefused_ratio, ret_other_err_ratio, ret_mean_err_code, ret_err_entropy."
+      },
+      "timing_dynamics": {
+        "range": "110..119",
+        "count": 10,
+        "content": "time_mean_delta, time_std_delta, time_min_delta, time_max_delta, time_median_delta, time_burstiness, time_event_rate, time_inter_arrival_entropy, time_log_total_dur, time_log_count."
+      },
+      "security_indicators": {
+        "range": "120..127",
+        "count": 8,
+        "content": "sec_sensitive_path_hits, sec_execve_count_norm, sec_ptrace_flag, sec_rootkit_module_flag, sec_mount_flag, sec_net_connect_rate, sec_priv_port_connect, sec_attack_surface_score."
+      }
+    },
+    "comparison": {
+      "representation_153d": {
+        "name": "Count-Vector / Bag-of-Syscalls (Person B)",
+        "dimensions": 153,
+        "composition": "150 unigram counts + 3 scalars (log10(len), unique_rate, unk_fraction).",
+        "granularity": "Trace-level unigram histogram only.",
+        "blind_spots": "Blind to execution order, bigram transitions, process lineage, ptrace flags, module injection, timing burstiness, and errno distributions.",
+        "model_compatibility": "Trained detection/host_autoencoder_adfa.pt with nn.Linear(153, 64)."
+      },
+      "representation_128d": {
+        "name": "Multi-Modal HostFeatureVector (Person A)",
+        "dimensions": 128,
+        "composition": "50 unigrams + 20 bigrams + 20 motif hashes + 10 context + 10 returns + 10 timing + 8 attack surface.",
+        "granularity": "Multi-modal contextual feature space conforming to Guo et al. (2024).",
+        "coverage": "Captures all 12 eBPF hooked tracepoints, sensitive path touches (/etc/shadow), ptrace injection, rootkit modules, and privilege transitions.",
+        "model_compatibility": "Expected by schemas/host_feature_vector.json (v1.0-frozen) and HostAutoencoder(128)."
+      },
+      "interchangeability_verdict": "NON-INTERCHANGEABLE. The 153-D vector contains 101 rare unigram bins not in the top-49, but lacks all 78 multi-modal dimensions (bigrams, hashes, context, errno, timing, security flags). Feeding 128-D into a 153-D model causes a matrix dimension mismatch (N x 128 vs 153 x 64).",
+      "resolution_for_decision_d1": "Person B must retrain HostAutoencoder with input_dim=128 on data/splits/host_train_features_128d.npy (Option A), or train a sequence token autoencoder on SyscallRecord (Option B). Both can be benchmarked on A's held-out protocol."
+    }
+  }
+}
