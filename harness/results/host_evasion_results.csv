@@ -1,4 +1,4 @@
 variant,anomaly_score,threshold,flagged,threshold_source
-original_kill_chain,0.10174697637557983,0.042698103934526443,True,99th percentile of benign val scores
-feature_padding_variant,0.09822294116020203,0.042698103934526443,True,99th percentile of benign val scores
-timing_morph_variant,0.11020499467849731,0.042698103934526443,True,99th percentile of benign val scores
+original_kill_chain,0.19821232557296753,0.23962080478668213,False,argmax F1 on benign/attack val scores
+feature_padding_variant,0.20409199595451355,0.23962080478668213,False,argmax F1 on benign/attack val scores
+timing_morph_variant,0.19359886646270752,0.23962080478668213,False,argmax F1 on benign/attack val scores

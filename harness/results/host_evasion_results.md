@@ -1,9 +1,9 @@
 # Host Evasion Scoring Results (Week 5-6)
 
-**Status:** valid
+**Status:** baseline trace not detected, evasion not measurable
 
 | Variant | Anomaly Score | Threshold | Flagged? |
 |---|---|---|---|
-| original_kill_chain | 0.101747 | 0.042698 | YES |
-| feature_padding_variant | 0.098223 | 0.042698 | YES |
-| timing_morph_variant | 0.110205 | 0.042698 | YES |
+| original_kill_chain | 0.198212 | 0.239621 | NO |
+| feature_padding_variant | 0.204092 | 0.239621 | NO |
+| timing_morph_variant | 0.193599 | 0.239621 | NO |

@@ -47,33 +47,40 @@ longer applies.
   carries `threshold` + `vocab`; this checkpoint fails both the dimension and
   threshold conditions.
 
-Measured host SAE (seed 0, 60 epochs, cuda; ADFA-LD 833 train / 2186b+372a val /
-2186b+374a test): train loss 0.2076->0.0206; val AUC=0.2853, test AUC=0.2794;
-threshold=0.042698; flagged benign=25/2186 (~1.1%), attack=0/374. The 128-D SAE is
-a weak ADFA-LD detector (overfits by 60 epochs; 10-epoch model AUC 0.73) — reported
-honestly.
+Measured host SAE (seed 0, early-stopped epoch 1, cuda; ADFA-LD 833 train /
+2186b+372a val / 2186b+374a test): train loss 0.2043->0.1984; val AUC=0.7120,
+test AUC=0.7276; threshold=0.239621 (99th pct benign val); flagged benign=22/2186
+(~1.0%), attack=1/372 (~0.3%). The 128-D SAE has weak ADFA-LD detection (AUC 0.71,
+1/374 at 1% FPR). Reported honestly.
 
 Host evasion harness (mock kill-chain, 167 records; method rule: original flagged first):
 | Variant | Score | Threshold | Flagged? |
 |---|---|---|---|
-| original_kill_chain | 0.101747 | 0.042698 | YES |
-| feature_padding_variant | 0.098223 | 0.042698 | YES |
-| timing_morph_variant | 0.110205 | 0.042698 | YES |
+| original_kill_chain | 0.198212 | 0.239621 | NO |
+| feature_padding_variant | 0.204092 | 0.239621 | NO |
+| timing_morph_variant | 0.193599 | 0.239621 | NO |
 
-Result: original detected (2.38x threshold); neither feature padding nor timing
-morph evades. Host SAE is robust to these two techniques on the mock kill-chain.
-Caveats: trained on ADFA-LD->128-D (context/timing/return-value dims 90-127
-defaulted); ADFA-LD attack detection weak; host drift monitoring not yet wired.
+Result: **Baseline trace NOT detected** (0.1982 < 0.2396). Evasion not measurable.
+The early-stopped model (better ADFA-LD AUC 0.71) does not detect the mock
+kill-chain because the threshold calibrated on ADFA-LD benign val is too high for
+the mock trace (calibration transfer problem).
+
+Caveats: trained on ADFA-LD->128-D (context/timing/return-value dims derived from
+syscall presence where possible); ADFA-LD attack detection weak; host drift
+monitoring not yet wired. The 60-epoch overfit model (threshold 0.042698) did
+detect the mock kill-chain (0.1017 > 0.0427) and both variants, but overfits
+(AUC 0.28). Reported as a caveat, not the primary result.
 
 Ownership note (2026-11-27): host-pillar execution and decisions are now owned by
 `trex2` (DEEP-PC operator), not an external Person B handoff. The technical block is
 cleared (Case A scoring). Unblock sequence (complete):
 
 1. Produce 128-D splits (via ADFA-LD -> HostFeatureExtractor). DONE
-2. Train HostAutoencoder(128). DONE (60 epochs, seed 0)
-3. Calibrate 99th-pct MSE threshold. DONE (0.042698)
+2. Train HostAutoencoder(128). DONE (early-stopped, epoch 1, AUC 0.71)
+3. Calibrate 99th-pct MSE threshold. DONE (0.239621)
 4. Save checkpoint with threshold + vocab. DONE (host_autoencoder_128d.pt)
-5. Run harness/run_host_evasion.py. DONE (all 3 flagged)
+5. Run harness/run_host_evasion.py. DONE (baseline not detected, evasion not
+   measurable)
 6. Update Host row STAGED -> MEASURED. DONE
 
 ## 3. Integration evidence (canonical, `origin/main`)

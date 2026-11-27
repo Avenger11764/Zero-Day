@@ -50,19 +50,22 @@ class HostAutoencoder(nn.Module):
     so 256-wide would be overkill. Bottleneck 8 keeps M5a parity.
     """
 
-    def __init__(self, input_dim: int = 32):
+    def __init__(self, input_dim: int = 32, bottleneck: int = 4, hidden: int = 64):
         super().__init__()
+        self.bottleneck = bottleneck
+        h2 = hidden // 2
+        h4 = hidden // 4
         self.encoder = nn.Sequential(
-            nn.Linear(input_dim, 64), nn.ReLU(),
-            nn.Linear(64, 32), nn.ReLU(),
-            nn.Linear(32, 16), nn.ReLU(),
-            nn.Linear(16, 8),
+            nn.Linear(input_dim, hidden), nn.ReLU(),
+            nn.Linear(hidden, h2), nn.ReLU(),
+            nn.Linear(h2, h4), nn.ReLU(),
+            nn.Linear(h4, bottleneck),
         )
         self.decoder = nn.Sequential(
-            nn.Linear(8, 16), nn.ReLU(),
-            nn.Linear(16, 32), nn.ReLU(),
-            nn.Linear(32, 64), nn.ReLU(),
-            nn.Linear(64, input_dim), nn.Sigmoid(),
+            nn.Linear(bottleneck, h4), nn.ReLU(),
+            nn.Linear(h4, h2), nn.ReLU(),
+            nn.Linear(h2, hidden), nn.ReLU(),
+            nn.Linear(hidden, input_dim), nn.Sigmoid(),
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:

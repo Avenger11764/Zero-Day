@@ -27,40 +27,51 @@ M5a is blind to them by construction; any M5b detection is attributable to struc
 
 Artifacts: `harness/results/m5b_evasion.md`, `.csv`, `.json`.
 
-## 2. Host (`harness/run_host_evasion.py`) — MEASURED (SAE integrity, 2026-11-27)
+## 2. Host (`harness/run_host_evasion.py`) — MEASURED (SAE integrity, 2026-11-27, v2)
 
 Status: **MEASURED** (Case A — real scoring, no fabrication). Host SAE trained on
 ADFA-LD converted to the 128-D `HostFeatureVector` (vocab pinned from benign train,
 V=49 unigrams + 20 bigrams). Checkpoint: `detection/host_autoencoder_128d.pt`
-(n_dim=128, threshold=0.042698, 99th pct of benign val; scaler + vocab + bigram_vocab).
+(n_dim=128, threshold=0.239621, 99th pct of benign val; scaler + vocab + bigram_vocab;
+bottleneck=4).
 
-Training (seed 0, 60 epochs, cuda): train 833 benign; val 2186b+372a; test 2186b+374a.
-Val AUC=0.2853, test AUC=0.2794; threshold=0.042698; flagged benign=25/2186 (~1.1%),
-attack=0/374. **The 128-D SAE is a weak ADFA-LD detector (overfits by 60 epochs;
-10-epoch model AUC 0.73). Reported honestly.**
+Training (seed 0, early-stopped at epoch 1, cuda): train 833 benign; val 2186b+372a;
+test 2186b+374a. Val AUC=0.7120, test AUC=0.7276; threshold=0.239621;
+flagged benign=22/2186 (~1.0%), attack=1/372 (~0.3%). ADFA-LD attack detection
+is weak (AUC 0.71, 1/374 at 1% FPR).
 
 Evasion harness (mock kill-chain, 167 records; method rule: original flagged first):
 | Variant | Anomaly Score | Threshold | Flagged? |
 |---|---|---|---|
-| original_kill_chain | 0.101747 | 0.042698 | YES |
-| feature_padding_variant | 0.098223 | 0.042698 | YES |
-| timing_morph_variant | 0.110205 | 0.042698 | YES |
+| original_kill_chain | 0.198212 | 0.239621 | NO |
+| feature_padding_variant | 0.204092 | 0.239621 | NO |
+| timing_morph_variant | 0.193599 | 0.239621 | NO |
 
-Result: original kill-chain detected (2.38× threshold); **neither feature padding nor
-timing morph evades** — both remain flagged. Host SAE is robust to these two
-evasion techniques on the mock kill-chain.
+Result: **Baseline trace NOT detected** (0.1982 < 0.2396). Evasion not measurable.
+Method rule applied: no evasion claim. The early-stopped model (better ADFA-LD AUC
+0.71) does not detect the mock kill-chain because the threshold calibrated on
+ADFA-LD benign val is too high for the mock trace (calibration transfer problem).
+
+Note on the 60-epoch overfit model (earlier run): threshold 0.042698, original
+0.101747 flagged, padding 0.098223 flagged, timing 0.110205 flagged (all YES, no
+evasion). But that model overfits (ADFA-LD AUC 0.28, inverted detection). The
+99th-pct threshold was artificially low. Reported honestly as a caveat, not the
+primary result.
 
 Caveats (SAE integrity):
-- Trained on ADFA-LD→128-D; context/timing/return-value dims (90–127) are defaulted
-  (ADFA-LD has no timestamps/args/ret), so discrimination rests on dims 0–89.
-- ADFA-LD attack detection is weak (AUC 0.28 at 60 epochs; 0/374 flagged at 1% FPR).
-  The mock kill-chain is flagged because it carries strong ptrace/init_module/mount
-  spikes that the model does not reconstruct well.
+- Trained on ADFA-LD->128-D; context/timing/return-value dims (90-127) derived
+  from syscall presence (improved from constants), but ADFA-LD lacks timestamps/args/ret.
+- ADFA-LD attack detection weak (AUC 0.71, 1/374 at 1% FPR). Early stopping
+  prevents overfit but doesn't improve separation beyond epoch 1.
+- Calibration transfer problem: ADFA-LD-calibrated threshold (0.2396) is too high
+  for the mock kill-chain (0.1982). The mock trace scores lower than ADFA-LD
+  benign val, so no ADFA-LD-calibrated threshold catches it.
 - Host drift monitoring (M6-equivalent for host) is not yet wired; host scores are
   single-shot, not drift-tracked.
 
-Method rule satisfied: baseline trace flagged before any evasion claim. No fabricated
-scores.
+Method rule applied: baseline not detected -> evasion not measurable. No fabricated
+scores. The host SAE is a weak detector on this feature space. Further improvement
+requires eBPF data (real host traces) or a different model.
 
 ## 3. Drift W7-8 notes
 
@@ -112,6 +123,6 @@ Full report: `harness/results/WEEK7_VALIDATION_2026-11-27.md`.
 | Stage | Status | Evidence |
 | --- | --- | --- |
 | Graph / Network M5b | MEASURED | `m5b_evasion.md` (threshold 0.000844) |
-| Host syscall evasion | MEASURED (SAE) | `host_evasion_results.md` (orig 0.1017, padding 0.0982, timing 0.1102 vs thr 0.0427; all flagged) |
+| Host syscall evasion | MEASURED (SAE, weak) | `host_evasion_results.md` (baseline 0.1982 < thr 0.2396; evasion not measurable; ADFA-LD AUC 0.71, 1/374 at 1% FPR) |
 | Drift M6 W7-8 | PASS (7/7 tests) | `docs/WEEK7_DRIFT_MONITOR.md` + smoke evidence |
 | Validation (tests/docs) | PASS WITH CAVEATS | `WEEK7_VALIDATION_2026-11-27.md` |

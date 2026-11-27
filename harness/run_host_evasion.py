@@ -232,7 +232,7 @@ def main():
     vectors = {name: extract_128d_vector(load_records(path), scoring_extractor)
                for name, path in traces.items()}
 
-    model = HostAutoencoder(input_dim=128).to(device)
+    model = HostAutoencoder(input_dim=128, bottleneck=int(ckpt.get("bottleneck", 8))).to(device)
     model.load_state_dict(ckpt["model"])
     model.eval()
 

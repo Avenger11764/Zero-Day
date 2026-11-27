@@ -413,8 +413,18 @@ class HostFeatureExtractor:
         if total_ngrams > 0:
             feat[70:90] = ngram_hash_vec / total_ngrams
 
-        # 4. Context defaults
-        feat[90:100] = np.array([0.0, 0.0, 1.0, 0.0, 0.1, 0.0, 0.0, 0.0, 0.0, 0.5], dtype=np.float32)
+        # 4. Context defaults (derived from syscall presence for ADFA-LD, which
+        #    has no pid/uid/comm/ret; real eBPF traces use extract_from_records)
+        execve_count = sum(1.0 for s in syscall_names if s in ("execve", "execveat"))
+        is_root = 1.0 if any(s in ("setuid", "setresuid", "setgid") for s in syscall_names) else 0.0
+        priv_transition = is_root
+        spawn_rate = min(execve_count / max(n, 1) * 5.0, 1.0)
+        shell_origin = 1.0 if any(s in ("execve", "execveat") for s in syscall_names) else 0.0
+        ctx_unique = min(len(set(syscall_names)) / 12.0, 1.0)
+        feat[90:100] = np.array([
+            is_root, is_root, 0.0, 0.0, ctx_unique, spawn_rate, shell_origin, priv_transition,
+            0.0, 0.5
+        ], dtype=np.float32)
 
         # 5. Return value defaults
         feat[100:110] = np.array([1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], dtype=np.float32)
