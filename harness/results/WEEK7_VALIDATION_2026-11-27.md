@@ -50,6 +50,17 @@ longer applies.
 No host numbers are reported, per the method rule. The Week 7 audit's
 128-D vs 153-D verdict is confirmed by the artifact itself, not just the doc.
 
+Ownership note (2026-11-27): host-pillar execution and decisions are now owned by
+`trex2` (DEEP-PC operator), not an external Person B handoff. The technical block is
+unchanged. Unblock sequence:
+
+1. Produce `data/splits/host_{train,val,test}_features_128d.npy`.
+2. Train `HostAutoencoder(128)`; calibrate the 99th-percentile MSE threshold on
+   benign validation.
+3. Save a checkpoint carrying `threshold`, `vocab` (and optionally `bigram_vocab`).
+4. Run `harness/run_host_evasion.py`; record measured results.
+5. Update the Host row in `WEEK7_RESISTANCE_TABLE.md` from STAGED to MEASURED.
+
 ## 3. Integration evidence (canonical, `origin/main`)
 
 `detection/week7_integration_results.json`:

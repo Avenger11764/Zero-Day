@@ -47,6 +47,12 @@ Blocking evidence from `docs/WEEK7_HOST_THRESHOLD_AND_MAPPING_AUDIT.md` (`origin
 On this checkout, `data/splits/` and `harness/results/evasion_variants/` are absent.
 No host numbers are reported, per the method rule ("never fabricate or estimate a score").
 
+Ownership (2026-11-27): host-pillar execution and decisions are owned by `trex2`
+(DEEP-PC operator), not an external Person B handoff. Unblock sequence: produce the
+128-D splits -> train `HostAutoencoder(128)` -> calibrate the 99th-pct MSE threshold
+-> save a checkpoint with `threshold` + `vocab` -> run `harness/run_host_evasion.py`
+-> update this row from STAGED to MEASURED.
+
 ## 3. Drift W7-8 notes
 
 Source: `docs/WEEK7_DRIFT_MONITOR.md` (`origin/main`).
