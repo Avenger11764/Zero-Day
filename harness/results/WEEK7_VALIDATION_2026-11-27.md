@@ -70,6 +70,9 @@ syscall presence where possible); ADFA-LD attack detection weak; host drift
 monitoring not yet wired. The 60-epoch overfit model (threshold 0.042698) did
 detect the mock kill-chain (0.1017 > 0.0427) and both variants, but overfits
 (AUC 0.28). Reported as a caveat, not the primary result.
+Alternative detectors on the same 128-D features are worse: IsolationForest
+AUC 0.52, OneClassSVM AUC 0.57 (exp_host_detectors.py). The SAE (0.71) is the
+best available model on this feature space.
 
 Ownership note (2026-11-27): host-pillar execution and decisions are now owned by
 `trex2` (DEEP-PC operator), not an external Person B handoff. The technical block is
