@@ -76,6 +76,9 @@ Full report: `harness/results/WEEK7_VALIDATION_2026-11-27.md`.
 - Integration evidence (`origin/main`): single-seed **0.9961**, 4-seed band **0.9980**;
   Infiltration is the only family ending `drift_detected`; final drift is stable on
   all three streams (fused `0.032552` vs baseline `0.742894`).
+- Quick smoke (2026-11-27T06:04Z, exit 0): baselines and Infiltration
+  `+0.055128` reproduced exactly; 2-seed band **0.9993** (matches the doc);
+  single-seed **0.9970** vs canonical 0.9961.
 - Host block verified from the artifact: checkpoint `n_dim=153`, `(64,153)` first
   layer, `threshold=None`; schema is 128-D.
 - Doc defects found:
