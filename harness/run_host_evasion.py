@@ -246,7 +246,7 @@ def main():
     results = []
     for name, vec in vectors.items():
         tensor_vec = torch.tensor(vec, dtype=torch.float32).unsqueeze(0)
-        norm_vec = scaler.transform(tensor_vec).to(device)
+        norm_vec = scaler.transform(tensor_vec.to(device))
         with torch.no_grad():
             score = float(model.anomaly_score(norm_vec).cpu().numpy()[0])
         flagged = score > threshold

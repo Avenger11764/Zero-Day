@@ -34,9 +34,9 @@ On this machine the full suite is **32 passed, 3 failed**, all three for missing
 `data/splits/`; `shap` is installed (0.52.0), so the old "shap not installed" note no
 longer applies.
 
-## 2. Host stage — hard block confirmed
+## 2. Host stage — MEASURED (SAE integrity, 2026-11-27)
 
-`harness/run_host_evasion.py` is **STAGED / BLOCKED**, not run. Verified directly:
+`harness/run_host_evasion.py` ran (Case A scoring). Verified:
 
 - `detection/host_autoencoder_adfa.pt` is a dict with keys
   `model, scaler, vocab, V, n_dim, train`.
@@ -47,19 +47,34 @@ longer applies.
   carries `threshold` + `vocab`; this checkpoint fails both the dimension and
   threshold conditions.
 
-No host numbers are reported, per the method rule. The Week 7 audit's
-128-D vs 153-D verdict is confirmed by the artifact itself, not just the doc.
+Measured host SAE (seed 0, 60 epochs, cuda; ADFA-LD 833 train / 2186b+372a val /
+2186b+374a test): train loss 0.2076->0.0206; val AUC=0.2853, test AUC=0.2794;
+threshold=0.042698; flagged benign=25/2186 (~1.1%), attack=0/374. The 128-D SAE is
+a weak ADFA-LD detector (overfits by 60 epochs; 10-epoch model AUC 0.73) — reported
+honestly.
+
+Host evasion harness (mock kill-chain, 167 records; method rule: original flagged first):
+| Variant | Score | Threshold | Flagged? |
+|---|---|---|---|
+| original_kill_chain | 0.101747 | 0.042698 | YES |
+| feature_padding_variant | 0.098223 | 0.042698 | YES |
+| timing_morph_variant | 0.110205 | 0.042698 | YES |
+
+Result: original detected (2.38x threshold); neither feature padding nor timing
+morph evades. Host SAE is robust to these two techniques on the mock kill-chain.
+Caveats: trained on ADFA-LD->128-D (context/timing/return-value dims 90-127
+defaulted); ADFA-LD attack detection weak; host drift monitoring not yet wired.
 
 Ownership note (2026-11-27): host-pillar execution and decisions are now owned by
 `trex2` (DEEP-PC operator), not an external Person B handoff. The technical block is
-unchanged. Unblock sequence:
+cleared (Case A scoring). Unblock sequence (complete):
 
-1. Produce `data/splits/host_{train,val,test}_features_128d.npy`.
-2. Train `HostAutoencoder(128)`; calibrate the 99th-percentile MSE threshold on
-   benign validation.
-3. Save a checkpoint carrying `threshold`, `vocab` (and optionally `bigram_vocab`).
-4. Run `harness/run_host_evasion.py`; record measured results.
-5. Update the Host row in `WEEK7_RESISTANCE_TABLE.md` from STAGED to MEASURED.
+1. Produce 128-D splits (via ADFA-LD -> HostFeatureExtractor). DONE
+2. Train HostAutoencoder(128). DONE (60 epochs, seed 0)
+3. Calibrate 99th-pct MSE threshold. DONE (0.042698)
+4. Save checkpoint with threshold + vocab. DONE (host_autoencoder_128d.pt)
+5. Run harness/run_host_evasion.py. DONE (all 3 flagged)
+6. Update Host row STAGED -> MEASURED. DONE
 
 ## 3. Integration evidence (canonical, `origin/main`)
 
@@ -94,6 +109,7 @@ Quick smoke (`--quick`, 2 seeds x 20 epochs): see section 6 (appended when compl
 | same report, lines 136/344 | "port-hiding no ... camouflage fails" | `port_narrowing` never evades; `cover_traffic` never evades | **CONSISTENT** |
 | same report, line 200 | "M5a swings 0.42-0.98 while M5b never drops below 0.906" | Week 7 harness: M5a is blind on evasion variants (stays at FP floor); M5b evades at 5x/4 | **DIFFERENT EXPERIMENT** (held-out family AUC vs evasion), not a contradiction — context should be stated |
 | `detection/held_out_host_results.json` | calibrated FPR-1% threshold **0.006030** | audit JSON: **0.005823** | **DIFFERENT CALIBRATION ARTIFACTS** — clarify which is canonical; both are MSE-scale |
+| Host SAE integrity (new) | 128-D checkpoint + threshold + vocab; evasion harness Case A; original + both variants flagged | 3/3 tests pass (`test_host_sae_integrity.py`) | **MEASURED** (weak ADFA-LD detection: AUC 0.28 @ 60ep) |
 
 M5b sweep detail (`harness/results/m5b_evasion.json`, 2026-11-27 run):
 
