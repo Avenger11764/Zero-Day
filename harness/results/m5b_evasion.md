@@ -1,13 +1,13 @@
 # Red-team evaluation — M5b (relational detector)
 
-Benign: `Monday-WorkingHours.pcap_ISCX.csv`, 529,918 flows, 487 graphs. Sweep size 200 hosts.
+Benign: `Monday-WorkingHours.pcap_ISCX.csv`, 150,000 flows, 182 graphs. Sweep size 200 hosts.
 
-Detection threshold: 99th percentile of benign host-window scores (`0.000924`). Anything at or below that is inside the false-positive floor and does not count as a catch.
+Detection threshold: 99th percentile of benign host-window scores (`0.000844`). Anything at or below that is inside the false-positive floor and does not count as a catch.
 
 | Technique | Evades at | Cost to the attacker |
 | --- | --- | --- |
-| slow_scan | `10` | sweep stretched over 10 windows (20 hosts/min) |
-| distributed_scan | `8` | needs 8 attacker machines |
+| slow_scan | `5` | sweep stretched over 5 windows (40 hosts/min) |
+| distributed_scan | `4` | needs 4 attacker machines |
 | cover_traffic | **never** | detected at every setting tried |
 | port_narrowing | **never** | detected at every setting tried |
 
