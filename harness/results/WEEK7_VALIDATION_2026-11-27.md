@@ -73,6 +73,11 @@ detect the mock kill-chain (0.1017 > 0.0427) and both variants, but overfits
 Alternative detectors on the same 128-D features are worse: IsolationForest
 AUC 0.52, OneClassSVM AUC 0.57 (exp_host_detectors.py). The SAE (0.71) is the
 best available model on this feature space.
+LSTM AE on ADFA-LD syscall sequences (dynamic features): val AUC 0.807, test AUC
+0.811 (exp_host_lstm_ae.py) — better than the feedforward SAE (0.71). But the
+mock kill-chain scores 1.92 vs threshold 3.82 -> NOT detected. Same calibration
+transfer problem. The LSTM captures temporal patterns but the threshold calibrated
+on ADFA-LD benign val is too high for the mock trace.
 
 Ownership note (2026-11-27): host-pillar execution and decisions are now owned by
 `trex2` (DEEP-PC operator), not an external Person B handoff. The technical block is
