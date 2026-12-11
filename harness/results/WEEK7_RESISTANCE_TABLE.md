@@ -77,6 +77,11 @@ Caveats (SAE integrity):
   (`detection/exp_host_lstm_ae.py`) — better than the feedforward SAE (0.71). It captures
   sequence order, but the mock kill-chain scores 1.92 vs threshold 3.82 -> still NOT
   detected (calibration transfer problem). Reported honestly; not promoted to the harness.
+- Scoring variants (max-dim, top-8 mean, security-weighted MSE) do not help
+  (`detection/exp_host_scoring_variants.py`): top-8 crosses the 99th pct by 3.5e-5
+  but stays below the benign maximum (0.285234 < 0.287156, i.e. inside the benign
+  range), loses ADFA-LD AUC (0.607 vs 0.712), and flags all variants identically.
+  Not promoted; the features, not the scorer, are the bottleneck.
 
 Method rule applied: baseline not detected -> evasion not measurable. No fabricated
 scores. The host SAE is a weak detector on this feature space. Further improvement

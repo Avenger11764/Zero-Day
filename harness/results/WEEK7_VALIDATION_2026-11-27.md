@@ -82,6 +82,14 @@ mock kill-chain scores 1.92 vs threshold 3.82 -> NOT detected. Same calibration
 transfer problem. The LSTM captures temporal patterns but the threshold calibrated
 on ADFA-LD benign val is too high for the mock trace.
 
+Scoring variants on the same 128-D checkpoint (`exp_host_scoring_variants.py`):
+max-dim error, top-8 mean error, and security-weighted MSE. None is promoted:
+top-8 crosses its 99th-pct threshold by only 3.5e-5 and the mock score (0.285234)
+is still below the benign maximum (0.287156), i.e. inside the benign range; it
+also loses ADFA-LD AUC (0.607 vs 0.712) and flags all three variants identically.
+This is threshold noise, not detection. The features, not the scorer, are the
+bottleneck.
+
 ### 2b. Host drift (M6-equivalent) — WIRED (2026-12-11)
 
 `detection/host_drift_monitor.py` + `harness/host_drift_smoke.py` apply the

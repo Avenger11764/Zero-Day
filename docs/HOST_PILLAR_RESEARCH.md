@@ -69,6 +69,26 @@ Owner: trex2 (DEEP-PC operator). Date: 2026-11-27.
 3. **Host drift monitoring** — wire M6-equivalent for host scores.
 4. **eBPF on WSL2** — if a Linux environment is available, capture real host traces.
 
+## 4b. Scoring variants (2026-12-11) — tried, not promoted
+
+The mean-MSE scorer dilutes the 8 security-flag dims (120-127) by 1/128. Tested
+alternatives on the SAME checkpoint (`detection/exp_host_scoring_variants.py`):
+
+| Scorer | ADFA-LD val AUC | test AUC | mock baseline | flagged? |
+|---|---|---|---|---|
+| mean MSE (current) | 0.7120 | 0.7276 | 0.1982 (thr 0.2396) | no |
+| max per-dim error | 0.6988 | 0.7036 | 0.3000 (thr 0.3005) | no (by 0.0005) |
+| top-8 mean error | 0.6072 | 0.6347 | 0.285234 (thr 0.285199) | "yes" by +3.5e-5 |
+| security-weighted MSE | 0.7113 | 0.7256 | 0.1804 (thr 0.2400) | no |
+
+Honest verdict: **not promoted.** top-8 only crosses the 99th-pct threshold by
+3.5e-5, and the mock score (0.285234) is still BELOW the benign maximum
+(0.287156), i.e. inside the benign range; it is threshold noise, not detection.
+The mock's largest errors are dims 97/45/112/118, not the security flags. top-8
+also loses ADFA-LD AUC (0.607 vs 0.712) and flags all three variants identically
+(0.2852), so it cannot measure evasion. Security-weighted MSE does not move the
+mock score. Further scoring tweaks are not the bottleneck; the features are.
+
 ## 5. Constraints
 
 - DEEP-PC is Windows. eBPF (BCC) requires Linux.
