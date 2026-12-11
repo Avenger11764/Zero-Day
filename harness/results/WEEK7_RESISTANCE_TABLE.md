@@ -66,8 +66,16 @@ Caveats (SAE integrity):
 - Calibration transfer problem: ADFA-LD-calibrated threshold (0.2396) is too high
   for the mock kill-chain (0.1982). The mock trace scores lower than ADFA-LD
   benign val, so no ADFA-LD-calibrated threshold catches it.
-- Host drift monitoring (M6-equivalent for host) is not yet wired; host scores are
-  single-shot, not drift-tracked.
+- Host drift monitoring (M6-equivalent for host) is now wired: `detection/host_drift_monitor.py`
+  + `harness/host_drift_smoke.py`, using the project-wide rolling-mean +0.05 alarm rule.
+  Baseline 2186 benign ADFA-LD scores (mean 0.201934, std 0.013427); benign test split
+  stable (-0.005661), attack stream stable (+0.0052, honest weak-detector result),
+  synthetic +0.06 shift alarms (+0.0652, labelled synthetic). `tests/test_host_drift.py`
+  6/6 passes.
+- LSTM AE on ADFA-LD syscall sequences (dynamic features): val AUC 0.807, test AUC 0.811
+  (`detection/exp_host_lstm_ae.py`) — better than the feedforward SAE (0.71). It captures
+  sequence order, but the mock kill-chain scores 1.92 vs threshold 3.82 -> still NOT
+  detected (calibration transfer problem). Reported honestly; not promoted to the harness.
 
 Method rule applied: baseline not detected -> evasion not measurable. No fabricated
 scores. The host SAE is a weak detector on this feature space. Further improvement
@@ -89,10 +97,11 @@ Source: `docs/WEEK7_DRIFT_MONITOR.md` (`origin/main`).
   (threshold 0.05), then rolled out of the 1000-edge window; final `check_all()` was
   `stable` on all three streams (`fused` drift_amount `0.0326`).
 - Tests (2026-11-27, clean `origin/main` worktree, pytest 9.2.0):
-  `tests/test_week7_drift.py` 7/7 passing. Full suite: **32 passed, 3 failed**; all
-  three failures are missing `data/splits/` artifacts (`test_week6_person_a::test_02`,
-  `test_week7_person_a::test_01`, `test_week7_person_a::test_02`). `shap 0.52.0` is
-  installed, so the older "shap not installed" note is stale.
+  `tests/test_week7_drift.py` 7/7 passing. Full suite: **40 passed, 4 skipped, 0 failed**;
+  the four skips are machine-dependent artifacts (`data/splits/` x3 and
+  `data/replay/host_attack_replay.jsonl` x1) now marked with clear `skipUnless`
+  messages instead of failing. `shap 0.52.0` is installed, so the older
+  "shap not installed" note is stale. `tests/test_host_drift.py` 6/6 passes.
 
 ## 4. Validation and doc cross-check (2026-11-27)
 
@@ -124,5 +133,6 @@ Full report: `harness/results/WEEK7_VALIDATION_2026-11-27.md`.
 | --- | --- | --- |
 | Graph / Network M5b | MEASURED | `m5b_evasion.md` (threshold 0.000844) |
 | Host syscall evasion | MEASURED (SAE, weak) | `host_evasion_results.md` (baseline 0.1982 < thr 0.2396; evasion not measurable; ADFA-LD AUC 0.71, 1/374 at 1% FPR) |
+| Host drift M6-equivalent | WIRED (6/6 tests) | `host_drift_results.md` (benign/attack stable; synthetic +0.0652 alarms) |
 | Drift M6 W7-8 | PASS (7/7 tests) | `docs/WEEK7_DRIFT_MONITOR.md` + smoke evidence |
 | Validation (tests/docs) | PASS WITH CAVEATS | `WEEK7_VALIDATION_2026-11-27.md` |

@@ -41,6 +41,10 @@ class Week6PersonATests(unittest.TestCase):
         self.assertEqual(hf_schema["length"], 128)
         self.assertEqual(len(hf_schema["canonical_feature_names"]), 128)
 
+    @unittest.skipUnless(
+        (PROJECT_ROOT / "data" / "splits" / "host_train_features_128d.npy").exists(),
+        "data/splits/ artifacts not shipped on this machine",
+    )
     def test_02_shipped_dataset_splits(self):
         """Verify train/val/test splits and SHAP background matrix exist and have valid shapes."""
         train_path = self.splits_dir / "host_train_features_128d.npy"
@@ -84,6 +88,10 @@ class Week6PersonATests(unittest.TestCase):
         self.assertEqual(names[0], "sc_1gram_0")
         self.assertEqual(names[127], "sec_attack_surface_score")
 
+    @unittest.skipUnless(
+        (PROJECT_ROOT / "data" / "replay" / "host_attack_replay.jsonl").exists(),
+        "data/replay/ artifacts not shipped on this machine",
+    )
     def test_03_labelled_replay_trace(self):
         """Verify replay trace for Person D conforms to schema and extracts rich indicators."""
         replay_path = self.replay_dir / "host_attack_replay.jsonl"

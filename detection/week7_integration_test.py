@@ -3,7 +3,8 @@ Week 7 integration test: end-to-end Pillar 1 pipeline with M6 drift monitor.
 
 Train once on Monday benign, set drift baselines, then run score_window()
 on every attack day with live drift tracking. Also runs a 4-seed band to
-confirm the headline 0.9409 mean AUC is stable (not a single-seed fluke).
+confirm the headline 0.9980 (4-seed band; 0.9961 single-seed, M5b host-level)
+mean AUC is stable (not a single-seed fluke).
 
 Usage:
   python detection/week7_integration_test.py [--quick]

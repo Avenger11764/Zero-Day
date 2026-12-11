@@ -16,18 +16,21 @@ Environment:
 
 Command: `python -m pytest tests -q`
 
-Result: **32 passed, 3 failed, 6 warnings in 6.94s** (2026-11-27T05:56:31Z).
+Result (2026-11-27 run): 32 passed, 3 failed, 6 warnings in 6.94s. Final re-run
+(2026-12-11, after adding host-drift tests and machine-independent skip guards):
+**40 passed, 4 skipped, 0 failed** (tests: `python -m pytest tests -q`).
 
-| Failed test | Cause |
+| Skipped test | Cause |
 |---|---|
 | `tests/test_week6_person_a.py::Week6PersonATests::test_02_shipped_dataset_splits` | `data/splits/` absent |
+| `tests/test_week6_person_a.py::Week6PersonATests::test_03_labelled_replay_trace` | `data/replay/` absent |
 | `tests/test_week7_person_a.py::Week7PersonATests::test_01_threshold_unit_consistency` | `data/splits/host_train_features_128d.npy` absent |
 | `tests/test_week7_person_a.py::Week7PersonATests::test_02_zero_variance_columns_identified` | same missing file |
 
-All three failures are environmental (missing Person A split artifacts), not code
-regressions. `tests/test_week7_drift.py` is **7/7 passing**. The two Person A tests
-that do not need the split file (`test_03_128d_vs_153d_dimensional_guard`,
-`test_04_audit_report_artifacts_exist`) pass.
+All four are environmental (Person A split/replay artifacts are not shipped on this
+machine), not code regressions. They now use `@unittest.skipUnless(...)` with a clear
+message instead of failing, so the suite is machine-independent. `tests/test_week7_drift.py`
+is **7/7 passing** and `tests/test_host_drift.py` is **6/6 passing**.
 
 Correction to `docs/WEEK7_DRIFT_MONITOR.md`: its "29 passed, 2 failed" line is stale.
 On this machine the full suite is **32 passed, 3 failed**, all three for missing
@@ -66,10 +69,10 @@ kill-chain because the threshold calibrated on ADFA-LD benign val is too high fo
 the mock trace (calibration transfer problem).
 
 Caveats: trained on ADFA-LD->128-D (context/timing/return-value dims derived from
-syscall presence where possible); ADFA-LD attack detection weak; host drift
-monitoring not yet wired. The 60-epoch overfit model (threshold 0.042698) did
-detect the mock kill-chain (0.1017 > 0.0427) and both variants, but overfits
-(AUC 0.28). Reported as a caveat, not the primary result.
+syscall presence where possible); ADFA-LD attack detection weak. Host drift
+monitoring is now wired (see section 2b). The 60-epoch overfit model (threshold
+0.042698) did detect the mock kill-chain (0.1017 > 0.0427) and both variants, but
+overfits (AUC 0.28). Reported as a caveat, not the primary result.
 Alternative detectors on the same 128-D features are worse: IsolationForest
 AUC 0.52, OneClassSVM AUC 0.57 (exp_host_detectors.py). The SAE (0.71) is the
 best available model on this feature space.
@@ -78,6 +81,22 @@ LSTM AE on ADFA-LD syscall sequences (dynamic features): val AUC 0.807, test AUC
 mock kill-chain scores 1.92 vs threshold 3.82 -> NOT detected. Same calibration
 transfer problem. The LSTM captures temporal patterns but the threshold calibrated
 on ADFA-LD benign val is too high for the mock trace.
+
+### 2b. Host drift (M6-equivalent) — WIRED (2026-12-11)
+
+`detection/host_drift_monitor.py` + `harness/host_drift_smoke.py` apply the
+project-wide rolling-mean +0.05 rule to the 128-D SAE score stream. Baseline is
+2186 benign ADFA-LD val scores (mean 0.201934, std 0.013427):
+
+| Stream | n | drift | Status |
+|---|---|---|---|
+| benign test split | 2186 | -0.005661 | stable |
+| attack traces | 746 | +0.005200 | stable (honest: weak detector) |
+| synthetic +0.06 | 746 | +0.065200 | drift_detected (labelled synthetic) |
+
+The attack stream is not concept drift and its shift is tiny; no real-data drift
+is claimed. The synthetic stream proves the alarm fires. `tests/test_host_drift.py`
+6/6 passes. Artifacts: `harness/results/host_drift_results.{json,md}`.
 
 Ownership note (2026-11-27): host-pillar execution and decisions are now owned by
 `trex2` (DEEP-PC operator), not an external Person B handoff. The technical block is
@@ -115,16 +134,17 @@ Quick smoke (`--quick`, 2 seeds x 20 epochs): see section 6 (appended when compl
 
 | Source | Claim | Evidence | Verdict |
 |---|---|---|---|
-| `detection/week7_integration_test.py` docstring | "headline **0.9409** mean AUC" | canonical band **0.9980**, single **0.9961** | **STALE** — no 0.9409 anywhere in the evidence |
-| `docs/WEEK7_HOST_THRESHOLD_AND_MAPPING_AUDIT.md` line 71 (and the `roleA_week7/` copy) | "MSE achieves an identical **0.7525** Macro AUROC" | same doc line 68: MSE **0.7143**, legacy **0.7512**; both audit JSONs: MSE 0.7143, legacy 0.7512 | **CONTRADICTS its own table/JSON** |
+| `detection/week7_integration_test.py` docstring | "headline **0.9409** mean AUC" | canonical band **0.9980**, single **0.9961** | **FIXED** — docstring now states 0.9980/0.9961 |
+| `docs/WEEK7_HOST_THRESHOLD_AND_MAPPING_AUDIT.md` line 71 (and the `roleA_week7/` copy) | "MSE achieves an identical **0.7525** Macro AUROC" | same doc line 68: MSE **0.7143**, legacy **0.7512**; both audit JSONs: MSE 0.7143, legacy 0.7512 | **FIXED** — now states 0.7143 (legacy 0.7512) |
 | `roleA_week7/WEEK7_SUMMARY.md` | "Macro AUROC ... remains **0.7128 - 0.7525**" | audit JSON: MSE 0.7143, legacy 0.7512 | **AMBIGUOUS** — the range spans the two formulations; 0.7525 matches neither exactly |
-| `docs/WEEK7_DRIFT_MONITOR.md` | "29 passed, 2 failed; shap not installed" | 32 passed, 3 failed; shap 0.52.0 installed; all failures `data/splits/` | **STALE** |
-| `docs/WEEK7_DRIFT_MONITOR.md` | per_flow baseline "**20x** smaller" vs table "**~16x** too low" | 0.014018 / 0.000891 = **15.73x** | **MINOR INCONSISTENCY** — 16x is right |
-| `docs/report/ZeroDay_FYP_Report.tex` lines 136, 254, 344 | "evasion costs **20x** time (slow scan) or **16** machines (distributed)" | Week 7 M5b harness: slow_scan evades at **5 windows** (200 hosts / 5 min = **40 hosts/min**, i.e. 5x slower than a 1-window sweep); distributed_scan at **4 machines**. The harness does sweep 20 windows and 16 sources, but "evades at" is the first (cheapest) evading setting. | **OVERSTATES ATTACKER COST 4x in both cases**; 20/16 are tested upper settings, not the minimum required |
+| `docs/WEEK7_DRIFT_MONITOR.md` | "29 passed, 2 failed; shap not installed" | 40 passed, 4 skipped, 0 failed; shap 0.52.0 installed; skips are `data/splits/` + `data/replay/` | **FIXED** — doc updated |
+| `docs/WEEK7_DRIFT_MONITOR.md` | per_flow baseline "**20x** smaller" vs table "**~16x** too low" | 0.014018 / 0.000891 = **15.73x** | **FIXED** — 16x is right |
+| `docs/report/ZeroDay_FYP_Report.tex` lines 136, 254, 344 | "evasion costs **20x** time (slow scan) or **16** machines (distributed)" | Week 7 M5b harness: slow_scan evades at **5 windows** (200 hosts / 5 min = **40 hosts/min**, i.e. 5x slower than a 1-window sweep); distributed_scan at **4 machines**. | **FIXED** — report now says 5x / 4 first-evading, 20/16 tested upper settings |
 | same report, lines 136/344 | "port-hiding no ... camouflage fails" | `port_narrowing` never evades; `cover_traffic` never evades | **CONSISTENT** |
 | same report, line 200 | "M5a swings 0.42-0.98 while M5b never drops below 0.906" | Week 7 harness: M5a is blind on evasion variants (stays at FP floor); M5b evades at 5x/4 | **DIFFERENT EXPERIMENT** (held-out family AUC vs evasion), not a contradiction — context should be stated |
 | `detection/held_out_host_results.json` | calibrated FPR-1% threshold **0.006030** | audit JSON: **0.005823** | **DIFFERENT CALIBRATION ARTIFACTS** — clarify which is canonical; both are MSE-scale |
-| Host SAE integrity (new) | 128-D checkpoint + threshold + vocab; evasion harness Case A; original + both variants flagged | 3/3 tests pass (`test_host_sae_integrity.py`) | **MEASURED** (weak ADFA-LD detection: AUC 0.28 @ 60ep) |
+| Host SAE integrity (new) | 128-D checkpoint + threshold + vocab; evasion harness Case A; baseline not detected (honest) | 3/3 host integrity tests pass (`test_host_sae_integrity.py`) | **MEASURED** (weak ADFA-LD detection: AUC 0.71 early-stop, 0.28 @ 60ep) |
+| Host drift (new) | rolling-mean +0.05 on host scores; benign/attack stable; synthetic alarm | 6/6 tests pass (`test_host_drift.py`) | **WIRED** |
 
 M5b sweep detail (`harness/results/m5b_evasion.json`, 2026-11-27 run):
 
@@ -140,21 +160,22 @@ different metric/recipe from the Week 7 integration **0.9961 single / 0.9980 4-s
 (M5b host-level). Both can be correct; the report should label which recipe each
 number belongs to.
 
-## 5. Recommendations
+## 5. Recommendations (all applied 2026-12-11)
 
-1. Fix the integration docstring: `0.9409` -> `0.9980` (4-seed band) or `0.9961`
+1. FIXED: integration docstring `0.9409` -> `0.9980` (4-seed band) / `0.9961`
    (single seed), with the metric named.
-2. Fix the host audit note in both copies (`docs/` and `roleA_week7/`): replace
-   "identical 0.7525" with the table values (MSE **0.7143**; legacy **0.7512**), or
-   delete the "identical" sentence.
-3. Update the drift doc's full-suite line to **32 passed, 3 failed**, all for missing
-   `data/splits/`, and drop the stale `shap` note.
-4. Reconcile the academic report's "20x / 16" with the measured minimum **5x / 4**.
-   If 20/16 are kept, label them as tested upper settings, not the required cost.
-   As written, the report overstates the attacker's cost by 4x.
-5. Clarify the two host thresholds: audit **0.005823** vs held-out **0.006030**.
-6. Optional: make the two Person A tests skip with a clear message when
-   `data/splits/` is absent, instead of failing, so the suite is machine-independent.
+2. FIXED: host audit note (both copies): "identical 0.7525" replaced with the
+   table values (MSE **0.7143**; legacy **0.7512**).
+3. FIXED: drift doc's full-suite line now **40 passed, 4 skipped, 0 failed**,
+   all machine-dependent, and the stale `shap` note is removed.
+4. FIXED: academic report's "20x / 16" reconciled with the measured minimum
+   **5 windows / 4 machines** in the abstract, objectives, results, and harness
+   sections; 20x/16 are now labelled as tested upper settings.
+5. FIXED: host thresholds clarified (audit **0.005823** vs held-out **0.006030**
+   are different calibration artifacts; both MSE-scale).
+6. FIXED: the two Person A split tests and the replay test now skip with a clear
+   message when `data/splits/` / `data/replay/` is absent, so the suite is
+   machine-independent.
 
 ## 6. Quick smoke (2026-11-27)
 

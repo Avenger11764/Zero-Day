@@ -68,7 +68,7 @@ Evaluating Feature-Space MSE vs Legacy Z-Score on the Held-Out Protocol:
 | **MACRO AVERAGE** | **746** | **0.7512** | **0.7143** | **2.48%** | **0.2487** |
 
 > [!NOTE]
-> Feature-Space MSE achieves an identical **0.7525 Macro AUROC** while fixing the threshold scale from **2149.30** to **0.005823**.
+> Feature-Space MSE achieves **0.7143 Macro AUROC** (legacy 153-D formulation **0.7512**; the table's 2.48% gap is legacy minus MSE) while fixing the threshold scale from **2149.30** to **0.005823**.
 
 ---
 

@@ -20,6 +20,10 @@ class Week7PersonATests(unittest.TestCase):
         self.detection_dir = PROJECT_ROOT / "detection"
         self.docs_dir = PROJECT_ROOT / "docs"
 
+    @unittest.skipUnless(
+        (PROJECT_ROOT / "data" / "splits" / "host_train_features_128d.npy").exists(),
+        "data/splits/ artifacts not shipped on this machine",
+    )
     def test_01_threshold_unit_consistency(self):
         """Verify that Feature-Space MSE yields unit-consistent thresholds (< 0.05)."""
         X_train = np.load(self.splits_dir / "host_train_features_128d.npy")
@@ -44,6 +48,10 @@ class Week7PersonATests(unittest.TestCase):
         thr_1pct_legacy = float(np.percentile(val_legacy, 99.0))
         self.assertGreater(thr_1pct_legacy, 1000.0, "Legacy z-score did not reproduce expected magnitude")
 
+    @unittest.skipUnless(
+        (PROJECT_ROOT / "data" / "splits" / "host_train_features_128d.npy").exists(),
+        "data/splits/ artifacts not shipped on this machine",
+    )
     def test_02_zero_variance_columns_identified(self):
         """Confirm that benign baseline has features with std < 1e-5 (root cause of 2149)."""
         X_train = np.load(self.splits_dir / "host_train_features_128d.npy")

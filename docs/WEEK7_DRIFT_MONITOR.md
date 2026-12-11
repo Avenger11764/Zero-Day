@@ -85,9 +85,11 @@ Run:
 python -m pytest tests/test_week7_drift.py -q
 ```
 
-Full suite status on this machine: **29 passed, 2 failed** — both failures are
-environmental and pre-existing (`shap` not installed; `data/splits/` from
-Person A is not present in this checkout), neither touches detection code.
+Full suite status on this machine (2026-11-27): **32 passed, 3 failed** — all
+three failures are environmental and pre-existing (`data/splits/` from Person A
+is absent: `test_week6_person_a::test_02`, `test_week7_person_a::test_01`,
+`test_week7_person_a::test_02`), none touches detection code. `shap 0.52.0` is
+installed, so the older "shap not installed" note is stale and has been removed.
 
 ### 4.1 End-to-end proof (smoke run, 2026-11-14)
 
