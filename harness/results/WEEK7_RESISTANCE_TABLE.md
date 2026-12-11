@@ -42,16 +42,24 @@ flagged benign=22/2186 (~1.0%), attack=1/372 (~0.3%). ADFA-LD attack detection
 is weak (AUC 0.71, 1/374 at 1% FPR).
 
 Evasion harness (mock kill-chain, 167 records; method rule: original flagged first):
-| Variant | Anomaly Score | Threshold | Flagged? |
-|---|---|---|---|
-| original_kill_chain | 0.198212 | 0.239621 | NO |
-| feature_padding_variant | 0.204092 | 0.239621 | NO |
-| timing_morph_variant | 0.193599 | 0.239621 | NO |
+| Variant | SAE Score | SAE Thr | SAE Flag | Security Score (dim 127) | Sec Flag | Hybrid Flag |
+|---|---|---|---|---|---|---|
+| original_kill_chain | 0.198212 | 0.239621 | NO | 1.000 | YES | YES |
+| feature_padding_variant | 0.204092 | 0.239621 | NO | 1.000 | YES | YES |
+| timing_morph_variant | 0.193599 | 0.239621 | NO | 1.000 | YES | YES |
 
-Result: **Baseline trace NOT detected** (0.1982 < 0.2396). Evasion not measurable.
-Method rule applied: no evasion claim. The early-stopped model (better ADFA-LD AUC
-0.71) does not detect the mock kill-chain because the threshold calibrated on
-ADFA-LD benign val is too high for the mock trace (calibration transfer problem).
+Result (SAE-only): **Baseline trace NOT detected** (0.1982 < 0.2396). SAE evasion
+not measurable. The early-stopped model (better ADFA-LD AUC 0.71) does not detect
+the mock kill-chain because the threshold calibrated on ADFA-LD benign val is too
+high for the mock trace (calibration transfer problem).
+
+Result (hybrid rule layer): the frozen schema carries `sec_attack_surface_score`
+(dim 127, 0-1). ADFA-LD benign max is 0.30 (0/4372 cross 0.5); the mock kill-chain
+scores 1.000. A rule `dim 127 >= 0.5` therefore flags the baseline and both
+variants -> **no hybrid evasion by padding/timing**, but this is a *signature-like
+indicator layer on rich traces* (args/flags), not the anomaly model. ADFA-LD has no
+args, so the rule cannot improve ADFA-LD AUC (0.71). Reported as a separate column
+so the zero-day claim is not blurred. Artifact: `host_evasion_results.md/.csv`.
 
 Note on the 60-epoch overfit model (earlier run): threshold 0.042698, original
 0.101747 flagged, padding 0.098223 flagged, timing 0.110205 flagged (all YES, no
@@ -83,9 +91,22 @@ Caveats (SAE integrity):
   range), loses ADFA-LD AUC (0.607 vs 0.712), and flags all variants identically.
   Not promoted; the features, not the scorer, are the bottleneck.
 
-Method rule applied: baseline not detected -> evasion not measurable. No fabricated
+- LSTM-VAE (dynamic only, KL annealed) on ADFA-LD: val AUC 0.784, test 0.789
+  (`detection/exp_host_lstm_vae.py`, `host_lstm_vae.pt`) — worse than the plain
+  LSTM AE (0.807/0.811), so the variational term does not help here. Not promoted.
+- Per-trace row z-scoring before the global scaler (calibration-transfer fix):
+  val AUC 0.638, test 0.654 (`detection/exp_host_row_normalisation.py`) — worse,
+  and the mock still scores 0.2240 < 0.2307. Not promoted.
+- Hybrid security-indicator rule for rich traces: `dim 127 >= 0.5` flags the mock
+  and both transforms (0/4372 ADFA-LD benign cross it; ADFA-LD max 0.30). Rule
+  layer only, not zero-day; see `host_evasion_results.md`.
+
+Method rule applied: SAE baseline not detected -> SAE evasion not measurable;
+hybrid indicator rule detects baseline and both variants -> no hybrid evasion,
+reported separately so it is not mistaken for zero-day detection. No fabricated
 scores. The host SAE is a weak detector on this feature space. Further improvement
-requires eBPF data (real host traces) or a different model.
+requires eBPF data (real host traces) or a different sequence model / richer
+syscall fields; scoring and normalisation tweaks are exhausted.
 
 ## 3. Drift W7-8 notes
 
@@ -138,7 +159,7 @@ Full report: `harness/results/WEEK7_VALIDATION_2026-11-27.md`.
 | Stage | Status | Evidence |
 | --- | --- | --- |
 | Graph / Network M5b | MEASURED | `m5b_evasion.md` (threshold 0.000844) |
-| Host syscall evasion | MEASURED (SAE, weak) | `host_evasion_results.md` (baseline 0.1982 < thr 0.2396; evasion not measurable; ADFA-LD AUC 0.71, 1/374 at 1% FPR) |
+| Host syscall evasion | MEASURED (SAE weak + hybrid rule) | `host_evasion_results.md` (SAE baseline 0.1982 < thr 0.2396, not detected; hybrid dim-127 rule flags all 3, no evasion; ADFA-LD AUC 0.71, 1/374 at 1% FPR) |
 | Host drift M6-equivalent | WIRED (6/6 tests) | `host_drift_results.md` (benign/attack stable; synthetic +0.0652 alarms) |
 | Drift M6 W7-8 | PASS (7/7 tests) | `docs/WEEK7_DRIFT_MONITOR.md` + smoke evidence |
 | Validation (tests/docs) | PASS WITH CAVEATS | `WEEK7_VALIDATION_2026-11-27.md` |

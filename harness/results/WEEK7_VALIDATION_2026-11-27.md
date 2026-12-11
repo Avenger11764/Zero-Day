@@ -57,16 +57,24 @@ test AUC=0.7276; threshold=0.239621 (99th pct benign val); flagged benign=22/218
 1/374 at 1% FPR). Reported honestly.
 
 Host evasion harness (mock kill-chain, 167 records; method rule: original flagged first):
-| Variant | Score | Threshold | Flagged? |
-|---|---|---|---|
-| original_kill_chain | 0.198212 | 0.239621 | NO |
-| feature_padding_variant | 0.204092 | 0.239621 | NO |
-| timing_morph_variant | 0.193599 | 0.239621 | NO |
+| Variant | SAE Score | SAE Thr | SAE Flag | Security Score (dim 127) | Sec Flag | Hybrid Flag |
+|---|---|---|---|---|---|---|
+| original_kill_chain | 0.198212 | 0.239621 | NO | 1.000 | YES | YES |
+| feature_padding_variant | 0.204092 | 0.239621 | NO | 1.000 | YES | YES |
+| timing_morph_variant | 0.193599 | 0.239621 | NO | 1.000 | YES | YES |
 
-Result: **Baseline trace NOT detected** (0.1982 < 0.2396). Evasion not measurable.
-The early-stopped model (better ADFA-LD AUC 0.71) does not detect the mock
-kill-chain because the threshold calibrated on ADFA-LD benign val is too high for
-the mock trace (calibration transfer problem).
+Result (SAE-only): **Baseline trace NOT detected** (0.1982 < 0.2396). SAE evasion
+not measurable. The early-stopped model (better ADFA-LD AUC 0.71) does not detect
+the mock kill-chain because the threshold calibrated on ADFA-LD benign val is too
+high for the mock trace (calibration transfer problem).
+
+Result (hybrid rule layer): `sec_attack_surface_score` (dim 127) is 1.000 on the
+baseline and both variants, versus an ADFA-LD benign max of 0.30 (0/4372 cross
+0.5). A rule `dim 127 >= 0.5` flags all three, so padding/timing do **not** evade
+the rule. This is a signature-like indicator layer on rich traces (args/flags),
+not the anomaly model; ADFA-LD lacks args, so it cannot improve ADFA-LD AUC. The
+honest one-line result is: SAE-only = not detected; hybrid indicator = detected,
+no evasion, but not zero-day evidence.
 
 Caveats: trained on ADFA-LD->128-D (context/timing/return-value dims derived from
 syscall presence where possible); ADFA-LD attack detection weak. Host drift
@@ -89,6 +97,22 @@ is still below the benign maximum (0.287156), i.e. inside the benign range; it
 also loses ADFA-LD AUC (0.607 vs 0.712) and flags all three variants identically.
 This is threshold noise, not detection. The features, not the scorer, are the
 bottleneck.
+
+Two further attempts, both honest negatives (2026-12-11):
+- LSTM-VAE (dynamic only, KL annealed; `exp_host_lstm_vae.py`): val AUC 0.784,
+  test 0.789, worse than the plain LSTM AE (0.807/0.811). The variational term
+  does not help on this small dataset.
+- Per-trace row z-scoring before the global scaler (`exp_host_row_normalisation.py`):
+  val AUC 0.638, test 0.654, worse; mock scores 0.2240 < 0.2307, still not flagged.
+  The transfer failure is not a simple magnitude/offset problem.
+
+Hybrid rule layer (reported separately): the frozen schema carries
+`sec_attack_surface_score` (dim 127). ADFA-LD benign max is 0.30 (0/4372 cross
+0.5); the mock baseline and both transforms score 1.000. A rule `dim 127 >= 0.5`
+therefore flags all three -> **no evasion of the rule**, but this is a
+signature-like indicator layer on rich traces (args/flags), not the anomaly model.
+It cannot raise ADFA-LD AUC (ADFA-LD has no args). It is in the harness output as
+separate columns so the zero-day claim is not blurred.
 
 ### 2b. Host drift (M6-equivalent) — WIRED (2026-12-11)
 
@@ -151,7 +175,8 @@ Quick smoke (`--quick`, 2 seeds x 20 epochs): see section 6 (appended when compl
 | same report, lines 136/344 | "port-hiding no ... camouflage fails" | `port_narrowing` never evades; `cover_traffic` never evades | **CONSISTENT** |
 | same report, line 200 | "M5a swings 0.42-0.98 while M5b never drops below 0.906" | Week 7 harness: M5a is blind on evasion variants (stays at FP floor); M5b evades at 5x/4 | **DIFFERENT EXPERIMENT** (held-out family AUC vs evasion), not a contradiction — context should be stated |
 | `detection/held_out_host_results.json` | calibrated FPR-1% threshold **0.006030** | audit JSON: **0.005823** | **DIFFERENT CALIBRATION ARTIFACTS** — clarify which is canonical; both are MSE-scale |
-| Host SAE integrity (new) | 128-D checkpoint + threshold + vocab; evasion harness Case A; baseline not detected (honest) | 3/3 host integrity tests pass (`test_host_sae_integrity.py`) | **MEASURED** (weak ADFA-LD detection: AUC 0.71 early-stop, 0.28 @ 60ep) |
+| Host SAE integrity (new) | 128-D checkpoint + threshold + vocab; evasion harness Case A; SAE baseline not detected (honest) | 3/3 host integrity tests pass (`test_host_sae_integrity.py`) | **MEASURED** (weak ADFA-LD detection: AUC 0.71 early-stop, 0.28 @ 60ep) |
+| Host hybrid indicator (new) | dim-127 security rule flags mock baseline + both transforms; 0/4372 ADFA-LD benign cross 0.5 | `host_evasion_results.md` hybrid columns | **RULE LAYER** (no evasion of rule; not zero-day; does not raise ADFA-LD AUC) |
 | Host drift (new) | rolling-mean +0.05 on host scores; benign/attack stable; synthetic alarm | 6/6 tests pass (`test_host_drift.py`) | **WIRED** |
 
 M5b sweep detail (`harness/results/m5b_evasion.json`, 2026-11-27 run):

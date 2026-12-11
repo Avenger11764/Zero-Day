@@ -64,3 +64,26 @@ def test_host_evasion_results_match_checkpoint_threshold():
         rows = list(csv.DictReader(f))
     for r in rows:
         assert abs(float(r["threshold"]) - thr) < 1e-9
+
+
+def test_host_hybrid_security_rule_is_consistent():
+    """The dim-127 rule is a separate indicator layer; keep it honest and consistent."""
+    csv_path = REPO / "harness" / "results" / "host_evasion_results.csv"
+    with open(csv_path, newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == 3
+    for r in rows:
+        sec = float(r["security_score"])
+        thr = float(r["security_threshold"])
+        sec_flag = r["security_flag"].strip().lower() == "true"
+        sae_flag = r["flagged"].strip().lower() == "true"
+        hybrid = r["hybrid_flagged"].strip().lower() == "true"
+        assert 0.0 <= sec <= 1.0
+        assert 0.0 < thr <= 1.0
+        assert sec_flag == (sec >= thr)
+        assert hybrid == (sae_flag or sec_flag)
+        # honest split: SAE-only must stay separate from the rule layer
+        assert hybrid or not sec_flag
+    md = (REPO / "harness" / "results" / "host_evasion_results.md").read_text(encoding="utf-8")
+    assert "rule layer" in md.lower()
+    assert "0/4372" in md

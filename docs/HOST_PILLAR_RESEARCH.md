@@ -62,12 +62,14 @@ Owner: trex2 (DEEP-PC operator). Date: 2026-11-27.
 
 ## 4. Recommended next steps (priority order)
 
-1. **LSTM AE on ADFA-LD** — highest impact. Train on benign sequences, evaluate AUC.
-   If AUC > 0.9, this is a real improvement over the feedforward SAE (0.71).
-2. **Adapt host evasion harness to 153-D** — use the better 153-D model for evasion
-   testing. Requires modifying run_host_evasion.py to accept 153-D.
-3. **Host drift monitoring** — wire M6-equivalent for host scores.
-4. **eBPF on WSL2** — if a Linux environment is available, capture real host traces.
+1. **LSTM AE on ADFA-LD** — DONE: val AUC 0.807, test 0.811 (better than SAE 0.71)
+   but the mock still scores below threshold (1.92 < 3.82). Keeping it is optional.
+2. **Richer data, not more scoring** — the remaining gap is features. eBPF/Linux
+   traces with return values, process names and thread IDs are the real fix.
+3. **Position-specific scoring (2025 paper)** — DR 1.0 / FPR 0.017 on ADFA-LD is
+   the strongest published ADFA-LD method and has not been implemented here.
+4. **Host drift monitoring** — DONE (wired + tested).
+5. **eBPF on WSL2** — if a Linux environment is available, capture real host traces.
 
 ## 4b. Scoring variants (2026-12-11) — tried, not promoted
 
@@ -88,6 +90,31 @@ The mock's largest errors are dims 97/45/112/118, not the security flags. top-8
 also loses ADFA-LD AUC (0.607 vs 0.712) and flags all three variants identically
 (0.2852), so it cannot measure evasion. Security-weighted MSE does not move the
 mock score. Further scoring tweaks are not the bottleneck; the features are.
+
+## 4c. Further model attempts (2026-12-11) — honest negatives
+
+| Attempt | Val AUC | Test AUC | Mock baseline | Verdict |
+|---|---|---|---|---|
+| LSTM AE (dynamic, plain) | 0.807 | 0.811 | 1.92 < 3.82 | not flagged; calibration transfer |
+| LSTM-VAE (dynamic, KL annealed) | 0.784 | 0.789 | — | worse than LSTM AE; not promoted |
+| SAE + per-trace row z-score | 0.638 | 0.654 | 0.2240 < 0.2307 | worse; not promoted |
+
+The variational term did not help on 833 benign traces, and per-trace
+normalisation made things worse, so the calibration-transfer failure is not a
+simple magnitude/offset problem. The model path on this feature space is
+exhausted; richer syscall data is the honest next lever.
+
+## 4d. Hybrid security-indicator rule (2026-12-11) — separate layer
+
+The frozen schema already has `sec_attack_surface_score` (dim 127, 0-1). ADFA-LD
+benign max is 0.30 (0/4372 cross 0.5) and ADFA-LD attacks also max at 0.30 (no
+args), while the mock kill-chain and both transforms score 1.000. A rule
+`dim 127 >= 0.5` flags all three, so padding/timing do **not** evade the rule.
+
+This is **not** an anomaly-model improvement: it is a signature-like indicator
+layer that only fires on rich traces (args/flags), cannot raise ADFA-LD AUC, and
+must not be presented as zero-day detection. It is reported as separate columns
+in `host_evasion_results.csv/.md` so the SAE-only result stays honest.
 
 ## 5. Constraints
 
