@@ -1,6 +1,7 @@
 # Week 7 Resistance Table — DEEP-PC
 
-Generated: 2026-11-27T05:39Z (UTC) on DEEP-PC; validation update 2026-11-27T06:00Z.
+Generated: 2026-11-27T05:39Z (UTC) on DEEP-PC; validation update 2026-11-27T06:00Z;
+host drift + doc/report fixes 2026-12-11.
 Repo: `C:\Users\trex2\Potential-Gold\Zero-Day` (venv Python 3.13.14).
 Week 7 refs: `origin/main`, `origin/roleA_week7`.
 
