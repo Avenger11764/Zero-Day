@@ -50,7 +50,7 @@ class HostAutoencoder(nn.Module):
     so 256-wide would be overkill. Bottleneck 8 keeps M5a parity.
     """
 
-    def __init__(self, input_dim: int = 32, bottleneck: int = 4, hidden: int = 64):
+    def __init__(self, input_dim: int = 32, bottleneck: int = 8, hidden: int = 64):
         super().__init__()
         self.bottleneck = bottleneck
         h2 = hidden // 2
@@ -101,8 +101,10 @@ class HostScaler:
 
     def transform(self, x: torch.Tensor) -> torch.Tensor:
         x = self._prep(x)
-        span = torch.where((self.hi - self.lo) > 0, self.hi - self.lo, torch.ones_like(self.hi))
-        return torch.clamp((x - self.lo) / span, 0.0, 1.0)
+        lo = self.lo.to(x.device)
+        hi = self.hi.to(x.device)
+        span = torch.where((hi - lo) > 0, hi - lo, torch.ones_like(hi))
+        return torch.clamp((x - lo) / span, 0.0, 1.0)
 
     def state_dict(self):
         return {"lo": self.lo, "hi": self.hi, "log": self.log}

@@ -1,0 +1,1048 @@
+{
+  "experiment": "E99_host_scoring_variants",
+  "description": "Alternative anomaly scorers on the SAME 4 E96 bottleneck-4 checkpoints: mean MSE, max per-dim squared error, top-8 mean squared error, security-weighted MSE (dims 120-127 x10).",
+  "dataset": "ADFA-LD",
+  "protocol": "E96 split; benign-only train; per-scorer 99th pct benign-val threshold; strict >; 4 checkpoints (seeds 0-3); mock kill-chain + variants scored with checkpoint vocab",
+  "split_seed": 0,
+  "summary_std_ddof": 0,
+  "checkpoints": [
+    "ckpt_b4_seed0.pt",
+    "ckpt_b4_seed1.pt",
+    "ckpt_b4_seed2.pt",
+    "ckpt_b4_seed3.pt"
+  ],
+  "counts": {
+    "n_traces": 5951,
+    "n_train": 833,
+    "n_val_benign": 2186,
+    "n_val_attack": 372,
+    "n_test_benign": 2186,
+    "n_test_attack": 374
+  },
+  "scorers": {
+    "mean_mse": {
+      "description": "Mean squared error across all 128 dimensions (baseline harness scorer).",
+      "per_seed": [
+        {
+          "scorer": "mean_mse",
+          "seed": 0,
+          "checkpoint": "ckpt_b4_seed0.pt",
+          "val_auc": 0.7169014205747228,
+          "test_auc": 0.7343094852513075,
+          "threshold": 0.2412448674440384,
+          "test_benign_fpr": 0.010978956999085087,
+          "test_attack_recall": 0.00267379679144385,
+          "test_benign_flagged": 24,
+          "test_attack_flagged": 1,
+          "val_benign_flagged": 22,
+          "val_attack_flagged": 1,
+          "mock": {
+            "original_kill_chain": {
+              "score": 0.19286182522773743,
+              "threshold": 0.2412448674440384,
+              "flagged": false
+            },
+            "feature_padding_variant": {
+              "score": 0.1989394873380661,
+              "threshold": 0.2412448674440384,
+              "flagged": false
+            },
+            "timing_morph_variant": {
+              "score": 0.1882038116455078,
+              "threshold": 0.2412448674440384,
+              "flagged": false
+            }
+          }
+        },
+        {
+          "scorer": "mean_mse",
+          "seed": 1,
+          "checkpoint": "ckpt_b4_seed1.pt",
+          "val_auc": 0.7268916811773849,
+          "test_auc": 0.7474222201564648,
+          "threshold": 0.2409835159778595,
+          "test_benign_fpr": 0.012351326623970723,
+          "test_attack_recall": 0.00267379679144385,
+          "test_benign_flagged": 27,
+          "test_attack_flagged": 1,
+          "val_benign_flagged": 22,
+          "val_attack_flagged": 1,
+          "mock": {
+            "original_kill_chain": {
+              "score": 0.19215908646583557,
+              "threshold": 0.2409835159778595,
+              "flagged": false
+            },
+            "feature_padding_variant": {
+              "score": 0.19808050990104675,
+              "threshold": 0.2409835159778595,
+              "flagged": false
+            },
+            "timing_morph_variant": {
+              "score": 0.1866513192653656,
+              "threshold": 0.2409835159778595,
+              "flagged": false
+            }
+          }
+        },
+        {
+          "scorer": "mean_mse",
+          "seed": 2,
+          "checkpoint": "ckpt_b4_seed2.pt",
+          "val_auc": 0.7269273431120817,
+          "test_auc": 0.746888928573176,
+          "threshold": 0.24171988666057587,
+          "test_benign_fpr": 0.012808783165599268,
+          "test_attack_recall": 0.00267379679144385,
+          "test_benign_flagged": 28,
+          "test_attack_flagged": 1,
+          "val_benign_flagged": 22,
+          "val_attack_flagged": 1,
+          "mock": {
+            "original_kill_chain": {
+              "score": 0.19266994297504425,
+              "threshold": 0.24171988666057587,
+              "flagged": false
+            },
+            "feature_padding_variant": {
+              "score": 0.19907543063163757,
+              "threshold": 0.24171988666057587,
+              "flagged": false
+            },
+            "timing_morph_variant": {
+              "score": 0.187825545668602,
+              "threshold": 0.24171988666057587,
+              "flagged": false
+            }
+          }
+        },
+        {
+          "scorer": "mean_mse",
+          "seed": 3,
+          "checkpoint": "ckpt_b4_seed3.pt",
+          "val_auc": 0.7339392173066139,
+          "test_auc": 0.7506268622395311,
+          "threshold": 0.24525746703147888,
+          "test_benign_fpr": 0.012351326623970723,
+          "test_attack_recall": 0.00267379679144385,
+          "test_benign_flagged": 27,
+          "test_attack_flagged": 1,
+          "val_benign_flagged": 22,
+          "val_attack_flagged": 1,
+          "mock": {
+            "original_kill_chain": {
+              "score": 0.19401715695858002,
+              "threshold": 0.24525746703147888,
+              "flagged": false
+            },
+            "feature_padding_variant": {
+              "score": 0.20057286322116852,
+              "threshold": 0.24525746703147888,
+              "flagged": false
+            },
+            "timing_morph_variant": {
+              "score": 0.18971571326255798,
+              "threshold": 0.24525746703147888,
+              "flagged": false
+            }
+          }
+        }
+      ],
+      "summary": {
+        "val_auc_mean": 0.7261649155427008,
+        "val_auc_std": 0.006069629128382677,
+        "test_auc_mean": 0.7448118740551197,
+        "test_auc_std": 0.00622981380963891,
+        "threshold_mean": 0.24230143427848816,
+        "threshold_std": 0.0017269604361018608,
+        "test_benign_fpr_mean": 0.01212259835315645,
+        "test_benign_fpr_std": 0.0006861848124428178,
+        "test_attack_recall_mean": 0.00267379679144385,
+        "test_attack_recall_std": 0.0,
+        "test_benign_flagged_mean": 26.5,
+        "test_benign_flagged_std": 1.5,
+        "test_attack_flagged_mean": 1.0,
+        "test_attack_flagged_std": 0.0,
+        "val_benign_flagged_mean": 22.0,
+        "val_benign_flagged_std": 0.0,
+        "val_attack_flagged_mean": 1.0,
+        "val_attack_flagged_std": 0.0
+      },
+      "mock": {
+        "original_kill_chain": {
+          "flagged_count": 0,
+          "flagged_fraction": 0.0,
+          "n_seeds": 4,
+          "scores_mean": 0.19292700290679932,
+          "scores_std": 0.0006797903087125686,
+          "threshold_mean": 0.24230143427848816,
+          "threshold_std": 0.0017269604361018608,
+          "per_seed": [
+            {
+              "seed": 0,
+              "score": 0.19286182522773743,
+              "threshold": 0.2412448674440384,
+              "flagged": false
+            },
+            {
+              "seed": 1,
+              "score": 0.19215908646583557,
+              "threshold": 0.2409835159778595,
+              "flagged": false
+            },
+            {
+              "seed": 2,
+              "score": 0.19266994297504425,
+              "threshold": 0.24171988666057587,
+              "flagged": false
+            },
+            {
+              "seed": 3,
+              "score": 0.19401715695858002,
+              "threshold": 0.24525746703147888,
+              "flagged": false
+            }
+          ]
+        },
+        "feature_padding_variant": {
+          "flagged_count": 0,
+          "flagged_fraction": 0.0,
+          "n_seeds": 4,
+          "scores_mean": 0.19916707277297974,
+          "scores_std": 0.0008968080997538818,
+          "threshold_mean": 0.24230143427848816,
+          "threshold_std": 0.0017269604361018608,
+          "per_seed": [
+            {
+              "seed": 0,
+              "score": 0.1989394873380661,
+              "threshold": 0.2412448674440384,
+              "flagged": false
+            },
+            {
+              "seed": 1,
+              "score": 0.19808050990104675,
+              "threshold": 0.2409835159778595,
+              "flagged": false
+            },
+            {
+              "seed": 2,
+              "score": 0.19907543063163757,
+              "threshold": 0.24171988666057587,
+              "flagged": false
+            },
+            {
+              "seed": 3,
+              "score": 0.20057286322116852,
+              "threshold": 0.24525746703147888,
+              "flagged": false
+            }
+          ]
+        },
+        "timing_morph_variant": {
+          "flagged_count": 0,
+          "flagged_fraction": 0.0,
+          "n_seeds": 4,
+          "scores_mean": 0.18809909746050835,
+          "scores_std": 0.0010949091283255724,
+          "threshold_mean": 0.24230143427848816,
+          "threshold_std": 0.0017269604361018608,
+          "per_seed": [
+            {
+              "seed": 0,
+              "score": 0.1882038116455078,
+              "threshold": 0.2412448674440384,
+              "flagged": false
+            },
+            {
+              "seed": 1,
+              "score": 0.1866513192653656,
+              "threshold": 0.2409835159778595,
+              "flagged": false
+            },
+            {
+              "seed": 2,
+              "score": 0.187825545668602,
+              "threshold": 0.24171988666057587,
+              "flagged": false
+            },
+            {
+              "seed": 3,
+              "score": 0.18971571326255798,
+              "threshold": 0.24525746703147888,
+              "flagged": false
+            }
+          ]
+        }
+      }
+    },
+    "max_dim": {
+      "description": "Maximum per-dimension squared error across all 128 dimensions.",
+      "per_seed": [
+        {
+          "scorer": "max_dim",
+          "seed": 0,
+          "checkpoint": "ckpt_b4_seed0.pt",
+          "val_auc": 0.7432617389251248,
+          "test_auc": 0.7444664882504611,
+          "threshold": 0.2988734543323517,
+          "test_benign_fpr": 0.00960658737419945,
+          "test_attack_recall": 0.0,
+          "test_benign_flagged": 21,
+          "test_attack_flagged": 0,
+          "val_benign_flagged": 20,
+          "val_attack_flagged": 2,
+          "mock": {
+            "original_kill_chain": {
+              "score": 0.29004305601119995,
+              "threshold": 0.2988734543323517,
+              "flagged": false
+            },
+            "feature_padding_variant": {
+              "score": 0.290073424577713,
+              "threshold": 0.2988734543323517,
+              "flagged": false
+            },
+            "timing_morph_variant": {
+              "score": 0.29010578989982605,
+              "threshold": 0.2988734543323517,
+              "flagged": false
+            }
+          }
+        },
+        {
+          "scorer": "max_dim",
+          "seed": 1,
+          "checkpoint": "ckpt_b4_seed1.pt",
+          "val_auc": 0.6552739082529095,
+          "test_auc": 0.6576690020597776,
+          "threshold": 0.3105532228946686,
+          "test_benign_fpr": 0.006861848124428179,
+          "test_attack_recall": 0.02406417112299465,
+          "test_benign_flagged": 15,
+          "test_attack_flagged": 9,
+          "val_benign_flagged": 22,
+          "val_attack_flagged": 13,
+          "mock": {
+            "original_kill_chain": {
+              "score": 0.2968212366104126,
+              "threshold": 0.3105532228946686,
+              "flagged": false
+            },
+            "feature_padding_variant": {
+              "score": 0.2968280017375946,
+              "threshold": 0.3105532228946686,
+              "flagged": false
+            },
+            "timing_morph_variant": {
+              "score": 0.2968137860298157,
+              "threshold": 0.3105532228946686,
+              "flagged": false
+            }
+          }
+        },
+        {
+          "scorer": "max_dim",
+          "seed": 2,
+          "checkpoint": "ckpt_b4_seed2.pt",
+          "val_auc": 0.3989469891489341,
+          "test_auc": 0.39495134325875403,
+          "threshold": 0.29722559452056885,
+          "test_benign_fpr": 0.00869167429094236,
+          "test_attack_recall": 0.00267379679144385,
+          "test_benign_flagged": 19,
+          "test_attack_flagged": 1,
+          "val_benign_flagged": 22,
+          "val_attack_flagged": 0,
+          "mock": {
+            "original_kill_chain": {
+              "score": 0.28991255164146423,
+              "threshold": 0.29722559452056885,
+              "flagged": false
+            },
+            "feature_padding_variant": {
+              "score": 0.28990447521209717,
+              "threshold": 0.29722559452056885,
+              "flagged": false
+            },
+            "timing_morph_variant": {
+              "score": 0.2899380326271057,
+              "threshold": 0.29722559452056885,
+              "flagged": false
+            }
+          }
+        },
+        {
+          "scorer": "max_dim",
+          "seed": 3,
+          "checkpoint": "ckpt_b4_seed3.pt",
+          "val_auc": 0.3214277808930732,
+          "test_auc": 0.31964225430669646,
+          "threshold": 0.3056493401527405,
+          "test_benign_fpr": 0.009149130832570906,
+          "test_attack_recall": 0.026737967914438502,
+          "test_benign_flagged": 20,
+          "test_attack_flagged": 10,
+          "val_benign_flagged": 21,
+          "val_attack_flagged": 10,
+          "mock": {
+            "original_kill_chain": {
+              "score": 0.30550098419189453,
+              "threshold": 0.3056493401527405,
+              "flagged": false
+            },
+            "feature_padding_variant": {
+              "score": 0.3055236041545868,
+              "threshold": 0.3056493401527405,
+              "flagged": false
+            },
+            "timing_morph_variant": {
+              "score": 0.30556339025497437,
+              "threshold": 0.3056493401527405,
+              "flagged": false
+            }
+          }
+        }
+      ],
+      "summary": {
+        "val_auc_mean": 0.5297276043050104,
+        "val_auc_std": 0.17453587512098004,
+        "test_auc_mean": 0.5291822719689223,
+        "test_auc_std": 0.1766218381271671,
+        "threshold_mean": 0.3030754029750824,
+        "threshold_std": 0.005348354295830985,
+        "test_benign_fpr_mean": 0.008577310155535225,
+        "test_benign_fpr_std": 0.0010419068594629804,
+        "test_attack_recall_mean": 0.013368983957219251,
+        "test_attack_recall_std": 0.012106129863820075,
+        "test_benign_flagged_mean": 18.75,
+        "test_benign_flagged_std": 2.277608394786075,
+        "test_attack_flagged_mean": 5.0,
+        "test_attack_flagged_std": 4.527692569068709,
+        "val_benign_flagged_mean": 21.25,
+        "val_benign_flagged_std": 0.82915619758885,
+        "val_attack_flagged_mean": 6.25,
+        "val_attack_flagged_std": 5.402545696243577
+      },
+      "mock": {
+        "original_kill_chain": {
+          "flagged_count": 0,
+          "flagged_fraction": 0.0,
+          "n_seeds": 4,
+          "scores_mean": 0.29556945711374283,
+          "scores_std": 0.00637855529647635,
+          "threshold_mean": 0.3030754029750824,
+          "threshold_std": 0.005348354295830985,
+          "per_seed": [
+            {
+              "seed": 0,
+              "score": 0.29004305601119995,
+              "threshold": 0.2988734543323517,
+              "flagged": false
+            },
+            {
+              "seed": 1,
+              "score": 0.2968212366104126,
+              "threshold": 0.3105532228946686,
+              "flagged": false
+            },
+            {
+              "seed": 2,
+              "score": 0.28991255164146423,
+              "threshold": 0.29722559452056885,
+              "flagged": false
+            },
+            {
+              "seed": 3,
+              "score": 0.30550098419189453,
+              "threshold": 0.3056493401527405,
+              "flagged": false
+            }
+          ]
+        },
+        "feature_padding_variant": {
+          "flagged_count": 0,
+          "flagged_fraction": 0.0,
+          "n_seeds": 4,
+          "scores_mean": 0.2955823764204979,
+          "scores_std": 0.0063829206447772,
+          "threshold_mean": 0.3030754029750824,
+          "threshold_std": 0.005348354295830985,
+          "per_seed": [
+            {
+              "seed": 0,
+              "score": 0.290073424577713,
+              "threshold": 0.2988734543323517,
+              "flagged": false
+            },
+            {
+              "seed": 1,
+              "score": 0.2968280017375946,
+              "threshold": 0.3105532228946686,
+              "flagged": false
+            },
+            {
+              "seed": 2,
+              "score": 0.28990447521209717,
+              "threshold": 0.29722559452056885,
+              "flagged": false
+            },
+            {
+              "seed": 3,
+              "score": 0.3055236041545868,
+              "threshold": 0.3056493401527405,
+              "flagged": false
+            }
+          ]
+        },
+        "timing_morph_variant": {
+          "flagged_count": 0,
+          "flagged_fraction": 0.0,
+          "n_seeds": 4,
+          "scores_mean": 0.29560524970293045,
+          "scores_std": 0.006383308915017025,
+          "threshold_mean": 0.3030754029750824,
+          "threshold_std": 0.005348354295830985,
+          "per_seed": [
+            {
+              "seed": 0,
+              "score": 0.29010578989982605,
+              "threshold": 0.2988734543323517,
+              "flagged": false
+            },
+            {
+              "seed": 1,
+              "score": 0.2968137860298157,
+              "threshold": 0.3105532228946686,
+              "flagged": false
+            },
+            {
+              "seed": 2,
+              "score": 0.2899380326271057,
+              "threshold": 0.29722559452056885,
+              "flagged": false
+            },
+            {
+              "seed": 3,
+              "score": 0.30556339025497437,
+              "threshold": 0.3056493401527405,
+              "flagged": false
+            }
+          ]
+        }
+      }
+    },
+    "top8_mean": {
+      "description": "Mean of the 8 largest per-dimension squared errors (k=8).",
+      "per_seed": [
+        {
+          "scorer": "top8_mean",
+          "seed": 0,
+          "checkpoint": "ckpt_b4_seed0.pt",
+          "val_auc": 0.6371053822467511,
+          "test_auc": 0.6784184479747151,
+          "threshold": 0.2854812741279602,
+          "test_benign_fpr": 0.00869167429094236,
+          "test_attack_recall": 0.0,
+          "test_benign_flagged": 19,
+          "test_attack_flagged": 0,
+          "val_benign_flagged": 18,
+          "val_attack_flagged": 2,
+          "mock": {
+            "original_kill_chain": {
+              "score": 0.2831064462661743,
+              "threshold": 0.2854812741279602,
+              "flagged": false
+            },
+            "feature_padding_variant": {
+              "score": 0.2831650674343109,
+              "threshold": 0.2854812741279602,
+              "flagged": false
+            },
+            "timing_morph_variant": {
+              "score": 0.2831168472766876,
+              "threshold": 0.2854812741279602,
+              "flagged": false
+            }
+          }
+        },
+        {
+          "scorer": "top8_mean",
+          "seed": 1,
+          "checkpoint": "ckpt_b4_seed1.pt",
+          "val_auc": 0.7092943609873192,
+          "test_auc": 0.7193186099192235,
+          "threshold": 0.2945096492767334,
+          "test_benign_fpr": 0.008234217749313814,
+          "test_attack_recall": 0.00267379679144385,
+          "test_benign_flagged": 18,
+          "test_attack_flagged": 1,
+          "val_benign_flagged": 22,
+          "val_attack_flagged": 0,
+          "mock": {
+            "original_kill_chain": {
+              "score": 0.2847192883491516,
+              "threshold": 0.2945096492767334,
+              "flagged": false
+            },
+            "feature_padding_variant": {
+              "score": 0.2847101092338562,
+              "threshold": 0.2945096492767334,
+              "flagged": false
+            },
+            "timing_morph_variant": {
+              "score": 0.28471726179122925,
+              "threshold": 0.2945096492767334,
+              "flagged": false
+            }
+          }
+        },
+        {
+          "scorer": "top8_mean",
+          "seed": 2,
+          "checkpoint": "ckpt_b4_seed2.pt",
+          "val_auc": 0.6956407588859704,
+          "test_auc": 0.7097817418575182,
+          "threshold": 0.2854869067668915,
+          "test_benign_fpr": 0.010521500457456541,
+          "test_attack_recall": 0.00267379679144385,
+          "test_benign_flagged": 23,
+          "test_attack_flagged": 1,
+          "val_benign_flagged": 22,
+          "val_attack_flagged": 0,
+          "mock": {
+            "original_kill_chain": {
+              "score": 0.2832918167114258,
+              "threshold": 0.2854869067668915,
+              "flagged": false
+            },
+            "feature_padding_variant": {
+              "score": 0.28328943252563477,
+              "threshold": 0.2854869067668915,
+              "flagged": false
+            },
+            "timing_morph_variant": {
+              "score": 0.2832966446876526,
+              "threshold": 0.2854869067668915,
+              "flagged": false
+            }
+          }
+        },
+        {
+          "scorer": "top8_mean",
+          "seed": 3,
+          "checkpoint": "ckpt_b4_seed3.pt",
+          "val_auc": 0.7082822998750602,
+          "test_auc": 0.7089304323575891,
+          "threshold": 0.29078009724617004,
+          "test_benign_fpr": 0.013723696248856358,
+          "test_attack_recall": 0.008021390374331552,
+          "test_benign_flagged": 30,
+          "test_attack_flagged": 3,
+          "val_benign_flagged": 22,
+          "val_attack_flagged": 0,
+          "mock": {
+            "original_kill_chain": {
+              "score": 0.28949296474456787,
+              "threshold": 0.29078009724617004,
+              "flagged": false
+            },
+            "feature_padding_variant": {
+              "score": 0.289486825466156,
+              "threshold": 0.29078009724617004,
+              "flagged": false
+            },
+            "timing_morph_variant": {
+              "score": 0.2894996106624603,
+              "threshold": 0.29078009724617004,
+              "flagged": false
+            }
+          }
+        }
+      ],
+      "summary": {
+        "val_auc_mean": 0.6875807004987753,
+        "val_auc_std": 0.02963427729166041,
+        "test_auc_mean": 0.7041123080272615,
+        "test_auc_std": 0.015384755958801245,
+        "threshold_mean": 0.2890644818544388,
+        "threshold_std": 0.003815481802711771,
+        "test_benign_fpr_mean": 0.010292772186642268,
+        "test_benign_fpr_std": 0.0021578181912297813,
+        "test_attack_recall_mean": 0.003342245989304813,
+        "test_attack_recall_std": 0.002913702502366761,
+        "test_benign_flagged_mean": 22.5,
+        "test_benign_flagged_std": 4.716990566028302,
+        "test_attack_flagged_mean": 1.25,
+        "test_attack_flagged_std": 1.0897247358851685,
+        "val_benign_flagged_mean": 21.0,
+        "val_benign_flagged_std": 1.7320508075688772,
+        "val_attack_flagged_mean": 0.5,
+        "val_attack_flagged_std": 0.8660254037844386
+      },
+      "mock": {
+        "original_kill_chain": {
+          "flagged_count": 0,
+          "flagged_fraction": 0.0,
+          "n_seeds": 4,
+          "scores_mean": 0.2851526290178299,
+          "scores_std": 0.002582430282155087,
+          "threshold_mean": 0.2890644818544388,
+          "threshold_std": 0.003815481802711771,
+          "per_seed": [
+            {
+              "seed": 0,
+              "score": 0.2831064462661743,
+              "threshold": 0.2854812741279602,
+              "flagged": false
+            },
+            {
+              "seed": 1,
+              "score": 0.2847192883491516,
+              "threshold": 0.2945096492767334,
+              "flagged": false
+            },
+            {
+              "seed": 2,
+              "score": 0.2832918167114258,
+              "threshold": 0.2854869067668915,
+              "flagged": false
+            },
+            {
+              "seed": 3,
+              "score": 0.28949296474456787,
+              "threshold": 0.29078009724617004,
+              "flagged": false
+            }
+          ]
+        },
+        "feature_padding_variant": {
+          "flagged_count": 0,
+          "flagged_fraction": 0.0,
+          "n_seeds": 4,
+          "scores_mean": 0.28516285866498947,
+          "scores_std": 0.0025691713764351863,
+          "threshold_mean": 0.2890644818544388,
+          "threshold_std": 0.003815481802711771,
+          "per_seed": [
+            {
+              "seed": 0,
+              "score": 0.2831650674343109,
+              "threshold": 0.2854812741279602,
+              "flagged": false
+            },
+            {
+              "seed": 1,
+              "score": 0.2847101092338562,
+              "threshold": 0.2945096492767334,
+              "flagged": false
+            },
+            {
+              "seed": 2,
+              "score": 0.28328943252563477,
+              "threshold": 0.2854869067668915,
+              "flagged": false
+            },
+            {
+              "seed": 3,
+              "score": 0.289486825466156,
+              "threshold": 0.29078009724617004,
+              "flagged": false
+            }
+          ]
+        },
+        "timing_morph_variant": {
+          "flagged_count": 0,
+          "flagged_fraction": 0.0,
+          "n_seeds": 4,
+          "scores_mean": 0.28515759110450745,
+          "scores_std": 0.0025823816857199395,
+          "threshold_mean": 0.2890644818544388,
+          "threshold_std": 0.003815481802711771,
+          "per_seed": [
+            {
+              "seed": 0,
+              "score": 0.2831168472766876,
+              "threshold": 0.2854812741279602,
+              "flagged": false
+            },
+            {
+              "seed": 1,
+              "score": 0.28471726179122925,
+              "threshold": 0.2945096492767334,
+              "flagged": false
+            },
+            {
+              "seed": 2,
+              "score": 0.2832966446876526,
+              "threshold": 0.2854869067668915,
+              "flagged": false
+            },
+            {
+              "seed": 3,
+              "score": 0.2894996106624603,
+              "threshold": 0.29078009724617004,
+              "flagged": false
+            }
+          ]
+        }
+      }
+    },
+    "sec_weighted": {
+      "description": "Weighted MSE: all dims weight 1, security dims 120-127 weight 10, normalized by sum of weights.",
+      "per_seed": [
+        {
+          "scorer": "sec_weighted",
+          "seed": 0,
+          "checkpoint": "ckpt_b4_seed0.pt",
+          "val_auc": 0.7179331572371593,
+          "test_auc": 0.7337223752513564,
+          "threshold": 0.24151571094989777,
+          "test_benign_fpr": 0.010978956999085087,
+          "test_attack_recall": 0.00267379679144385,
+          "test_benign_flagged": 24,
+          "test_attack_flagged": 1,
+          "val_benign_flagged": 22,
+          "val_attack_flagged": 1,
+          "mock": {
+            "original_kill_chain": {
+              "score": 0.17673954367637634,
+              "threshold": 0.24151571094989777,
+              "flagged": false
+            },
+            "feature_padding_variant": {
+              "score": 0.18358509242534637,
+              "threshold": 0.24151571094989777,
+              "flagged": false
+            },
+            "timing_morph_variant": {
+              "score": 0.1737627536058426,
+              "threshold": 0.24151571094989777,
+              "flagged": false
+            }
+          }
+        },
+        {
+          "scorer": "sec_weighted",
+          "seed": 1,
+          "checkpoint": "ckpt_b4_seed1.pt",
+          "val_auc": 0.7351394258674459,
+          "test_auc": 0.7530119966143324,
+          "threshold": 0.2434181571006775,
+          "test_benign_fpr": 0.012351326623970723,
+          "test_attack_recall": 0.00267379679144385,
+          "test_benign_flagged": 27,
+          "test_attack_flagged": 1,
+          "val_benign_flagged": 22,
+          "val_attack_flagged": 1,
+          "mock": {
+            "original_kill_chain": {
+              "score": 0.1774008423089981,
+              "threshold": 0.2434181571006775,
+              "flagged": false
+            },
+            "feature_padding_variant": {
+              "score": 0.18516941368579865,
+              "threshold": 0.2434181571006775,
+              "flagged": false
+            },
+            "timing_morph_variant": {
+              "score": 0.1738770604133606,
+              "threshold": 0.2434181571006775,
+              "flagged": false
+            }
+          }
+        },
+        {
+          "scorer": "sec_weighted",
+          "seed": 2,
+          "checkpoint": "ckpt_b4_seed2.pt",
+          "val_auc": 0.7370233597969483,
+          "test_auc": 0.7542589937913118,
+          "threshold": 0.24387520551681519,
+          "test_benign_fpr": 0.012808783165599268,
+          "test_attack_recall": 0.00267379679144385,
+          "test_benign_flagged": 28,
+          "test_attack_flagged": 1,
+          "val_benign_flagged": 22,
+          "val_attack_flagged": 1,
+          "mock": {
+            "original_kill_chain": {
+              "score": 0.1771984100341797,
+              "threshold": 0.24387520551681519,
+              "flagged": false
+            },
+            "feature_padding_variant": {
+              "score": 0.1854892522096634,
+              "threshold": 0.24387520551681519,
+              "flagged": false
+            },
+            "timing_morph_variant": {
+              "score": 0.17409728467464447,
+              "threshold": 0.24387520551681519,
+              "flagged": false
+            }
+          }
+        },
+        {
+          "scorer": "sec_weighted",
+          "seed": 3,
+          "checkpoint": "ckpt_b4_seed3.pt",
+          "val_auc": 0.7373104998573522,
+          "test_auc": 0.753147765801821,
+          "threshold": 0.25046980381011963,
+          "test_benign_fpr": 0.012351326623970723,
+          "test_attack_recall": 0.00267379679144385,
+          "test_benign_flagged": 27,
+          "test_attack_flagged": 1,
+          "val_benign_flagged": 22,
+          "val_attack_flagged": 1,
+          "mock": {
+            "original_kill_chain": {
+              "score": 0.17520596086978912,
+              "threshold": 0.25046980381011963,
+              "flagged": false
+            },
+            "feature_padding_variant": {
+              "score": 0.18299415707588196,
+              "threshold": 0.25046980381011963,
+              "flagged": false
+            },
+            "timing_morph_variant": {
+              "score": 0.17245087027549744,
+              "threshold": 0.25046980381011963,
+              "flagged": false
+            }
+          }
+        }
+      ],
+      "summary": {
+        "val_auc_mean": 0.7318516106897265,
+        "val_auc_std": 0.008078977889043135,
+        "test_auc_mean": 0.7485352828647053,
+        "test_auc_std": 0.008565907184505431,
+        "threshold_mean": 0.24481971934437752,
+        "threshold_std": 0.00337995595512112,
+        "test_benign_fpr_mean": 0.01212259835315645,
+        "test_benign_fpr_std": 0.0006861848124428178,
+        "test_attack_recall_mean": 0.00267379679144385,
+        "test_attack_recall_std": 0.0,
+        "test_benign_flagged_mean": 26.5,
+        "test_benign_flagged_std": 1.5,
+        "test_attack_flagged_mean": 1.0,
+        "test_attack_flagged_std": 0.0,
+        "val_benign_flagged_mean": 22.0,
+        "val_benign_flagged_std": 0.0,
+        "val_attack_flagged_mean": 1.0,
+        "val_attack_flagged_std": 0.0
+      },
+      "mock": {
+        "original_kill_chain": {
+          "flagged_count": 0,
+          "flagged_fraction": 0.0,
+          "n_seeds": 4,
+          "scores_mean": 0.17663618922233582,
+          "scores_std": 0.00085979966675543,
+          "threshold_mean": 0.24481971934437752,
+          "threshold_std": 0.00337995595512112,
+          "per_seed": [
+            {
+              "seed": 0,
+              "score": 0.17673954367637634,
+              "threshold": 0.24151571094989777,
+              "flagged": false
+            },
+            {
+              "seed": 1,
+              "score": 0.1774008423089981,
+              "threshold": 0.2434181571006775,
+              "flagged": false
+            },
+            {
+              "seed": 2,
+              "score": 0.1771984100341797,
+              "threshold": 0.24387520551681519,
+              "flagged": false
+            },
+            {
+              "seed": 3,
+              "score": 0.17520596086978912,
+              "threshold": 0.25046980381011963,
+              "flagged": false
+            }
+          ]
+        },
+        "feature_padding_variant": {
+          "flagged_count": 0,
+          "flagged_fraction": 0.0,
+          "n_seeds": 4,
+          "scores_mean": 0.1843094788491726,
+          "scores_std": 0.0010471580782865336,
+          "threshold_mean": 0.24481971934437752,
+          "threshold_std": 0.00337995595512112,
+          "per_seed": [
+            {
+              "seed": 0,
+              "score": 0.18358509242534637,
+              "threshold": 0.24151571094989777,
+              "flagged": false
+            },
+            {
+              "seed": 1,
+              "score": 0.18516941368579865,
+              "threshold": 0.2434181571006775,
+              "flagged": false
+            },
+            {
+              "seed": 2,
+              "score": 0.1854892522096634,
+              "threshold": 0.24387520551681519,
+              "flagged": false
+            },
+            {
+              "seed": 3,
+              "score": 0.18299415707588196,
+              "threshold": 0.25046980381011963,
+              "flagged": false
+            }
+          ]
+        },
+        "timing_morph_variant": {
+          "flagged_count": 0,
+          "flagged_fraction": 0.0,
+          "n_seeds": 4,
+          "scores_mean": 0.17354699224233627,
+          "scores_std": 0.0006441667273982253,
+          "threshold_mean": 0.24481971934437752,
+          "threshold_std": 0.00337995595512112,
+          "per_seed": [
+            {
+              "seed": 0,
+              "score": 0.1737627536058426,
+              "threshold": 0.24151571094989777,
+              "flagged": false
+            },
+            {
+              "seed": 1,
+              "score": 0.1738770604133606,
+              "threshold": 0.2434181571006775,
+              "flagged": false
+            },
+            {
+              "seed": 2,
+              "score": 0.17409728467464447,
+              "threshold": 0.24387520551681519,
+              "flagged": false
+            },
+            {
+              "seed": 3,
+              "score": 0.17245087027549744,
+              "threshold": 0.25046980381011963,
+              "flagged": false
+            }
+          ]
+        }
+      }
+    }
+  }
+}

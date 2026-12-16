@@ -19,7 +19,7 @@ the report without it.
 
 ### Read the archive as a website
 
-**[ARCHIVE_SITE/](ARCHIVE_SITE/)** renders all 95 experiments as a browsable site —
+**[ARCHIVE_SITE/](ARCHIVE_SITE/)** renders all 104 experiments as a browsable site —
 one page each, written for a reader outside the field. Open
 `ARCHIVE_SITE/index.html` directly in a browser; no server or build step needed.
 
@@ -129,6 +129,15 @@ is worth more than a missing one.
 | [E23](E23_host_ae_hmm/) | Host AE vs HMM ablation, reproduced | PASS | 2026-09-28 | script, JSON | `7b78a44` |
 | [E31](E31_fliptest/) | Top-k attribution flip test | NEGATIVE | 2026-09-26 | script, JSON | `53219eb`+ |
 | [E32](E32_perfamily_thr/) | Per-family thresholds on host AE | NEGATIVE | 2026-09-26 | script, JSON | `53219eb`+ |
+| [E96](E96_host_sae_128d/) | 128-D SAE rebuilt under frozen contract (4 seeds, b4/b8 ablation) | NEGATIVE | 2026-12-16 | script, JSON, 4 ckpt | — |
+| [E97](E97_host_baselines_128d/) | Leak-free IF / OneClassSVM baselines on the E96 split | NEGATIVE | 2026-12-16 | script, JSON | — |
+| [E98](E98_host_lstm_ae/) | Corrected 4-seed LSTM sequence AE + mock transfer | PARTIAL | 2026-12-16 | script, JSON, 4 ckpt | — |
+| [E99](E99_host_scoring_variants/) | Four reconstruction-error scorers, 4 seeds; 0/4 mock flags | NEGATIVE | 2026-12-16 | script, JSON | — |
+| [E100](E100_host_row_normalisation/) | Row-z arms expose log-clamp bug; mock vs ADFA trade-off | NEGATIVE | 2026-12-16 | script, JSON | — |
+| [E101](E101_host_lstm_vae/) | Deterministic LSTM-VAE; split-protocol gain, grid edge | PARTIAL | 2026-12-16 | script, JSON, 4 ckpt | — |
+| [E102](E102_host_evasion_sae/) | Evasion harness on canonical SAE; SAE miss, hybrid rule separate | NEGATIVE | 2026-12-16 | script, JSON | — |
+| [E103](E103_host_drift_monitor/) | Host rolling-mean drift wiring; synthetic +0.06 shift alarms | PASS | 2026-12-16 | script, JSON | — |
+| [E104](E104_host_heldout_gate/) | Clean held-out-family gate: SAE & LSTM AE fail vs unigram | NEGATIVE | 2026-12-16 | script, JSON | — |
 
 ### Cross-cutting — methods, controls, and the pre-branch record
 
@@ -228,12 +237,9 @@ that turned out to be stale.
 
 ## Scoreboard
 
-**26 PASS · 16 NEGATIVE · 3 PARTIAL · 2 BUG · 1 INCOMPLETE · 10 CONTROL**
+**37 PASS · 29 NEGATIVE · 14 PARTIAL · 8 WITHDRAWN · 8 CONTROL · 6 AUDIT · 1 BUG · 1 INFRA**
 
-The NEGATIVE count is a feature. Twelve of the sixteen dead ends (E03–E09, E31,
-E32, E25, E40) are attempts to *improve* on what we had; four of those (E04, E05,
-E08, E09) tested ideas that prior literature recommends, and all four failed
-on our data. Knowing that is worth more than the four successes.
+The NEGATIVE count is a feature. Failed ideas stay visible rather than being deleted — including the rebuilt host pillar, where the clean Week-8 held-out gate failed honestly against a unigram baseline (E104). Knowing that is worth more than only recording successes.
 
 ## What the archive changed about the project
 

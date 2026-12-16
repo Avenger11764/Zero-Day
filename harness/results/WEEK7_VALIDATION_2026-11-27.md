@@ -1,5 +1,35 @@
 # Week 7 Validation — DEEP-PC (2026-11-27)
 
+> **2026-12-16 correction — section 2 host numbers are historical and superseded.**
+> The host pillar was rebuilt under the frozen feature contract and recorded as
+> numbered experiments E96–E104. Current host evidence:
+> - 128-D SAE, 4 seeds (E96): val AUROC `0.7262 ± 0.0061`, test `0.7448 ± 0.0062`,
+>   threshold `0.2423 ± 0.0017`, recall `0.27%` (1/374); bottleneck 8 test `0.7490
+>   ± 0.0020` (no meaningful difference). Canonical checkpoint threshold `0.241245`.
+> - Clean held-out-family gate (E104): unigram baseline `0.7949` beats 128-D SAE
+>   `0.7122 ± 0.0085` and LSTM sequence AE `0.7918 ± 0.0097`; **gate FAILED**
+>   (honest negative). The E98 split-protocol LSTM AE `0.8116 ± 0.0078` selected
+>   epochs with validation-attack AUROC and is not a held-out gate result.
+> - Leak-free baselines (E97): IsolationForest `0.3720 ± 0.0500` (below chance),
+>   OneClassSVM best `0.6039`; old leaky `0.52`/`0.57` superseded.
+> - Scoring variants (E99): all flag mock `0/4`; top-8 old `+3.5e-5` was noise.
+> - Row-z (E100): `log=True` `0.7315 ± 0.0111` test, mock `0/4`; `log=False`
+>   `0.5526 ± 0.0345` test, mock `4/4` — collapses ADFA discrimination.
+> - LSTM AE (E98): `0.8116 ± 0.0078` test, mock `4/4` flagged (old "not detected"
+>   was a vocab/checkpoint bug); LSTM-VAE (E101): `0.8258 ± 0.0079` test, mock
+>   `4/4`, grid edge 27–29/30, not gate-tested.
+> - Evasion harness (E102): SAE baseline `0.192862 < thr 0.241245` → not detected,
+>   evasion not measurable; hybrid dim-127 rule flags all three (rule layer only).
+> - Host drift (E103): benign `+0.000257` stable, attack `+0.008601` stable,
+>   synthetic `+0.06` `+0.068601` alarms; wiring only.
+> - Extractor context-default heuristic reverted; split manifest hashes reproduce
+>   exactly. Full suite on 2026-12-16: **45 passed** (split `.npy` artifacts
+>   regenerated locally in gitignored `data/splits/`).
+>
+> Authoritative details: `docs/HOST_PILLAR_RESEARCH.md`,
+> `docs/report/Chapter_Model_Evaluation.md`, `experiments/E96_*` … `E104_*`,
+> `harness/results/WEEK7_RESISTANCE_TABLE.md`.
+
 Scope: run the Week 7 tests, reproduce the integration evidence where possible, and
 cross-check the Week 7 docs and the academic report against the measured artifacts.
 Read-only with respect to model/data claims: no host scores are invented.

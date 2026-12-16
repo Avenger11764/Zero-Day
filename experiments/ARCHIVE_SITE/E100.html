@@ -1,0 +1,150 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E100 &mdash; Per-trace normalisation, and the clamp that swallowed it</title><style>
+:root{--bg:#080b12;--bg2:#0b1019;--tx:#f2f7ff;--tx2:#b6c6dd;--tx3:#7286a3;--accent:#38bdf8;--good:#34d399;--bad:#fb7185}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+.narrow{max-width:820px;margin:0 auto;padding:0 24px}
+
+/* one idea per screen */
+.slide{min-height:100vh;display:flex;flex-direction:column;justify-content:center;
+padding:90px 0;border-bottom:1px solid #141c29}
+.slide.tint{background:var(--bg2)}
+.slide.hot{background:linear-gradient(170deg,#1a1207,#0b1019)}
+.kick{font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--tx3);margin-bottom:26px}
+.kick a{color:var(--tx3)}
+.kick a:hover{color:var(--accent)}
+.step{font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--accent);margin-bottom:22px}
+h2.big{font-size:clamp(28px,5.4vw,54px);font-weight:750;letter-spacing:-.032em;line-height:1.06;margin-bottom:26px}
+p.lead{font-size:clamp(17px,2.1vw,22px);line-height:1.62;color:var(--tx2);max-width:680px}
+p.lead b{color:var(--tx);font-weight:600}
+.giant{font-size:clamp(88px,20vw,190px);font-weight:800;letter-spacing:-.06em;line-height:.82;
+background:linear-gradient(180deg,#fff,#7d9ec4);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.badge{font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;padding:9px 15px;border-radius:999px;
+border:1px solid;display:inline-block;margin-bottom:24px}
+h1{font-size:clamp(26px,4.6vw,46px);font-weight:750;letter-spacing:-.03em;line-height:1.1;margin-bottom:22px}
+.hint{margin-top:56px;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--tx3)}
+.hint::after{content:"\2193";display:block;margin-top:12px;font-size:18px}
+
+/* the one visual */
+.viz{margin-top:44px}
+.axisvg{width:100%;height:auto;max-width:860px;overflow:visible}
+.ax{font:600 12px/1 ui-monospace,Menlo,monospace}
+.axv{font:800 26px/1 ui-monospace,Menlo,monospace}
+.axl{font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;fill:#7286a3}
+.axd{font:800 20px/1 ui-monospace,Menlo,monospace}
+.axt{font:500 11px/1 ui-monospace,Menlo,monospace;fill:#4d5f7a}
+
+/* collapsible detail */
+.more{display:inline-block;margin-top:22px;font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;
+color:var(--tx3);background:none;border:1px solid #243146;border-radius:999px;padding:11px 18px;cursor:pointer;transition:all .2s}
+.more:hover{border-color:var(--accent);color:var(--accent)}
+.detail{margin-top:22px;padding-top:22px;border-top:1px solid #1c2634;font-size:15.5px;color:var(--tx3);max-width:680px}
+.detail[hidden]{display:none}
+
+/* path */
+.pc{margin-bottom:34px}
+.pc-l{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:var(--accent);margin-bottom:12px}
+.pc-b{font-size:clamp(17px,2vw,21px);line-height:1.6;color:var(--tx)}
+.rj{display:flex;gap:16px;align-items:flex-start;padding:20px 0;border-top:1px solid #1c2634}
+.rj-x{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid rgba(251,113,133,.45);
+color:var(--bad);display:grid;place-items:center;font-size:12px;margin-top:3px}
+.rj-c{font-size:17px;color:var(--tx3);text-decoration:line-through;margin-bottom:7px}
+.rj-t{font:600 11px/1.5 ui-monospace,Menlo,monospace;color:#4d5f7a;margin-bottom:6px;letter-spacing:.08em}
+.rj-r{font-size:15.5px;color:var(--tx2)}
+
+/* code */
+.code2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:8px}
+.cbox{background:#0a1018;border:1px solid #1c2634;border-radius:14px;overflow:hidden}
+.ch{padding:12px 15px;font:600 10.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--tx3);
+border-bottom:1px solid #1c2634}
+pre{margin:0;padding:17px 16px;font:12.5px/1.85 ui-monospace,Menlo,monospace;overflow-x:auto;color:#d3e2f7;white-space:pre}
+.k{color:#c084fc}.n{color:#fbbf24}.cc{color:#5b7a9c;font-style:italic}
+.cwhy{margin-top:26px;font-size:15px;color:var(--tx2)}
+.cwhy b{color:var(--tx)}
+.quiet{font-size:clamp(17px,2vw,21px);color:var(--tx2);line-height:1.6}
+.quiet b{color:var(--tx)}
+
+/* links */
+.xr{display:flex;gap:14px;align-items:baseline;padding:18px 0;border-top:1px solid #1c2634;font-size:16px;color:var(--tx2)}
+.xr .id{font:700 12px/1 ui-monospace,Menlo,monospace;flex:none}
+.nav{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;padding:44px 24px 60px;
+border-top:1px solid #141c29;font:600 13px/1 ui-monospace,Menlo,monospace}
+.nav a{color:var(--tx3)}
+.nav a:hover{color:var(--accent)}
+.nav .mid{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:#3f5068}
+.nav a.r{text-align:right}
+@media(max-width:760px){.code2{grid-template-columns:1fr}.nav{grid-template-columns:1fr;text-align:center}.nav a.r{text-align:left}}
+</style></head><body>
+
+<section class="slide rv"><div class="narrow">
+  <div class="kick"><a href="index.html">&larr; all 104</a></div>
+  <div class="giant">E100</div>
+  <div style="height:34px"></div>
+  <span class="badge" style="color:#fb7185;border-color:#fb718555;background:#fb718518">NEGATIVE</span>
+  <h1>Per-trace normalisation, and the clamp that swallowed it</h1>
+  <p class="lead">Fixing a silent clamp restored mock flagging only by collapsing detection to near chance.</p>
+  <div class="viz"><svg class="axisvg" viewBox="0 0 760 210" role="img" aria-label="score scale"><defs><linearGradient id="gbar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1b2434"/><stop offset="100%" stop-color="#25344a"/></linearGradient></defs><rect x="54" y="72" width="680" height="16" rx="8" fill="url(#gbar)"/><line x1="248.3" y1="56" x2="248.3" y2="104" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4"/><text x="248.3" y="50" class="ax" text-anchor="middle" fill="#94a3b8">coin flip 0.50</text><circle cx="486.1" cy="80" r="9" fill="#38bdf8" stroke="#080b12" stroke-width="3"/><text x="486.1" y="54" class="axv" text-anchor="middle" fill="#38bdf8">0.7448</text><text x="486.1" y="68" class="axl" text-anchor="middle">E96 reference</text><text x="54.0" y="120" class="axt" text-anchor="middle">0.3</text><text x="248.3" y="120" class="axt" text-anchor="middle">0.5</text><text x="442.6" y="120" class="axt" text-anchor="middle">0.7</text><text x="636.9" y="120" class="axt" text-anchor="middle">0.9</text><text x="734.0" y="120" class="axt" text-anchor="middle">1.0</text></svg></div>
+  <div class="hint">SCROLL</div>
+</div></section>
+
+<section class="slide tint rv"><div class="narrow">
+  <div class="step">1 &middot; THE IDEA</div>
+  <h2 class="big">What this is,<br>simply</h2>
+  <p class="lead">The branch hypothesis was that the mock kill-chain scores below the ADFA-LD-calibrated threshold because its overall feature magnitude differs from ADFA-LD's, so z-scoring each trace before the global scaler should close the gap. Review found a silent method bug underneath it: the shipped scaler preprocesses with log1p of a clamp at zero, so the negative values that row z-scoring produces — everything below the row mean — were being clipped to zero before min-max scaling.</p><button class="more" data-t="da">READ MORE</button><div class="detail" id="da" hidden>The normalisation was destroying itself. This experiment runs both arms on purpose: the branch's log path with the clamp in place, and a plain min-max path that keeps the negative values, so the defect is measured rather than argued about.</div>
+</div></section>
+
+<section class="slide rv"><div class="narrow">
+  <div class="step">2 &middot; EVERYDAY</div>
+  <h2 class="big">A picture<br>you already know</h2>
+  <p class="lead">On the shared split over four seeds: row_z_log_true (the branch path) test AUROC 0.7315 ± 0.0111 and it flags the mock in 0/4 seeds (score 0.23378 ± 0.00257 against threshold 0.23551); row_z_log_false (plain min-max) flags the mock in 4/4 seeds (0.16629 ± 0.00870 against 0.14246) while its ADFA-LD test AUROC collapses to 0.5526 ± 0.0345 with validation 0.5293 ± 0.0342 — essentially random ranking. The E96 reference sits at 0.7448 ± 0.0062 with recall of one attack in 374. So the branch's row-z test was confounded by the clamp, and the fixed arm's mock flag reflects a shift in the opposite direction rather than validated detection.</p><button class="more" data-t="db">READ MORE</button><div class="detail" id="db" hidden>The branch's earlier single-seed 0.638 / 0.654 row-z result is superseded by these two four-seed arms.</div>
+</div></section>
+
+<section class="slide tint rv"><div class="narrow">
+  <div class="step">3 &middot; THE DECISION</div>
+  <h2 class="big">What we believed,<br>and what we threw away</h2>
+  <div class="pc"><div class="pc-l">WE CHOSE</div><div class="pc-b">Run both scaler arms under the identical protocol so the clamp's effect is visible, and judge each arm on ADFA-LD separation and mock flagging together rather than on either alone.</div></div>
+  <div class="pc"><div class="pc-l">BECAUSE</div><div class="pc-b">One arm by itself cannot tell you whether row z-scoring is a bad idea or a badly implemented one, and the branch had only run the confounded path. Splitting the variable exposes the mechanism: the log path keeps mediocre ranking and still misses the mock, the plain path flags the mock only because it stopped separating attacks from benign at all. Both facts together kill the hypothesis; either one alone would have left it alive.</div></div>
+  <div class="pc-l" style="margin-top:48px">WHAT ELSE COULD HAVE BEEN TRUE</div>
+  <div class="rj"><div class="rj-x">&#10007;</div><div><div class="rj-c">Row z-scoring fixes the mock's magnitude shift.</div><div class="rj-t">Run the branch's log=True path with the clamp effect made visible.</div><div class="rj-r">Rejected. It keeps ADFA-LD at 0.7315 and still misses the mock in 0/4 seeds, because the clamp zeroes the very negative values that row centering produces, defeating the normalisation before scaling even begins.</div></div></div><div class="rj"><div class="rj-x">&#10007;</div><div><div class="rj-c">The fixed log=False arm is a working detector, since it flags the mock 4/4.</div><div class="rj-t">Read its ADFA-LD AUROC on the same run.</div><div class="rj-r">Rejected. Test AUROC 0.5526 ± 0.0345 and validation 0.5293 are near chance, so the flag comes from a detector that separates almost nothing. A model that finds almost no real attacks while flagging a synthetic trace is not usable.</div></div></div><div class="rj"><div class="rj-x">&#10007;</div><div><div class="rj-c">The earlier single-seed row-z result (0.638 / 0.654) stands.</div><div class="rj-t">Re-run both arms over four seeds on the frozen split.</div><div class="rj-r">Superseded. The two four-seed arms above replace it, and neither supports promotion. The mock calibration-transfer gap is not a simple per-trace magnitude or offset problem.</div></div></div>
+</div></section>
+
+<section class="slide rv"><div class="narrow">
+  <div class="step">4 &middot; THE CODE</div>
+  <h2 class="big">What changed</h2>
+  <div class="code2"><div class="cbox"><div class="ch">detection/exp_host_row_normalisation.py &mdash; BEFORE</div><pre>x = row_z(x)                       <span <span class="k">class</span>="c"># negatives <span class="k">for</span> below-mean dims</span>
+x = HostScaler(log=<span class="k">True</span>).transform(x)
+<span <span class="k">class</span>="c"># inside: log1p(clamp(x, min=<span class="n">0</span>))  -&gt; negatives become <span class="n">0</span></span>
+<span <span class="k">class</span>="c"># branch arm only; row centering silently defeated</span></pre></div><div class="cbox"><div class="ch">AFTER</div><pre>x = row_z(x)
+x = HostScaler(log=<span class="k">False</span>).transform(x)   <span <span class="k">class</span>="c"># plain min-max</span>
+<span <span class="k">class</span>="c"># negatives preserved; both arms trained <span class="k">and</span></span>
+<span <span class="k">class</span>="c"># logged side by side so the clamp is measurable</span></pre></div></div><p class="cwhy"><b>Why:</b> The clamp made the branch's test measure something other than row normalisation: everything below the row mean was silently zeroed before scaling. Running both arms with the clamp visible turned an argument into a measurement — and the honest answer turned out negative whichever arm you keep.</p>
+</div></section>
+
+<section class="slide tint rv"><div class="narrow">
+  <div class="step">5 &middot; THE SCORE</div>
+  <h2 class="big">Before, and now</h2>
+  <div class="viz"><svg class="axisvg" viewBox="0 0 760 210" role="img" aria-label="score scale"><defs><linearGradient id="gbar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1b2434"/><stop offset="100%" stop-color="#25344a"/></linearGradient></defs><rect x="54" y="72" width="680" height="16" rx="8" fill="url(#gbar)"/><line x1="248.3" y1="56" x2="248.3" y2="104" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4"/><text x="248.3" y="50" class="ax" text-anchor="middle" fill="#94a3b8">coin flip 0.50</text><circle cx="486.1" cy="80" r="9" fill="#38bdf8" stroke="#080b12" stroke-width="3"/><text x="486.1" y="54" class="axv" text-anchor="middle" fill="#38bdf8">0.7448</text><text x="486.1" y="68" class="axl" text-anchor="middle">E96 reference</text><text x="54.0" y="120" class="axt" text-anchor="middle">0.3</text><text x="248.3" y="120" class="axt" text-anchor="middle">0.5</text><text x="442.6" y="120" class="axt" text-anchor="middle">0.7</text><text x="636.9" y="120" class="axt" text-anchor="middle">0.9</text><text x="734.0" y="120" class="axt" text-anchor="middle">1.0</text></svg></div>
+  <p class="lead" style="margin-top:34px;color:var(--tx3)">This one measured something rather than moving a number.</p>
+</div></section>
+
+
+
+<section class="slide hot rv"><div class="narrow">
+  <div class="step">6 &middot; THE SHORT VERSION</div>
+  <h2 class="big">If you remember<br>one thing</h2>
+  <p class="lead" style="color:#fff;font-size:clamp(18px,2.3vw,24px)">We thought the mock attack scored low just because its numbers were on a different scale, so we normalised each trace before scaling. There was a hidden bug: the scaler clamps negatives to zero, and z-scoring produces lots of negatives, so the fix was quietly cancelling itself out.</p><button class="more" data-t="dc">READ MORE</button><div class="detail" id="dc" hidden>We ran both versions deliberately. The buggy one keeps mediocre detection and still misses the mock. The fixed one catches the mock every time — but only because it stopped being able to tell attacks from normal traffic at all, scoring barely above chance. Either way: normalisation is not the missing piece.</div>
+  <div class="hint">END</div>
+</div></section>
+
+<div class="nav"><a href="E99.html">&larr; E99</a><a href="index.html" class="mid">INDEX</a><a href="E101.html" class="r">E101 &rarr;</a></div>
+<script>
+document.querySelectorAll('.more').forEach(b=>b.onclick=()=>{
+  const d=document.getElementById(b.dataset.t);
+  const open=d.hasAttribute('hidden');
+  if(open){d.removeAttribute('hidden');b.textContent='SHOW LESS';}
+  else{d.setAttribute('hidden','');b.textContent='READ MORE';}
+});
+</script></body></html>

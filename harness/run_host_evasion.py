@@ -154,12 +154,27 @@ def remove_stale_results() -> None:
             p.unlink()
 
 
-def main():
-    print("=" * 70)
-    print("Zero-Day Detection FYP -- Host Syscall Evasion Evaluator (Week 5-6)")
-    print("Person D (Avinash) -- Adversarial Evaluation & Delivery")
-    print("=" * 70)
+def _summary(verdict, rows, threshold_source=None, model_path=None, ckpt=None) -> dict:
+    ckpt = ckpt if isinstance(ckpt, dict) else {}
+    return {
+        "verdict": verdict,
+        "rows": rows,
+        "threshold_source": threshold_source,
+        "model_path": str(model_path) if model_path is not None else None,
+        "checkpoint_seed": ckpt.get("seed"),
+        "checkpoint_bottleneck": ckpt.get("bottleneck"),
+        "security_rule_dim": SEC_RULE_DIM,
+        "security_rule_threshold": SEC_RULE_THRESHOLD,
+    }
 
+
+def evaluate(write_outputs: bool = True) -> dict:
+    """Score the mock kill-chain and evasion variants against the 128-D SAE.
+
+    Writes harness/results/host_evasion_results.{csv,md} when write_outputs is
+    True. On a Case B/C refusal, stale results are removed and a summary with
+    an empty ``rows`` list is returned.
+    """
     # 1. Feature Extraction Verification
     print("\n[Step 1] Extracting 128-D HostFeatureVectors from traces...")
     extractor = HostFeatureExtractor()
@@ -206,7 +221,8 @@ def main():
         print("  - Detailed interface specification logged to: docs/REQUEST_TO_PERSON_B.md")
         print("  - Harness is primed and ready to score as soon as the 128-D checkpoint arrives.")
         print("!" * 70 + "\n")
-        return
+        return _summary("host scoring blocked: 128-D model incompatible (Case B)", [],
+                        model_path=model_path)
 
     import torch
     from detection.host_ae import HostAutoencoder, HostScaler
@@ -229,7 +245,8 @@ def main():
         print("  with the dims the model was trained on.")
         print("\nNo scores written. Stale host_evasion_results.* removed if present.")
         print("!" * 70 + "\n")
-        return
+        return _summary("host scoring refused: checkpoint missing threshold/vocab (Case C)", [],
+                        model_path=model_path, ckpt=ckpt)
 
     # CASE A: Real Model Scoring
     print(f"\n[Step 3] Model is 128-D compatible with threshold + vocab ({model_path}). Scoring traces...")
@@ -296,35 +313,72 @@ def main():
             verdict += "; no hybrid evasion (all variants flagged)"
     print(f"  SAE detected={orig_res['flagged']} | hybrid detected={orig_res['hybrid_flagged']} | verdict: {verdict}")
 
-    # Write CSV
-    fields = ["variant", "anomaly_score", "threshold", "flagged",
-              "security_score", "security_threshold", "security_flag", "hybrid_flagged",
-              "threshold_source"]
-    with open(OUTPUT_CSV, "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=fields)
-        writer.writeheader()
-        writer.writerows(results)
-    print(f"\nWrote CSV -> {OUTPUT_CSV}")
+    if write_outputs:
+        # Write CSV
+        fields = ["variant", "anomaly_score", "threshold", "flagged",
+                  "security_score", "security_threshold", "security_flag", "hybrid_flagged",
+                  "threshold_source"]
+        with open(OUTPUT_CSV, "w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=fields)
+            writer.writeheader()
+            writer.writerows(results)
+        print(f"\nWrote CSV -> {OUTPUT_CSV}")
 
-    # Write Markdown
-    with open(OUTPUT_MD, "w", encoding="utf-8") as f:
-        f.write("# Host Evasion Scoring Results (Week 5-6)\n\n")
-        f.write(f"**Status:** {verdict}\n\n")
-        f.write("SAE score = 128-D autoencoder reconstruction MSE. Security rule = "
-                f"`sec_attack_surface_score` (dim {SEC_RULE_DIM}) >= {SEC_RULE_THRESHOLD}; "
-                "ADFA-LD benign max is 0.30, so 0/4372 benign cross it. The rule only "
-                "fires on rich traces (args/flags); it is not the anomaly model.\n\n")
-        f.write("| Variant | SAE Score | SAE Thr | SAE Flag | Security Score | Sec Flag | Hybrid Flag |\n")
-        f.write("|---|---|---|---|---|---|---|\n")
-        for r in results:
-            f.write(f"| {r['variant']} | {r['anomaly_score']:.6f} | {r['threshold']:.6f} | "
-                    f"{'YES' if r['flagged'] else 'NO'} | {r['security_score']:.3f} | "
-                    f"{'YES' if r['security_flag'] else 'NO'} | {'YES' if r['hybrid_flagged'] else 'NO'} |\n")
-        f.write("\nInterpretation: the SAE alone does not detect the mock kill-chain "
-                "(baseline 0.1982 < 0.2396). The hybrid security rule does, and it also "
-                "flags both transforms, so padding/timing do not evade it. This is a rule "
-                "layer, not evidence of zero-day detection.\n")
-    print(f"Wrote Markdown -> {OUTPUT_MD}")
+        # Write Markdown
+        if not orig_res["flagged"]:
+            if orig_res["hybrid_flagged"]:
+                interpretation = (
+                    "the SAE alone does not detect the mock kill-chain "
+                    f"(baseline {orig_res['anomaly_score']:.6f} < {orig_res['threshold']:.6f}). "
+                    "The hybrid security rule does, and it also "
+                    "flags both transforms, so padding/timing do not evade it. "
+                )
+            else:
+                interpretation = (
+                    "the SAE alone does not detect the mock kill-chain "
+                    f"(baseline {orig_res['anomaly_score']:.6f} < {orig_res['threshold']:.6f}), "
+                    "and the hybrid security rule does not either. Baseline trace not "
+                    "detected, evasion not measurable. "
+                )
+        else:
+            variant_flags = "; ".join(
+                f"{r['variant']} SAE {'flagged' if r['flagged'] else 'not flagged'}, "
+                f"hybrid {'flagged' if r['hybrid_flagged'] else 'not flagged'}"
+                for r in others
+            )
+            interpretation = (
+                "the SAE detects the mock kill-chain "
+                f"(baseline {orig_res['anomaly_score']:.6f} >= {orig_res['threshold']:.6f}). "
+                f"Variants: {variant_flags}. Hybrid verdict: {verdict}. "
+            )
+        with open(OUTPUT_MD, "w", encoding="utf-8") as f:
+            f.write("# Host Evasion Scoring Results (Week 5-6)\n\n")
+            f.write(f"**Status:** {verdict}\n\n")
+            f.write(f"**Threshold source:** {orig_res['threshold_source']}\n\n")
+            f.write("SAE score = 128-D autoencoder reconstruction MSE. Security rule = "
+                    f"`sec_attack_surface_score` (dim {SEC_RULE_DIM}) >= {SEC_RULE_THRESHOLD}; "
+                    "ADFA-LD benign max is 0.30, so 0/4372 benign cross it. The rule only "
+                    "fires on rich traces (args/flags); it is not the anomaly model.\n\n")
+            f.write("| Variant | SAE Score | SAE Thr | SAE Flag | Security Score | Sec Flag | Hybrid Flag |\n")
+            f.write("|---|---|---|---|---|---|---|\n")
+            for r in results:
+                f.write(f"| {r['variant']} | {r['anomaly_score']:.6f} | {r['threshold']:.6f} | "
+                        f"{'YES' if r['flagged'] else 'NO'} | {r['security_score']:.3f} | "
+                        f"{'YES' if r['security_flag'] else 'NO'} | {'YES' if r['hybrid_flagged'] else 'NO'} |\n")
+            f.write(f"\nInterpretation: {interpretation}This is a rule layer, "
+                    "not evidence of zero-day detection.\n")
+        print(f"Wrote Markdown -> {OUTPUT_MD}")
+
+    return _summary(verdict, results, threshold_source=threshold_source,
+                    model_path=model_path, ckpt=ckpt)
+
+
+def main():
+    print("=" * 70)
+    print("Zero-Day Detection FYP -- Host Syscall Evasion Evaluator (Week 5-6)")
+    print("Person D (Avinash) -- Adversarial Evaluation & Delivery")
+    print("=" * 70)
+    evaluate(write_outputs=True)
 
 
 if __name__ == "__main__":

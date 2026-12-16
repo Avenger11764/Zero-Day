@@ -1,0 +1,155 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E98 &mdash; The LSTM that reads syscall order, fixed and honestly scored</title><style>
+:root{--bg:#080b12;--bg2:#0b1019;--tx:#f2f7ff;--tx2:#b6c6dd;--tx3:#7286a3;--accent:#38bdf8;--good:#34d399;--bad:#fb7185}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+.narrow{max-width:820px;margin:0 auto;padding:0 24px}
+
+/* one idea per screen */
+.slide{min-height:100vh;display:flex;flex-direction:column;justify-content:center;
+padding:90px 0;border-bottom:1px solid #141c29}
+.slide.tint{background:var(--bg2)}
+.slide.hot{background:linear-gradient(170deg,#1a1207,#0b1019)}
+.kick{font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--tx3);margin-bottom:26px}
+.kick a{color:var(--tx3)}
+.kick a:hover{color:var(--accent)}
+.step{font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.2em;color:var(--accent);margin-bottom:22px}
+h2.big{font-size:clamp(28px,5.4vw,54px);font-weight:750;letter-spacing:-.032em;line-height:1.06;margin-bottom:26px}
+p.lead{font-size:clamp(17px,2.1vw,22px);line-height:1.62;color:var(--tx2);max-width:680px}
+p.lead b{color:var(--tx);font-weight:600}
+.giant{font-size:clamp(88px,20vw,190px);font-weight:800;letter-spacing:-.06em;line-height:.82;
+background:linear-gradient(180deg,#fff,#7d9ec4);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.badge{font:700 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;padding:9px 15px;border-radius:999px;
+border:1px solid;display:inline-block;margin-bottom:24px}
+h1{font-size:clamp(26px,4.6vw,46px);font-weight:750;letter-spacing:-.03em;line-height:1.1;margin-bottom:22px}
+.hint{margin-top:56px;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;color:var(--tx3)}
+.hint::after{content:"\2193";display:block;margin-top:12px;font-size:18px}
+
+/* the one visual */
+.viz{margin-top:44px}
+.axisvg{width:100%;height:auto;max-width:860px;overflow:visible}
+.ax{font:600 12px/1 ui-monospace,Menlo,monospace}
+.axv{font:800 26px/1 ui-monospace,Menlo,monospace}
+.axl{font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;fill:#7286a3}
+.axd{font:800 20px/1 ui-monospace,Menlo,monospace}
+.axt{font:500 11px/1 ui-monospace,Menlo,monospace;fill:#4d5f7a}
+
+/* collapsible detail */
+.more{display:inline-block;margin-top:22px;font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;
+color:var(--tx3);background:none;border:1px solid #243146;border-radius:999px;padding:11px 18px;cursor:pointer;transition:all .2s}
+.more:hover{border-color:var(--accent);color:var(--accent)}
+.detail{margin-top:22px;padding-top:22px;border-top:1px solid #1c2634;font-size:15.5px;color:var(--tx3);max-width:680px}
+.detail[hidden]{display:none}
+
+/* path */
+.pc{margin-bottom:34px}
+.pc-l{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:var(--accent);margin-bottom:12px}
+.pc-b{font-size:clamp(17px,2vw,21px);line-height:1.6;color:var(--tx)}
+.rj{display:flex;gap:16px;align-items:flex-start;padding:20px 0;border-top:1px solid #1c2634}
+.rj-x{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid rgba(251,113,133,.45);
+color:var(--bad);display:grid;place-items:center;font-size:12px;margin-top:3px}
+.rj-c{font-size:17px;color:var(--tx3);text-decoration:line-through;margin-bottom:7px}
+.rj-t{font:600 11px/1.5 ui-monospace,Menlo,monospace;color:#4d5f7a;margin-bottom:6px;letter-spacing:.08em}
+.rj-r{font-size:15.5px;color:var(--tx2)}
+
+/* code */
+.code2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:8px}
+.cbox{background:#0a1018;border:1px solid #1c2634;border-radius:14px;overflow:hidden}
+.ch{padding:12px 15px;font:600 10.5px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--tx3);
+border-bottom:1px solid #1c2634}
+pre{margin:0;padding:17px 16px;font:12.5px/1.85 ui-monospace,Menlo,monospace;overflow-x:auto;color:#d3e2f7;white-space:pre}
+.k{color:#c084fc}.n{color:#fbbf24}.cc{color:#5b7a9c;font-style:italic}
+.cwhy{margin-top:26px;font-size:15px;color:var(--tx2)}
+.cwhy b{color:var(--tx)}
+.quiet{font-size:clamp(17px,2vw,21px);color:var(--tx2);line-height:1.6}
+.quiet b{color:var(--tx)}
+
+/* links */
+.xr{display:flex;gap:14px;align-items:baseline;padding:18px 0;border-top:1px solid #1c2634;font-size:16px;color:var(--tx2)}
+.xr .id{font:700 12px/1 ui-monospace,Menlo,monospace;flex:none}
+.nav{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;padding:44px 24px 60px;
+border-top:1px solid #141c29;font:600 13px/1 ui-monospace,Menlo,monospace}
+.nav a{color:var(--tx3)}
+.nav a:hover{color:var(--accent)}
+.nav .mid{font:700 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.18em;color:#3f5068}
+.nav a.r{text-align:right}
+@media(max-width:760px){.code2{grid-template-columns:1fr}.nav{grid-template-columns:1fr;text-align:center}.nav a.r{text-align:left}}
+</style></head><body>
+
+<section class="slide rv"><div class="narrow">
+  <div class="kick"><a href="index.html">&larr; all 104</a></div>
+  <div class="giant">E98</div>
+  <div style="height:34px"></div>
+  <span class="badge" style="color:#fbbf24;border-color:#fbbf2455;background:#fbbf2418">PARTIAL</span>
+  <h1>The LSTM that reads syscall order, fixed and honestly scored</h1>
+  <p class="lead">Sequence order is the strongest host signal we found (0.8116), but it fails the clean gate.</p>
+  <div class="viz"><svg class="axisvg" viewBox="0 0 760 210" role="img" aria-label="score scale"><defs><linearGradient id="gbar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1b2434"/><stop offset="100%" stop-color="#25344a"/></linearGradient></defs><rect x="54" y="72" width="680" height="16" rx="8" fill="url(#gbar)"/><line x1="248.3" y1="56" x2="248.3" y2="104" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4"/><text x="248.3" y="50" class="ax" text-anchor="middle" fill="#94a3b8">coin flip 0.50</text><circle cx="551.0" cy="80" r="9" fill="#38bdf8" stroke="#080b12" stroke-width="3"/><text x="551.0" y="54" class="axv" text-anchor="middle" fill="#38bdf8">0.8116</text><text x="551.0" y="68" class="axl" text-anchor="middle">Test AUROC (split </text><text x="54.0" y="120" class="axt" text-anchor="middle">0.3</text><text x="248.3" y="120" class="axt" text-anchor="middle">0.5</text><text x="442.6" y="120" class="axt" text-anchor="middle">0.7</text><text x="636.9" y="120" class="axt" text-anchor="middle">0.9</text><text x="734.0" y="120" class="axt" text-anchor="middle">1.0</text></svg></div>
+  <div class="hint">SCROLL</div>
+</div></section>
+
+<section class="slide tint rv"><div class="narrow">
+  <div class="step">1 &middot; THE IDEA</div>
+  <h2 class="big">What this is,<br>simply</h2>
+  <p class="lead">A sequence autoencoder reading ordered syscall streams was the obvious next idea after the static 128-D block. The branch version had five correctness defects: no seed control for initialisation or shuffling, an attack split that was a global permutation rather than per-family stratified, thresholds and reported metrics taken from the last epoch even after restoring the best state, a checkpoint vocabulary keyed by numeric syscall ids while the scorer looked up syscall names, and a scorer that rebuilt the model one slot short of the saved weights.</p><button class="more" data-t="da">READ MORE</button><div class="detail" id="da" hidden>Four of those five changed what was being measured, so the earlier claims were not wrong so much as unmeasurable. This experiment fixes all five. Sequence order turns out to be real signal — on the shared split protocol it beats the static model clearly — but that protocol let half the attack traces pick the best epoch, so the number is not a zero-day gate result, and under the clean gate in E104 the same architecture lands just below a plain unigram baseline.</div>
+</div></section>
+
+<section class="slide rv"><div class="narrow">
+  <div class="step">2 &middot; EVERYDAY</div>
+  <h2 class="big">A picture<br>you already know</h2>
+  <p class="lead">Four seeds on the shared split: validation AUROC 0.7997 ± 0.0077, test AUROC 0.8116 ± 0.0078 (against 0.7448 for the 128-D SAE on the same split), threshold 4.5510 ± 0.9303, benign false-positive rate 1.04% ± 0.12%, attack recall 5.88% ± 4.60% — a mean of 22.0 of 374, ranging from 2 flagged attacks on seed 2 to 41 on seed 1. With the corrected name-based vocabulary the mock kill-chain is flagged in 4 of 4 seeds (score 6.5269 ± 0.6529 against threshold 4.5510), and both the padding and timing variants are flagged 4/4 as well; the branch's not-detected claim on that mock was an artefact of the vocabulary and model-size bugs. The catch is in the clean reading: E104 retrains this architecture with benign-only epoch selection and measures macro AUROC 0.7918 ± 0.0097 against the unigram baseline's 0.7949.</p>
+</div></section>
+
+<section class="slide tint rv"><div class="narrow">
+  <div class="step">3 &middot; THE DECISION</div>
+  <h2 class="big">What we believed,<br>and what we threw away</h2>
+  <div class="pc"><div class="pc-l">WE CHOSE</div><div class="pc-b">Fix all five defects first, re-run four seeds on the frozen split with a benign-train-pinned syscall-name vocabulary, and report the split-protocol number together with its model-selection caveat and the corrected mock transfer.</div></div>
+  <div class="pc"><div class="pc-l">BECAUSE</div><div class="pc-b">Four of the five defects directly changed the measurement: the threshold came from the wrong epoch, the split was not the shared one, and the scorer could not read its own checkpoint, so every mock token collapsed to the unknown token. Fixing them before interpreting anything is the difference between a result and a rumour, and the honest 4-seed band then exposes real instability (recall standard deviation of 4.60 points) that the single seed had hidden.</div></div>
+  <div class="pc-l" style="margin-top:48px">WHAT ELSE COULD HAVE BEEN TRUE</div>
+  <div class="rj"><div class="rj-x">&#10007;</div><div><div class="rj-c">The branch's mock result (1.92 below threshold 3.82, not detected) shows the model fails to transfer.</div><div class="rj-t">Re-score the mock trace with the checkpoint's actual name-based vocabulary and the correct model size.</div><div class="rj-r">Rejected as an artefact. The scorer was looking up names in a number-keyed vocabulary and rebuilding the model with V slots instead of V+1, so every token hit the rarest token. With the mapping fixed the original trace scores 6.5269 ± 0.6529 against threshold 4.5510 and is flagged in 4/4 seeds.</div></div></div><div class="rj"><div class="rj-x">&#10007;</div><div><div class="rj-c">0.8116 test AUROC is a zero-day result.</div><div class="rj-t">Check how the best epoch was chosen and which attacks end up in the test set.</div><div class="rj-r">Rejected as a gate number. The best epoch was selected on validation-attack AUROC and the test attacks share families with the validation attacks. E104's clean benign-only selection scores the same architecture at 0.7918 ± 0.0097 — a gap of about 0.020 that is model-selection leakage, not a contradiction.</div></div></div><div class="rj"><div class="rj-x">&#10007;</div><div><div class="rj-c">A single seed tells us the recall.</div><div class="rj-t">Read the four-seed band rather than the mean.</div><div class="rj-r">Rejected. Recall ranges from 0.53% (seed 2, which peaked at epoch 1) to 10.96% (seed 1), mean 5.88% with a standard deviation of 4.60 points. The mean alone hides a model that can stop improving after a single epoch.</div></div></div>
+</div></section>
+
+<section class="slide rv"><div class="narrow">
+  <div class="step">4 &middot; THE CODE</div>
+  <h2 class="big">What changed</h2>
+  <div class="code2"><div class="cbox"><div class="ch">detection/exp_host_lstm_ae.py and detection/score_host_lstm_ae.py &mdash; BEFORE</div><pre><span <span class="k">class</span>="c"># checkpoint vocab keyed by numeric syscall ids</span>
+id = int(syscall_nr)              <span <span class="k">class</span>="c"># scorer looks up names -&gt; miss</span>
+
+<span <span class="k">class</span>="c"># scorer rebuilt the model one PAD slot short</span>
+model = LSTMAutoencoder(vocab_size=V, ...)
+model.load_state_dict(torch.load(ckpt))   <span <span class="k">class</span>="c"># shape mismatch</span></pre></div><div class="cbox"><div class="ch">AFTER</div><pre><span <span class="k">class</span>="c"># checkpoint vocab keyed by syscall names, PAD = <span class="n">0</span></span>
+name = NR_TO_NAME[int(syscall_nr)]
+id   = vocab.get(name, unk_idx) + <span class="n">1</span>       <span <span class="k">class</span>="c"># +<span class="n">1</span> leaves <span class="n">0</span> = PAD</span>
+
+<span <span class="k">class</span>="c"># scorer matches the saved weights exactly</span>
+model = LSTMAutoencoder(vocab_size=vocab_size, ...)
+model.load_state_dict(torch.load(ckpt))   <span <span class="k">class</span>="c"># loads</span></pre></div></div><p class="cwhy"><b>Why:</b> Every mock token had been collapsing to the unknown token and the scorer could not even load the saved weights, so the earlier not-detected verdict was measuring a bug in the measuring equipment. The fix makes the checkpoint, the scorer and the mock trace speak the same vocabulary, which is what turns the mock transfer result into evidence.</p>
+</div></section>
+
+<section class="slide tint rv"><div class="narrow">
+  <div class="step">5 &middot; THE SCORE</div>
+  <h2 class="big">Before, and now</h2>
+  <div class="viz"><svg class="axisvg" viewBox="0 0 760 210" role="img" aria-label="score scale"><defs><linearGradient id="gbar" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1b2434"/><stop offset="100%" stop-color="#25344a"/></linearGradient></defs><rect x="54" y="72" width="680" height="16" rx="8" fill="url(#gbar)"/><line x1="248.3" y1="56" x2="248.3" y2="104" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4"/><text x="248.3" y="50" class="ax" text-anchor="middle" fill="#94a3b8">coin flip 0.50</text><circle cx="551.0" cy="80" r="9" fill="#38bdf8" stroke="#080b12" stroke-width="3"/><text x="551.0" y="54" class="axv" text-anchor="middle" fill="#38bdf8">0.8116</text><text x="551.0" y="68" class="axl" text-anchor="middle">Test AUROC (split </text><text x="54.0" y="120" class="axt" text-anchor="middle">0.3</text><text x="248.3" y="120" class="axt" text-anchor="middle">0.5</text><text x="442.6" y="120" class="axt" text-anchor="middle">0.7</text><text x="636.9" y="120" class="axt" text-anchor="middle">0.9</text><text x="734.0" y="120" class="axt" text-anchor="middle">1.0</text></svg></div>
+  <p class="lead" style="margin-top:34px;color:var(--tx3)">This one measured something rather than moving a number.</p>
+</div></section>
+
+
+
+<section class="slide hot rv"><div class="narrow">
+  <div class="step">6 &middot; THE SHORT VERSION</div>
+  <h2 class="big">If you remember<br>one thing</h2>
+  <p class="lead" style="color:#fff;font-size:clamp(18px,2.3vw,24px)">Our sequence model reads system calls in order, and that order turned out to be the strongest host signal we have: 0.8116 against the static model's 0.7448 on the same split. But the old version was broken five different ways, the biggest being that its saved vocabulary and its scorer spoke different languages, so the mock attack it claimed not to detect was really a bug in the measuring.</p><button class="more" data-t="dc">READ MORE</button><div class="detail" id="dc" hidden>Fix all five and it flags the mock attack in all four seeds. The catch: choosing the best epoch had used attack labels, and when E104 redid it using only normal data, the same model scored 0.7918 against a simple counting baseline's 0.7949. Strong signal, honest measurement, still not a gate pass.</div>
+  <div class="hint">END</div>
+</div></section>
+
+<div class="nav"><a href="E97.html">&larr; E97</a><a href="index.html" class="mid">INDEX</a><a href="E99.html" class="r">E99 &rarr;</a></div>
+<script>
+document.querySelectorAll('.more').forEach(b=>b.onclick=()=>{
+  const d=document.getElementById(b.dataset.t);
+  const open=d.hasAttribute('hidden');
+  if(open){d.removeAttribute('hidden');b.textContent='SHOW LESS';}
+  else{d.setAttribute('hidden','');b.textContent='READ MORE';}
+});
+</script></body></html>

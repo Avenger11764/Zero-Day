@@ -1,0 +1,61 @@
+{
+  "experiment": "E102_host_evasion_sae",
+  "description": "Host evasion harness on the canonical E96 128-D SAE checkpoint plus dim-127 security-indicator rule layer.",
+  "dataset": "ADFA-LD (model) + mock kill-chain JSONL traces (harness)",
+  "method_rule": "Report baseline trace detection before any evasion claim; if baseline not detected, SAE evasion is not measurable.",
+  "canonical_checkpoint": {
+    "path": "detection/host_autoencoder_128d.pt",
+    "seed": 0,
+    "bottleneck": 4,
+    "threshold": 0.2412448674440384,
+    "threshold_source": "99th percentile of benign validation scores",
+    "n_dim": 128
+  },
+  "verdict": "SAE not detected; hybrid security-indicator rule detected baseline; no hybrid evasion (all variants flagged) - SAE evasion not measurable",
+  "rows": [
+    {
+      "variant": "original_kill_chain",
+      "anomaly_score": 0.19286182522773743,
+      "threshold": 0.2412448674440384,
+      "flagged": false,
+      "security_score": 1.0,
+      "security_threshold": 0.5,
+      "security_flag": true,
+      "hybrid_flagged": true,
+      "threshold_source": "99th percentile of benign validation scores"
+    },
+    {
+      "variant": "feature_padding_variant",
+      "anomaly_score": 0.1989395022392273,
+      "threshold": 0.2412448674440384,
+      "flagged": false,
+      "security_score": 1.0,
+      "security_threshold": 0.5,
+      "security_flag": true,
+      "hybrid_flagged": true,
+      "threshold_source": "99th percentile of benign validation scores"
+    },
+    {
+      "variant": "timing_morph_variant",
+      "anomaly_score": 0.1882038116455078,
+      "threshold": 0.2412448674440384,
+      "flagged": false,
+      "security_score": 1.0,
+      "security_threshold": 0.5,
+      "security_flag": true,
+      "hybrid_flagged": true,
+      "threshold_source": "99th percentile of benign validation scores"
+    }
+  ],
+  "security_rule_calibration": {
+    "dim": 127,
+    "threshold": 0.5,
+    "n_benign": 4372,
+    "max_dim127": 0.30000001192092896,
+    "n_ge_threshold": 0
+  },
+  "outputs": {
+    "csv": "harness/results/host_evasion_results.csv",
+    "md": "harness/results/host_evasion_results.md"
+  }
+}

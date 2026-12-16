@@ -1,38 +1,40 @@
-"""Train a 128-D host autoencoder (SAE) on ADFA-LD with integrity (early stop + F1 threshold).
+"""Train a 128-D host autoencoder (SAE) on ADFA-LD with integrity.
 
-Pillar 3 (host) integrity work, mirroring the network pillar (M5b/M6):
+Protocol:
   * benign-only training (zero-day)
   * vocab pinned from benign-train only
-  * early stopping by val AUC (prevents the 60-epoch overfit seen in v1)
-  * threshold calibrated by argmax F1 on val (not 99th-pct, which was too conservative)
+  * early stopping on validation ROC-AUC (tie keeps earlier epoch)
+  * threshold = 99th percentile of benign validation scores (strict >)
   * checkpoint carries model + scaler + threshold + vocab + bigram_vocab + n_dim=128
-  * so harness/run_host_evasion.py (Case A) can score the mock kill-chain + variants
+  * reusable run_experiment() for multi-seed / multi-bottleneck experiments (E96)
 
 Usage:
-    python detection/train_host_128d.py                # 1 seed, 40 epochs, early stop
-    python detection/train_host_128d.py --quick       # smoke: 1 seed, 15 epochs
-    python detection/train_host_128d.py --seeds 0 1 2 3 --epochs 40
+    python detection/train_host_128d.py                # seed 0, bottleneck 4, 40 epochs
+    python detection/train_host_128d.py --quick       # smoke: 15 epochs, patience 3
+    python detection/train_host_128d.py --seeds 0 1 2 3 --bottlenecks 4 8 --no-canonical
 """
 from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
 import torch
 import torch.nn as nn
+from sklearn.metrics import roc_auc_score
 
-sys_path_added = False
-import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from detection.host_features import load_adfa, load_nr_map, DATA_ROOT
 from detection.host_ae import HostAutoencoder, HostScaler, set_seed
 from capture.host_feature_extractor import HostFeatureExtractor
-from sklearn.metrics import roc_auc_score
 
+REPO_ROOT = Path(__file__).resolve().parent.parent
 OUT_CKPT = Path(__file__).resolve().parent / "host_autoencoder_128d.pt"
+THRESHOLD_SOURCE = "99th percentile of benign validation scores"
+DEFAULT_CANONICAL_REL = "detection/host_autoencoder_128d.pt"
 
 
 def build_vectors(traces, nr, extractor):
@@ -76,139 +78,319 @@ def tune_threshold_f1(y, s):
     return best_t, best_f1
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--seeds", nargs="+", type=int, default=[0])
-    ap.add_argument("--epochs", type=int, default=40)
-    ap.add_argument("--split-seed", type=int, default=0)
-    ap.add_argument("--patience", type=int, default=8)
-    ap.add_argument("--quick", action="store_true", help="1 seed, 15 epochs (smoke)")
-    args = ap.parse_args()
-    if args.quick:
-        args.seeds = [0]
-        args.epochs = 15
+def _mean_std(values):
+    arr = np.asarray(values, dtype=np.float64)
+    return float(arr.mean()), float(np.std(arr, ddof=0))
 
+
+def _canonical_rel_path(canonical_ckpt):
+    if canonical_ckpt is None:
+        return DEFAULT_CANONICAL_REL
+    try:
+        return Path(canonical_ckpt).resolve().relative_to(REPO_ROOT).as_posix()
+    except ValueError:
+        return Path(canonical_ckpt).as_posix()
+
+
+def run_experiment(seeds=(0, 1, 2, 3), bottlenecks=(4, 8), split_seed=0,
+                   epochs=40, patience=8, out_json=None, ckpt_dir=None,
+                   canonical_ckpt=None, canonical_bottleneck=4, verbose=True):
+    """Train/evaluate the 128-D host SAE across seeds and bottlenecks.
+
+    Returns the JSON-serializable result dict and writes `out_json` if given.
+    Checkpoints are written only for `canonical_bottleneck`: per-seed files
+    `ckpt_b{bottleneck}_seed{seed}.pt` in `ckpt_dir`, and seed 0 to
+    `canonical_ckpt` when both paths are provided.
+    """
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"device={device} torch={torch.__version__}")
+    if verbose:
+        print(f"device={device} torch={torch.__version__}")
 
-    root = DATA_ROOT
-    nr = load_nr_map(root / "ADFA-LD+Syscall+List.txt")
-    traces = load_adfa(root)
+    nr = load_nr_map(DATA_ROOT / "ADFA-LD+Syscall+List.txt")
+    traces = load_adfa(DATA_ROOT)
     tr = [t for t in traces if t["split"] == "train"]
-    print(f"traces: {len(traces)} (train benign {len(tr)}, val benign {sum(1 for t in traces if t['split']=='val_benign')}, attack {sum(1 for t in traces if t['split']=='attack')})")
 
     train_seqs = [[nr.get(s, f"nr_{s}") for s in t["seq"]] for t in tr]
     extractor = HostFeatureExtractor()
     extractor.fit_vocab(train_seqs, top_k_unigrams=49, top_k_bigrams=20)
-    print(f"vocab V={len(extractor.vocab)} bigram={len(extractor.bigram_vocab)}")
 
     Xtr = build_vectors(tr, nr, extractor)
     Xtr_t = torch.tensor(Xtr, dtype=torch.float32)
-    print(f"train matrix {tuple(Xtr_t.shape)}")
+    val_b, test_b, val_a, test_a = split_traces(traces, split_seed)
+    Xval_b_t = torch.tensor(build_vectors(val_b, nr, extractor), dtype=torch.float32)
+    Xval_a_t = torch.tensor(build_vectors(val_a, nr, extractor), dtype=torch.float32)
+    Xtest_b_t = torch.tensor(build_vectors(test_b, nr, extractor), dtype=torch.float32)
+    Xtest_a_t = torch.tensor(build_vectors(test_a, nr, extractor), dtype=torch.float32)
 
-    val_b, test_b, val_a, test_a = split_traces(traces, args.split_seed)
-    Xval_b = build_vectors(val_b, nr, extractor)
-    Xval_a = build_vectors(val_a, nr, extractor)
-    Xtest_b = build_vectors(test_b, nr, extractor)
-    Xtest_a = build_vectors(test_a, nr, extractor)
-    Xval_b_t = torch.tensor(Xval_b, dtype=torch.float32)
-    Xval_a_t = torch.tensor(Xval_a, dtype=torch.float32)
-    print(f"val {len(val_b)}b+{len(val_a)}a | test {len(test_b)}b+{len(test_a)}a")
+    counts = {
+        "n_traces": int(len(traces)),
+        "n_train": int(len(tr)),
+        "n_val_benign": int(len(val_b)),
+        "n_val_attack": int(len(val_a)),
+        "n_test_benign": int(len(test_b)),
+        "n_test_attack": int(len(test_a)),
+        "n_val_benign_pool": int(sum(1 for t in traces if t["split"] == "val_benign")),
+        "n_attack_total": int(sum(1 for t in traces if t["split"] == "attack")),
+    }
+    if verbose:
+        print(f"traces: {len(traces)} (train benign {len(tr)}, val benign {counts['n_val_benign_pool']}, attack {counts['n_attack_total']})")
+        print(f"vocab V={len(extractor.vocab)} bigram={len(extractor.bigram_vocab)}")
+        print(f"train matrix {tuple(Xtr_t.shape)}")
+        print(f"val {len(val_b)}b+{len(val_a)}a | test {len(test_b)}b+{len(test_a)}a")
 
     yv = np.array([0] * len(val_b) + [1] * len(val_a))
     yt = np.array([0] * len(test_b) + [1] * len(test_a))
-    sv_val = None
 
-    seed = args.seeds[0]
-    set_seed(seed)
-    scaler = HostScaler(log=True).fit(Xtr_t)
-    Xn = scaler.transform(Xtr_t).to(device)
-    model = HostAutoencoder(input_dim=Xtr_t.shape[1], bottleneck=4).to(device)
-    opt = torch.optim.Adam(model.parameters(), lr=1e-3, weight_decay=1e-4)
-    lf = nn.MSELoss()
+    configs = {}
+    for bottleneck in sorted(bottlenecks):
+        b = int(bottleneck)
+        per_seed = []
+        for seed in seeds:
+            sd = int(seed)
+            set_seed(sd)
+            scaler = HostScaler(log=True).fit(Xtr_t)
+            Xn = scaler.transform(Xtr_t).to(device)
+            model = HostAutoencoder(input_dim=128, bottleneck=b).to(device)
+            opt = torch.optim.Adam(model.parameters(), lr=1e-3, weight_decay=1e-4)
+            lf = nn.MSELoss()
 
-    best_val_auc = -1.0
-    best_state = None
-    best_epoch = 0
-    no_improve = 0
-
-    for ep in range(args.epochs):
-        model.train()
-        loss = lf(model(Xn), Xn)
-        opt.zero_grad(); loss.backward(); opt.step()
-
-        # val AUC
-        model.eval()
-        with torch.no_grad():
-            sv = np.concatenate([
-                model.anomaly_score(scaler.transform(Xval_b_t).to(device)).cpu().numpy(),
-                model.anomaly_score(scaler.transform(Xval_a_t).to(device)).cpu().numpy(),
-            ])
-        val_auc = float(roc_auc_score(yv, sv))
-
-        if val_auc > best_val_auc + 1e-6:
-            best_val_auc = val_auc
-            best_state = {k: v.cpu().clone() for k, v in model.state_dict().items()}
-            best_epoch = ep
+            best_val_auc = -1.0
+            best_state = None
+            best_epoch = 0
             no_improve = 0
-        else:
-            no_improve += 1
+            final_loss = float("nan")
+            epochs_run = 0
 
-        if ep % 5 == 0 or ep == args.epochs - 1:
-            print(f"  epoch {ep:3d} | loss {loss.item():.6f} | val_auc {val_auc:.4f} | best {best_val_auc:.4f} (ep {best_epoch})")
+            if verbose:
+                print(f"\n[bottleneck={b} seed={sd}] training up to {epochs} epochs (patience={patience})")
 
-        if no_improve >= args.patience:
-            print(f"  early stop at epoch {ep} (no improvement for {args.patience})")
-            break
+            for ep in range(int(epochs)):
+                model.train()
+                opt.zero_grad()
+                loss = lf(model(Xn), Xn)
+                loss.backward()
+                opt.step()
+                final_loss = float(loss.item())
+                epochs_run = ep + 1
 
-    # restore best
-    model.load_state_dict({k: v.to(device) for k, v in best_state.items()})
-    model.eval()
+                model.eval()
+                with torch.no_grad():
+                    sv = np.concatenate([
+                        model.anomaly_score(scaler.transform(Xval_b_t).to(device)).cpu().numpy(),
+                        model.anomaly_score(scaler.transform(Xval_a_t).to(device)).cpu().numpy(),
+                    ])
+                val_auc_ep = float(roc_auc_score(yv, sv))
 
-    # calibrate threshold: 99th percentile of benign val scores (matches Week7 convention)
-    with torch.no_grad():
-        val_b_scores = model.anomaly_score(scaler.transform(Xval_b_t).to(device)).cpu().numpy()
-        val_a_scores = model.anomaly_score(scaler.transform(Xval_a_t).to(device)).cpu().numpy()
-    sv_val = np.concatenate([val_b_scores, val_a_scores])
-    threshold_99 = float(np.percentile(val_b_scores, 99))
-    threshold_f1, best_f1 = tune_threshold_f1(yv, sv_val)
-    # Use 99th-pct threshold (matches Week7 network harness convention: 0.000844)
-    threshold = threshold_99
+                if val_auc_ep > best_val_auc + 1e-6:
+                    best_val_auc = val_auc_ep
+                    best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+                    best_epoch = ep
+                    no_improve = 0
+                else:
+                    no_improve += 1
 
-    print(f"\nbest epoch={best_epoch} val AUC={best_val_auc:.4f}")
-    print(f"threshold (99th pct benign val)={threshold:.6f}")
-    print(f"threshold (argmax F1 on val)={threshold_f1:.6f} (F1={best_f1:.4f})")
-    print(f"  benign val: mean={val_b_scores.mean():.6f} max={val_b_scores.max():.6f}")
-    print(f"  attack val: mean={val_a_scores.mean():.6f} max={val_a_scores.max():.6f}")
-    flagged_b = int((val_b_scores > threshold).sum())
-    flagged_a = int((val_a_scores > threshold).sum())
-    print(f"  flagged benign={flagged_b}/{len(val_b)} attack={flagged_a}/{len(val_a)}")
+                if verbose and (ep % 5 == 0 or ep == int(epochs) - 1):
+                    print(f"  epoch {ep:3d} | loss {final_loss:.6f} | val_auc {val_auc_ep:.4f} | best {best_val_auc:.4f} (ep {best_epoch})")
 
-    # test report
-    with torch.no_grad():
-        test_b_scores = model.anomaly_score(scaler.transform(torch.tensor(Xtest_b, dtype=torch.float32)).to(device)).cpu().numpy()
-        test_a_scores = model.anomaly_score(scaler.transform(torch.tensor(Xtest_a, dtype=torch.float32)).to(device)).cpu().numpy()
-    st = np.concatenate([test_b_scores, test_a_scores])
-    test_auc = float(roc_auc_score(yt, st))
-    print(f"test AUC={test_auc:.4f} | flagged benign={int((test_b_scores>threshold).sum())}/{len(test_b)} attack={int((test_a_scores>threshold).sum())}/{len(test_a)}")
+                if no_improve >= int(patience):
+                    if verbose:
+                        print(f"  early stop at epoch {ep} (no improvement for {patience})")
+                    break
 
-    # save checkpoint
-    ckpt = {
-        "model": model.state_dict(),
-        "scaler": scaler.state_dict(),
-        "n_dim": 128,
-        "threshold": float(threshold),
-        "threshold_source": "argmax F1 on benign/attack val scores",
-        "val_auc": float(best_val_auc),
-        "best_epoch": int(best_epoch),
-        "vocab": dict(extractor.vocab),
-        "bigram_vocab": dict(extractor.bigram_vocab),
-        "bottleneck": 4,
-        "seed": seed,
-        "epochs": int(best_epoch + 1),
+            if best_state is None:
+                best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+            model.load_state_dict({k: v.to(device) for k, v in best_state.items()})
+            model.eval()
+
+            with torch.no_grad():
+                val_b_scores = model.anomaly_score(scaler.transform(Xval_b_t).to(device)).cpu().numpy()
+                val_a_scores = model.anomaly_score(scaler.transform(Xval_a_t).to(device)).cpu().numpy()
+                test_b_scores = model.anomaly_score(scaler.transform(Xtest_b_t).to(device)).cpu().numpy()
+                test_a_scores = model.anomaly_score(scaler.transform(Xtest_a_t).to(device)).cpu().numpy()
+
+            threshold = float(np.percentile(val_b_scores, 99))
+            val_auc = float(roc_auc_score(yv, np.concatenate([val_b_scores, val_a_scores])))
+            test_auc = float(roc_auc_score(yt, np.concatenate([test_b_scores, test_a_scores])))
+            test_benign_fpr = float(np.mean(test_b_scores > threshold))
+            test_attack_recall = float(np.mean(test_a_scores > threshold))
+            test_benign_flagged = int(np.sum(test_b_scores > threshold))
+            test_attack_flagged = int(np.sum(test_a_scores > threshold))
+
+            if verbose:
+                print(f"best epoch={best_epoch} epochs_run={epochs_run} final_loss={final_loss:.6f}")
+                print(f"threshold (99th pct benign val)={threshold:.6f}")
+                print(f"val AUC={val_auc:.4f} test AUC={test_auc:.4f}")
+                print(f"  val benign flagged={int(np.sum(val_b_scores > threshold))}/{len(val_b)} attack flagged={int(np.sum(val_a_scores > threshold))}/{len(val_a)}")
+                print(f"  test benign flagged={test_benign_flagged}/{len(test_b)} attack flagged={test_attack_flagged}/{len(test_a)}")
+                print(f"  test benign FPR={test_benign_fpr:.4f} attack recall={test_attack_recall:.4f}")
+
+            model_cpu = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+            scaler_state = scaler.state_dict()
+            scaler_cpu = {
+                k: (v.detach().cpu().clone() if torch.is_tensor(v) else v)
+                for k, v in scaler_state.items()
+            }
+            ckpt = {
+                "model": model_cpu,
+                "scaler": scaler_cpu,
+                "n_dim": 128,
+                "threshold": threshold,
+                "threshold_source": THRESHOLD_SOURCE,
+                "val_auc": val_auc,
+                "test_auc": test_auc,
+                "best_epoch": int(best_epoch),
+                "vocab": dict(extractor.vocab),
+                "bigram_vocab": dict(extractor.bigram_vocab),
+                "bottleneck": b,
+                "seed": sd,
+                "split_seed": int(split_seed),
+                "epochs_requested": int(epochs),
+                "epochs_run": int(epochs_run),
+                "patience": int(patience),
+                "device": str(device),
+            }
+
+            if b == int(canonical_bottleneck) and ckpt_dir is not None:
+                ckpt_dir_p = Path(ckpt_dir)
+                ckpt_dir_p.mkdir(parents=True, exist_ok=True)
+                ckpt_path = ckpt_dir_p / f"ckpt_b{b}_seed{sd}.pt"
+                torch.save(ckpt, ckpt_path)
+                if verbose:
+                    print(f"saved checkpoint -> {ckpt_path}")
+
+            if b == int(canonical_bottleneck) and sd == 0 and canonical_ckpt is not None:
+                canon_path = Path(canonical_ckpt)
+                canon_path.parent.mkdir(parents=True, exist_ok=True)
+                torch.save(ckpt, canon_path)
+                if verbose:
+                    print(f"saved canonical checkpoint -> {canon_path}")
+
+            per_seed.append({
+                "seed": sd,
+                "bottleneck": b,
+                "best_epoch": int(best_epoch),
+                "epochs_run": int(epochs_run),
+                "final_loss": float(final_loss),
+                "val_auc": float(val_auc),
+                "test_auc": float(test_auc),
+                "threshold": float(threshold),
+                "threshold_source": THRESHOLD_SOURCE,
+                "n_train": int(len(tr)),
+                "n_val_benign": int(len(val_b)),
+                "n_val_attack": int(len(val_a)),
+                "n_test_benign": int(len(test_b)),
+                "n_test_attack": int(len(test_a)),
+                "test_benign_fpr": float(test_benign_fpr),
+                "test_attack_recall": float(test_attack_recall),
+                "test_benign_flagged": int(test_benign_flagged),
+                "test_attack_flagged": int(test_attack_flagged),
+                "ben_val_max": float(val_b_scores.max()),
+                "ben_val_mean": float(val_b_scores.mean()),
+                "atk_val_mean": float(val_a_scores.mean()),
+                "atk_val_max": float(val_a_scores.max()),
+                "ben_test_mean": float(test_b_scores.mean()),
+                "ben_test_max": float(test_b_scores.max()),
+                "atk_test_mean": float(test_a_scores.mean()),
+                "atk_test_max": float(test_a_scores.max()),
+                "val_benign_flagged": int(np.sum(val_b_scores > threshold)),
+                "val_attack_flagged": int(np.sum(val_a_scores > threshold)),
+            })
+
+        val_auc_mean, val_auc_std = _mean_std([r["val_auc"] for r in per_seed])
+        test_auc_mean, test_auc_std = _mean_std([r["test_auc"] for r in per_seed])
+        threshold_mean, threshold_std = _mean_std([r["threshold"] for r in per_seed])
+        recall_mean, recall_std = _mean_std([r["test_attack_recall"] for r in per_seed])
+        fpr_mean, fpr_std = _mean_std([r["test_benign_fpr"] for r in per_seed])
+        configs[f"bottleneck_{b}"] = {
+            "bottleneck": b,
+            "per_seed": per_seed,
+            "summary": {
+                "val_auc_mean": val_auc_mean,
+                "val_auc_std": val_auc_std,
+                "test_auc_mean": test_auc_mean,
+                "test_auc_std": test_auc_std,
+                "threshold_mean": threshold_mean,
+                "threshold_std": threshold_std,
+                "test_attack_recall_mean": recall_mean,
+                "test_attack_recall_std": recall_std,
+                "test_benign_fpr_mean": fpr_mean,
+                "test_benign_fpr_std": fpr_std,
+            },
+        }
+
+    result = {
+        "experiment": "E96_host_sae_128d",
+        "description": "128-D host syscall SAE (HostAutoencoder) on ADFA-LD: multi-seed, multi-bottleneck evaluation with validation-AUC early stopping and 99th-percentile benign-validation threshold.",
+        "dataset": "ADFA-LD",
+        "protocol": "benign-only train; val/test 50/50 val_benign and per-family stratified attacks; early stop on val AUC; threshold 99th percentile benign val",
+        "threshold_source": THRESHOLD_SOURCE,
+        "device": str(device),
+        "torch_version": str(torch.__version__),
+        "epochs_max": int(epochs),
+        "patience": int(patience),
+        "split_seed": int(split_seed),
+        "summary_std_ddof": 0,
+        "features": {
+            "n_dim": 128,
+            "vocab_size": int(len(extractor.vocab)),
+            "bigram_vocab_size": int(len(extractor.bigram_vocab)),
+        },
+        "counts": counts,
+        "configs": configs,
+        "canonical_checkpoint": {
+            "path": _canonical_rel_path(canonical_ckpt),
+            "seed": 0,
+            "bottleneck": int(canonical_bottleneck),
+        },
     }
-    torch.save(ckpt, OUT_CKPT)
-    print(f"saved -> {OUT_CKPT.name}")
+
+    if out_json is not None:
+        out_path = Path(out_json)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        if verbose:
+            print(f"\nwrote JSON -> {out_path}")
+
+    return result
+
+
+def main():
+    ap = argparse.ArgumentParser(
+        description="Train the 128-D host SAE on ADFA-LD (early stop on val AUC; 99th-pct benign-val threshold)."
+    )
+    ap.add_argument("--seeds", nargs="+", type=int, default=[0])
+    ap.add_argument("--bottlenecks", nargs="+", type=int, default=[4])
+    ap.add_argument("--split-seed", type=int, default=0)
+    ap.add_argument("--epochs", type=int, default=40)
+    ap.add_argument("--patience", type=int, default=8)
+    ap.add_argument("--out-json", default=None)
+    ap.add_argument("--ckpt-dir", default=None)
+    ap.add_argument("--canonical-ckpt", default=str(OUT_CKPT),
+                    help="Path for the canonical (bottleneck 4, seed 0) checkpoint.")
+    ap.add_argument("--no-canonical", action="store_true",
+                    help="Do not write the canonical checkpoint.")
+    ap.add_argument("--quick", action="store_true",
+                    help="Smoke run: seeds=[0], bottlenecks=[4], epochs=15, patience=3")
+    args = ap.parse_args()
+    if args.quick:
+        args.seeds = [0]
+        args.bottlenecks = [4]
+        args.epochs = 15
+        args.patience = 3
+
+    canonical_ckpt = None if args.no_canonical else args.canonical_ckpt
+    run_experiment(
+        seeds=args.seeds,
+        bottlenecks=args.bottlenecks,
+        split_seed=args.split_seed,
+        epochs=args.epochs,
+        patience=args.patience,
+        out_json=args.out_json,
+        ckpt_dir=args.ckpt_dir,
+        canonical_ckpt=canonical_ckpt,
+        canonical_bottleneck=4,
+        verbose=True,
+    )
 
 
 if __name__ == "__main__":

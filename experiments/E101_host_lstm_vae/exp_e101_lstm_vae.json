@@ -1,0 +1,318 @@
+{
+  "experiment": "E101_host_lstm_vae",
+  "description": "LSTM variational autoencoder on raw ADFA-LD syscall-name sequences: multi-seed benign-only training with beta-KL, validation-AUC best-state selection, deterministic mu-based evaluation, and 99th-percentile benign-validation threshold. max_len=200 matches E98's plain LSTM AE so the VAE-vs-AE delta is attributable to the variational objective.",
+  "dataset": "ADFA-LD",
+  "protocol": "benign-only train; same split as E96/E98 (50/50 benign val/test, per-family stratified attacks); syscall-name tokens; beta-KL VAE; deterministic eval via mu; best state by val AUC; threshold 99th pct benign val computed after restoring best state",
+  "threshold_source": "99th percentile of benign validation scores",
+  "split_seed": 0,
+  "device": "cuda",
+  "torch_version": "2.11.0+cu128",
+  "summary_std_ddof": 0,
+  "eval_uses_mu": true,
+  "hyperparameters": {
+    "epochs_max": 30,
+    "max_len": 200,
+    "batch": 32,
+    "lr": 0.001,
+    "beta_max": 0.5,
+    "embed_dim": 32,
+    "hidden": 64,
+    "latent": 16
+  },
+  "features": {
+    "tokens": "syscall names",
+    "vocab_size": 151,
+    "V": 150,
+    "unk_idx": 50
+  },
+  "counts": {
+    "n_traces": 5951,
+    "n_train": 833,
+    "n_val_benign": 2186,
+    "n_val_attack": 372,
+    "n_test_benign": 2186,
+    "n_test_attack": 374,
+    "n_val_benign_pool": 4372,
+    "n_attack_total": 746
+  },
+  "per_seed": [
+    {
+      "seed": 0,
+      "best_epoch": 29,
+      "epochs_run": 30,
+      "final_loss": 1.3321432051835236,
+      "final_beta": 0.5,
+      "val_auc": 0.8191484913771901,
+      "test_auc": 0.8346465842429461,
+      "threshold": 3.629297971725464,
+      "threshold_source": "99th percentile of benign validation scores",
+      "test_benign_fpr": 0.008234217749313814,
+      "test_attack_recall": 0.09358288770053476,
+      "test_benign_flagged": 18,
+      "test_attack_flagged": 35,
+      "val_benign_flagged": 22,
+      "val_attack_flagged": 39,
+      "n_train": 833,
+      "n_val_benign": 2186,
+      "n_val_attack": 372,
+      "n_test_benign": 2186,
+      "n_test_attack": 374,
+      "ben_val_mean": 1.2633293867111206,
+      "ben_val_max": 5.086950778961182,
+      "atk_val_mean": 2.3538222312927246,
+      "atk_val_max": 5.168376922607422,
+      "ben_test_mean": 1.2494436502456665,
+      "ben_test_max": 5.649229049682617,
+      "atk_test_mean": 2.3748292922973633,
+      "atk_test_max": 5.212314605712891
+    },
+    {
+      "seed": 1,
+      "best_epoch": 29,
+      "epochs_run": 30,
+      "final_loss": 1.3372607319443315,
+      "final_beta": 0.5,
+      "val_auc": 0.810196116046395,
+      "test_auc": 0.8292427259517298,
+      "threshold": 3.6740076541900635,
+      "threshold_source": "99th percentile of benign validation scores",
+      "test_benign_fpr": 0.00960658737419945,
+      "test_attack_recall": 0.12032085561497326,
+      "test_benign_flagged": 21,
+      "test_attack_flagged": 45,
+      "val_benign_flagged": 22,
+      "val_attack_flagged": 48,
+      "n_train": 833,
+      "n_val_benign": 2186,
+      "n_val_attack": 372,
+      "n_test_benign": 2186,
+      "n_test_attack": 374,
+      "ben_val_mean": 1.308717966079712,
+      "ben_val_max": 5.254106521606445,
+      "atk_val_mean": 2.390413284301758,
+      "atk_val_max": 5.364238262176514,
+      "ben_test_mean": 1.2984298467636108,
+      "ben_test_max": 6.036762237548828,
+      "atk_test_mean": 2.416041135787964,
+      "atk_test_max": 4.91218376159668
+    },
+    {
+      "seed": 2,
+      "best_epoch": 27,
+      "epochs_run": 30,
+      "final_loss": 1.281173257916062,
+      "final_beta": 0.5,
+      "val_auc": 0.8106265187065294,
+      "test_auc": 0.8262411260769799,
+      "threshold": 3.5253984928131104,
+      "threshold_source": "99th percentile of benign validation scores",
+      "test_benign_fpr": 0.011893870082342177,
+      "test_attack_recall": 0.07754010695187166,
+      "test_benign_flagged": 26,
+      "test_attack_flagged": 29,
+      "val_benign_flagged": 22,
+      "val_attack_flagged": 37,
+      "n_train": 833,
+      "n_val_benign": 2186,
+      "n_val_attack": 372,
+      "n_test_benign": 2186,
+      "n_test_attack": 374,
+      "ben_val_mean": 1.2657089233398438,
+      "ben_val_max": 5.811820030212402,
+      "atk_val_mean": 2.3277764320373535,
+      "atk_val_max": 5.6770806312561035,
+      "ben_test_mean": 1.2572622299194336,
+      "ben_test_max": 6.048864841461182,
+      "atk_test_mean": 2.331773519515991,
+      "atk_test_max": 4.677770614624023
+    },
+    {
+      "seed": 3,
+      "best_epoch": 29,
+      "epochs_run": 30,
+      "final_loss": 1.360844060226723,
+      "final_beta": 0.5,
+      "val_auc": 0.7957923835945263,
+      "test_auc": 0.8131803748697349,
+      "threshold": 3.6862540245056152,
+      "threshold_source": "99th percentile of benign validation scores",
+      "test_benign_fpr": 0.00869167429094236,
+      "test_attack_recall": 0.12032085561497326,
+      "test_benign_flagged": 19,
+      "test_attack_flagged": 45,
+      "val_benign_flagged": 22,
+      "val_attack_flagged": 53,
+      "n_train": 833,
+      "n_val_benign": 2186,
+      "n_val_attack": 372,
+      "n_test_benign": 2186,
+      "n_test_attack": 374,
+      "ben_val_mean": 1.2979496717453003,
+      "ben_val_max": 5.224247932434082,
+      "atk_val_mean": 2.320672035217285,
+      "atk_val_max": 4.803556442260742,
+      "ben_test_mean": 1.2842954397201538,
+      "ben_test_max": 5.018846035003662,
+      "atk_test_mean": 2.3651041984558105,
+      "atk_test_max": 4.4128499031066895
+    }
+  ],
+  "summary": {
+    "val_auc_mean": 0.8089408774311602,
+    "val_auc_std": 0.008388910583824176,
+    "test_auc_mean": 0.8258277027853477,
+    "test_auc_std": 0.007898747932634665,
+    "threshold_mean": 3.6287395358085632,
+    "threshold_std": 0.06331824770543276,
+    "test_benign_fpr_mean": 0.009606587374199449,
+    "test_benign_fpr_std": 0.0014099757554823825,
+    "test_attack_recall_mean": 0.10294117647058823,
+    "test_attack_recall_std": 0.01828181060317826
+  },
+  "mock_transfer": {
+    "variants": {
+      "original_kill_chain": {
+        "per_seed": [
+          {
+            "seed": 0,
+            "score": 6.259671211242676,
+            "threshold": 3.629297971725464,
+            "flagged": true,
+            "n_records": 167,
+            "n_used": 167
+          },
+          {
+            "seed": 1,
+            "score": 7.093648910522461,
+            "threshold": 3.6740076541900635,
+            "flagged": true,
+            "n_records": 167,
+            "n_used": 167
+          },
+          {
+            "seed": 2,
+            "score": 7.11504602432251,
+            "threshold": 3.5253984928131104,
+            "flagged": true,
+            "n_records": 167,
+            "n_used": 167
+          },
+          {
+            "seed": 3,
+            "score": 6.342175483703613,
+            "threshold": 3.6862540245056152,
+            "flagged": true,
+            "n_records": 167,
+            "n_used": 167
+          }
+        ],
+        "scores": [
+          6.259671211242676,
+          7.093648910522461,
+          7.11504602432251,
+          6.342175483703613
+        ],
+        "scores_mean": 6.702635407447815,
+        "scores_std": 0.4028407601779558,
+        "threshold_mean": 3.6287395358085632,
+        "flagged_count": 4,
+        "n_seeds": 4
+      },
+      "feature_padding_variant": {
+        "per_seed": [
+          {
+            "seed": 0,
+            "score": 7.812800884246826,
+            "threshold": 3.629297971725464,
+            "flagged": true,
+            "n_records": 337,
+            "n_used": 200
+          },
+          {
+            "seed": 1,
+            "score": 8.589764595031738,
+            "threshold": 3.6740076541900635,
+            "flagged": true,
+            "n_records": 337,
+            "n_used": 200
+          },
+          {
+            "seed": 2,
+            "score": 8.264121055603027,
+            "threshold": 3.5253984928131104,
+            "flagged": true,
+            "n_records": 337,
+            "n_used": 200
+          },
+          {
+            "seed": 3,
+            "score": 8.191844940185547,
+            "threshold": 3.6862540245056152,
+            "flagged": true,
+            "n_records": 337,
+            "n_used": 200
+          }
+        ],
+        "scores": [
+          7.812800884246826,
+          8.589764595031738,
+          8.264121055603027,
+          8.191844940185547
+        ],
+        "scores_mean": 8.214632868766785,
+        "scores_std": 0.2762069541843284,
+        "threshold_mean": 3.6287395358085632,
+        "flagged_count": 4,
+        "n_seeds": 4
+      },
+      "timing_morph_variant": {
+        "per_seed": [
+          {
+            "seed": 0,
+            "score": 6.259671211242676,
+            "threshold": 3.629297971725464,
+            "flagged": true,
+            "n_records": 167,
+            "n_used": 167
+          },
+          {
+            "seed": 1,
+            "score": 7.093648910522461,
+            "threshold": 3.6740076541900635,
+            "flagged": true,
+            "n_records": 167,
+            "n_used": 167
+          },
+          {
+            "seed": 2,
+            "score": 7.11504602432251,
+            "threshold": 3.5253984928131104,
+            "flagged": true,
+            "n_records": 167,
+            "n_used": 167
+          },
+          {
+            "seed": 3,
+            "score": 6.342175483703613,
+            "threshold": 3.6862540245056152,
+            "flagged": true,
+            "n_records": 167,
+            "n_used": 167
+          }
+        ],
+        "scores": [
+          6.259671211242676,
+          7.093648910522461,
+          7.11504602432251,
+          6.342175483703613
+        ],
+        "scores_mean": 6.702635407447815,
+        "scores_std": 0.4028407601779558,
+        "threshold_mean": 3.6287395358085632,
+        "flagged_count": 4,
+        "n_seeds": 4
+      }
+    },
+    "verdict": "Baseline detected in all 4 seeds; evasion variants flagged 4/4 (padding) and 4/4 (timing)."
+  }
+}

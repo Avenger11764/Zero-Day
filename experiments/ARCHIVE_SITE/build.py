@@ -246,7 +246,7 @@ def page(e, idx):
 <title>{esc(e['id'])} &mdash; {esc(e['name'])}</title><style>{CSS}</style></head><body>
 
 <section class="slide rv"><div class="narrow">
-  <div class="kick"><a href="index.html">&larr; all 95</a></div>
+  <div class="kick"><a href="index.html">&larr; all {len(EXPS)}</a></div>
   <div class="giant">{esc(e['id'])}</div>
   <div style="height:34px"></div>
   <span class="badge" style="color:{col};border-color:{col}55;background:{col}18">{esc(e['verdict'])}</span>
@@ -313,7 +313,8 @@ def index():
         (3,"Mostly negative","E19&ndash;E42","Around twenty experiments closing doors."),
         (4,"Honest precision","E43&ndash;E52","Four seeds instead of one. The error bars overturned the claims."),
         (5,"Beating nobody","E53&ndash;E73","Baselines checked honestly. Competitive, not leading."),
-        (6,"The switch","E74&ndash;E95","A feature nobody had switched on. Then its own explanation died twice.")]:
+        (6,"The switch","E74&ndash;E95","A feature nobody had switched on. Then its own explanation died twice."),
+        (7,"Host pillar, measured honestly","E96&ndash;E104","Early host shortcuts tested and corrected. The clean held-out gate failed against the unigram baseline.")]:
         items = [e for e in EXPS if e["phase"] == pid]
         chips = "".join(
             f'<a class="chip" href="{e["id"]}.html" data-v="{e["verdict"]}" '
@@ -328,7 +329,7 @@ def index():
                     for v, c in sorted(counts.items(), key=lambda x: -x[1]))
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Zero-Day &mdash; 95 experiments</title><style>{CSS}
+<title>Zero-Day &mdash; {len(EXPS)} experiments</title><style>{CSS}
 .lane{{display:grid;grid-template-columns:210px 1fr;gap:22px;align-items:start;padding:22px 0;border-bottom:1px solid #141c29}}
 .lane:last-child{{border:0}}
 .lane-m h3{{font-size:16px;margin-bottom:4px}}
@@ -353,7 +354,7 @@ background:#0f1622;border:1px solid #243146;transition:all .2s}}
 
 <section class="slide" style="min-height:auto;padding:90px 0 30px">
   <div class="kick">ZERO-DAY &middot; EVIDENCE ARCHIVE</div>
-  <h1 style="font-size:clamp(32px,7vw,68px)">95 experiments.<br>One page each.</h1>
+  <h1 style="font-size:clamp(32px,7vw,68px)">{len(EXPS)} experiments.<br>One page each.</h1>
   <p class="lead">Every experiment written as: what it is, an everyday example, the call we made,
   what changed in the code, before and now &mdash; and one sentence to remember.</p>
   <div class="strow">{stats}</div>

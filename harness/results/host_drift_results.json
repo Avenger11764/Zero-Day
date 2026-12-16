@@ -1,19 +1,26 @@
 {
-  "generated": "2026-12-11T13:03:35.868834+00:00",
+  "experiment": "E103_host_drift_monitor",
+  "generated": "2026-12-16T17:35:35.800466+00:00",
   "score": "128-D HostAutoencoder reconstruction MSE",
   "checkpoint": "detection/host_autoencoder_128d.pt",
+  "checkpoint_seed": 0,
+  "checkpoint_bottleneck": 4,
+  "checkpoint_threshold": 0.2412448674440384,
+  "checkpoint_threshold_source": "99th percentile of benign validation scores",
+  "split_seed": 0,
   "threshold_rule": 0.05,
+  "baseline_source": "E96 split_traces val_b benign traces",
   "baseline_n": 2186,
-  "baseline_mean": 0.201934,
-  "baseline_std": 0.013427,
+  "baseline_mean": 0.200293,
+  "baseline_std": 0.012085,
   "streams": {
     "benign_test_split": {
-      "timestamp": "2026-12-11T13:03:35.869558+00:00",
+      "timestamp": "2026-12-16T17:35:35.801197+00:00",
       "status": "stable",
       "drift_detected": false,
-      "baseline_mean": 0.201934,
-      "current_mean": 0.196273,
-      "drift_amount": -0.005661,
+      "baseline_mean": 0.200293,
+      "current_mean": 0.20055,
+      "drift_amount": 0.000257,
       "threshold": 0.05,
       "window_size": 1000,
       "recommendation": "no action needed",
@@ -22,12 +29,12 @@
       "stream_n": 2186
     },
     "attack_traces": {
-      "timestamp": "2026-12-11T13:03:35.869969+00:00",
+      "timestamp": "2026-12-16T17:35:35.801551+00:00",
       "status": "stable",
       "drift_detected": false,
-      "baseline_mean": 0.201934,
-      "current_mean": 0.207134,
-      "drift_amount": 0.0052,
+      "baseline_mean": 0.200293,
+      "current_mean": 0.208894,
+      "drift_amount": 0.008601,
       "threshold": 0.05,
       "window_size": 746,
       "recommendation": "no action needed",
@@ -36,12 +43,12 @@
       "stream_n": 746
     },
     "synthetic_plus_0.06": {
-      "timestamp": "2026-12-11T13:03:35.870327+00:00",
+      "timestamp": "2026-12-16T17:35:35.801894+00:00",
       "status": "drift_detected",
       "drift_detected": true,
-      "baseline_mean": 0.201934,
-      "current_mean": 0.267134,
-      "drift_amount": 0.0652,
+      "baseline_mean": 0.200293,
+      "current_mean": 0.268894,
+      "drift_amount": 0.068601,
       "threshold": 0.05,
       "window_size": 746,
       "recommendation": "retrain model",
@@ -49,5 +56,6 @@
       "synthetic": true,
       "stream_n": 746
     }
-  }
+  },
+  "note": "The attack stream is not concept drift; it is included to show the host score shift is tiny (weak detector). Only the synthetic +0.06 stream is expected to alarm, and it is labelled synthetic. No real-data drift is claimed."
 }
