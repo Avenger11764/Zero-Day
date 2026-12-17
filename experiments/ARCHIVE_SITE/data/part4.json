@@ -548,5 +548,55 @@
       ["E107 LSTM-VAE <=120 ep (truncated)", 0.819835]
     ],
     "simple": "We gave the variational sequence model a much longer training allowance (up to 120 epochs) with a rule that stops when benign validation reconstruction stops improving, then tested it on the same clean held-out families. Its average macro AUROC came out 0.8198, above the 0.7949 counting baseline. But only two of the four seeds actually triggered the early-stop rule before hitting the 120-epoch ceiling; the other two were still improving slightly. Because we had promised in advance that all four seeds must stop before the ceiling for the gate to pass, the gate is honestly recorded as failed. The number is a useful sign that longer training helps, but it is labeled truncated, E104 and E106 stay failed, and nothing is promoted."
+  },
+  {
+    "id": "E108",
+    "name": "Rank-max host fusion beats unigram, standalone VAE and E105 on ranking ? complementarity PASS with operating-point caveat",
+    "phase": 7,
+    "verdict": "PASS",
+    "one_line": "Benign-calibrated rank-max fusion of the unigram subspace and fixed-120-epoch LSTM-VAE reaches 0.8599 macro AUROC, beating unigram 0.7949, standalone VAE 0.8192 and E105's 0.8335; complementarity PASS only, calibrated TPR still trails standalone VAE.",
+    "what": "E105's benign-calibrated rank-average fusion passed complementarity (0.8335 macro AUROC) but averaged single-arm scores, diluting the calibrated tail (4.61% TPR vs standalone LSTM 7.47%). E108 is a separate pre-registered clean-protocol follow-up under the exact E104/E105/E106/E107 held-out-family contract: 833 benign train traces only; all 4,372 val_benign for benign-only epoch selection, fusion calibration and evaluation; all 746 attacks across six families (Adduser 91, Hydra_FTP 162, Hydra_SSH 176, Java_Meterpreter 124, Meterpreter 75, Web_Shell 118); no attack labels for training, state selection, fusion fitting or thresholds; seeds 0-3; mean +/- population std (ddof=0). Arm 1 is the fresh unigram 50-D subspace baseline (first 50 dims of 128-D HostFeatureVector, BenignSubspaceAnomalyDetector n_components=8 fitted on benign train; bit-identical to E104, |diff|=0). Arm 2 is the E107-recipe LSTM-VAE (syscall-name tokens pinned benign-train vocab V=150/vocab_size=151, max_len=200, batch 32, Adam lr 1e-3, fixed E106 30-epoch beta ramp reaching 0.5 at epoch 15, deterministic mu evaluation, best benign-val reconstruction CE on first 2,186 benign val traces restored) but with a FIXED 120-epoch budget and NO early stopping; every seed ran 120/120 (best epochs 108/112/118/101; budget diagnostics only, not a gate requirement). Fusion fits each arm's benign-empirical-CDF midrank on all 4,372 benign val scores and uses max(u_uni, u_vae) as the PRIMARY rank-max score, threshold = 99th percentile of fused benign val scores, flag score >= threshold. Pre-registered gate PASS iff all three hold: fused mean macro AUROC > fresh unigram 0.794858; > same-run standalone VAE mean; and > E105 historical rank-average 0.833466. All three pass: 0.859943 +/- 0.001724 > 0.794858 (+0.065085), > 0.819245 +/- 0.006719 (+0.040698), and > 0.833466 (+0.026477). Secondary exploratory rank-average (0.842711), noisy-or (0.849893) and Fisher (0.849893, monotone-equivalent to noisy-or here) did not decide the verdict. Caveat: rank-max improves ranking and beats unigram/E105 on PR-AUC and calibrated TPR, but PR-AUC 0.106996 and calibrated TPR 6.03% remain below the standalone VAE's 0.121996 and 10.67%; PASS is complementarity only, not a standalone-neural clean-gate pass and not production promotion. E104/E105/E106/E107 remain unchanged.",
+    "example": "Fresh unigram baseline: 0.794858 macro AUROC (|diff| vs E104 = 0.0, matched=true). E108 standalone fixed-120-epoch LSTM-VAE: 0.819245 +/- 0.006719 macro AUROC, PR-AUC 0.121996 +/- 0.006201, calibrated TPR 10.67% +/- 2.09%; per-seed AUROC 0.810716/0.814735/0.824655/0.826874; best epochs 108/112/118/101; all seeds ran 120/120 (no early stopping; not claimed converged). E108 PRIMARY rank-max fusion: 0.859943 +/- 0.001724 macro AUROC (per-seed 0.861437/0.858857/0.861788/0.857689), macro PR-AUC 0.106996 +/- 0.003322, macro calibrated TPR 6.03% +/- 1.99%, macro TPR@1%FPR 5.77% +/- 1.80%, benign val FPR 1.0064%, threshold 0.995157 +/- 0.000014. Gate: a vs unigram=true, b vs standalone VAE=true, c vs E105=0.833466=true -> gate_passed=true (PASS, complementarity only). Secondary exploratory: rank-average 0.842711 +/- 0.005768, noisy-or 0.849893 +/- 0.002121, Fisher 0.849893 +/- 0.002121. Per-family rank-max mean AUROC: Adduser 0.8673, Hydra_FTP 0.8698, Hydra_SSH 0.8570, Java_Meterpreter 0.8666, Meterpreter 0.8228, Web_Shell 0.8763. Run wall 901.9 s on CUDA torch 2.11.0+cu128 (fixed 120 epochs x 4 seeds).",
+    "path": {
+      "chosen": "Pre-register a separate benign-calibrated rank-max fusion (max of per-arm benign-ECDF midranks) of the fresh unigram 50-D subspace baseline and a fixed-120-epoch E107-recipe LSTM-VAE under the exact E104/E105/E106/E107 clean held-out-family protocol, with a gate requiring the fused mean macro AUROC to beat fresh unigram, same-run standalone VAE, and E105's committed rank-average fusion; secondary rank-average/noisy-or/Fisher fusions are exploratory only.",
+      "why": "E105's rank-average fusion demonstrated complementarity but explicitly documented that averaging dilutes single-arm tail detections (4.61% calibrated TPR vs 7.47% for standalone LSTM). Rank-max preserves whichever calibrated arm finds a trace extreme, and pairing it with the stronger E107-recipe VAE while fixing a simple 120-epoch budget tests whether tail-preserving fusion lifts ranking clearly above both arms and the prior fused result without attack-label leakage.",
+      "rejected": [
+        {
+          "claim": "The fused detector is better on every reported metric, including the 1% operating point.",
+          "test": "Compare rank-max fusion against the same-run standalone VAE on macro AUROC, PR-AUC and calibrated TPR.",
+          "result": "Rejected. Rank-max wins macro AUROC (0.859943 vs 0.819245) and beats unigram and E105 on PR-AUC/calibrated TPR, but its PR-AUC 0.106996 and calibrated TPR 6.03% remain below the standalone VAE's 0.121996 and 10.67%. The fusion is a ranking/complementarity pass, not a dominance result at fixed FPR."
+        },
+        {
+          "claim": "E108 is a standalone-neural clean-gate pass or retroactively fixes E104/E106/E107.",
+          "test": "Read each historical gate field and E108's scope.",
+          "result": "Rejected. E104 remains gate_passed=false, E106 remains NEGATIVE, E107 remains NEGATIVE (only 2/4 seeds early-stopped before 120), and E105 remains its own complementarity pass. E108's PASS is rank-max fusion complementarity only; no host model is promoted."
+        },
+        {
+          "claim": "E108 proves the fixed-budget VAE is converged and overturns E107's failure.",
+          "test": "Inspect E108 budget diagnostics and pre-registered gate rule.",
+          "result": "Rejected. E108 deliberately runs a fixed 120 epochs with no early stopping (every seed 120/120; best epochs 108/112/118/101); convergence is not claimed and E107's pre-registered convergence gate remains failed. E108's gate has no VAE convergence requirement and is disclosed as such."
+        },
+        {
+          "claim": "E108 is an independent validation on unseen data.",
+          "test": "Compare split and protocol with E104-E107.",
+          "result": "Rejected. All experiments use the same ADFA-LD benign train/val and held-out attack families; E108 is a same-split follow-up to E105 motivated by its tail-dilution caveat and pre-run rule diagnostics, not an independent replication."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ or capture/ code changed. E108 adds a self-contained experiment script, raw JSON and README under experiments/E108_host_fusion_rankmax/; it reuses LSTMVAE from detection/exp_host_lstm_vae.py, sequence helpers from detection/exp_host_lstm_ae.py, and the E104/E105 protocol/metric code unchanged. No checkpoints are written and no detection/*.pt artifact is touched.",
+    "nums": [
+      ["E108 rank-max fusion macro AUROC", 0.8599],
+      ["E108 standalone VAE macro AUROC", 0.8192],
+      ["Fresh unigram baseline", 0.7949],
+      ["E105 rank-average fusion", 0.8335]
+    ],
+    "simple": "We combined the two host detectors by turning each one's suspicion score into a percentile rank based only on normal traffic, then taking whichever detector found a trace more extreme. This keeps a strong signal from either detector instead of averaging it away. The fused ranking jumped to 0.860 average AUROC: above the counting baseline 0.795, the stronger sequence model alone 0.819, and our previous fusion 0.833, so its pre-registered gate passes. It is still only a fusion/complementarity pass, not a standalone neural gate pass and not something shipped. Honest catch: at a strict 1% false-alarm cutoff, this fused score catches 6.0% of attacks, better than the old fusion's 4.6% and baseline's 1.3%, but below the sequence model alone at 10.7%. Ranking is clearly better; the fixed-threshold recall trade-off remains and is reported."
   }
 ]

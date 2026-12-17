@@ -19,7 +19,7 @@ the report without it.
 
 ### Read the archive as a website
 
-**[ARCHIVE_SITE/](ARCHIVE_SITE/)** renders all 107 experiments as a browsable site —
+**[ARCHIVE_SITE/](ARCHIVE_SITE/)** renders all 108 experiments as a browsable site —
 one page each, written for a reader outside the field. Open
 `ARCHIVE_SITE/index.html` directly in a browser; no server or build step needed.
 
@@ -141,6 +141,7 @@ is worth more than a missing one.
 | [E105](E105_host_fusion/) | Benign-calibrated unigram+LSTM fusion; complementarity pass vs baseline | PASS | 2026-12-17 | script, JSON | — |
 | [E106](E106_host_lstm_vae_clean_gate/) | Clean-gate LSTM-VAE: 20-epoch primary fails; 30-epoch sensitivity at grid edge | NEGATIVE | 2026-12-17 | script, JSON | — |
 | [E107](E107_host_lstm_vae_epoch_resolution/) | Epoch-resolution LSTM-VAE: mean above unigram but 2/4 seeds unconverged → gate fails | NEGATIVE | 2026-12-17 | script, JSON | — |
+| [E108](E108_host_fusion_rankmax/) | Rank-max fusion of unigram + LSTM-VAE: 0.8599 macro AUROC beats both arms and E105; complementarity PASS, tail TPR caveat | PASS | 2026-12-17 | script, JSON | — |
 
 ### Cross-cutting — methods, controls, and the pre-branch record
 
@@ -240,9 +241,9 @@ that turned out to be stale.
 
 ## Scoreboard
 
-**38 PASS · 31 NEGATIVE · 14 PARTIAL · 8 WITHDRAWN · 8 CONTROL · 6 AUDIT · 1 BUG · 1 INFRA**
+**39 PASS · 31 NEGATIVE · 14 PARTIAL · 8 WITHDRAWN · 8 CONTROL · 6 AUDIT · 1 BUG · 1 INFRA**
 
-The NEGATIVE count is a feature. Failed ideas stay visible rather than being deleted — including the rebuilt host pillar, where the clean Week-8 held-out gate failed honestly against a unigram baseline (E104). Knowing that is worth more than only recording successes. E105 later adds a separate two-arm complementarity pass (`0.8335` macro AUROC) without changing E104's standalone negative. E106 then tests the LSTM-VAE under the same clean protocol: the matched 20-epoch primary fails (`0.7873` < `0.7949`), while the 30-epoch sensitivity arm is above baseline (`0.8049`) but pre-registered as non-deciding and pins to the grid edge in 4/4 seeds, so it cannot decide a pass. E107 gives the same LSTM-VAE a 120-epoch ceiling with benign-only early stopping: its mean macro AUROC clears baseline (`0.8198` > `0.7949`), but only 2/4 seeds early-stop before the ceiling, so the pre-registered convergence condition fails and the gate remains negative; the mean is labelled truncated, not a pass.
+The NEGATIVE count is a feature. Failed ideas stay visible rather than being deleted — including the rebuilt host pillar, where the clean Week-8 held-out gate failed honestly against a unigram baseline (E104). Knowing that is worth more than only recording successes. E105 later adds a separate two-arm complementarity pass (`0.8335` macro AUROC) without changing E104's standalone negative. E106 then tests the LSTM-VAE under the same clean protocol: the matched 20-epoch primary fails (`0.7873` < `0.7949`), while the 30-epoch sensitivity arm is above baseline (`0.8049`) but pre-registered as non-deciding and pins to the grid edge in 4/4 seeds, so it cannot decide a pass. E107 gives the same LSTM-VAE a 120-epoch ceiling with benign-only early stopping: its mean macro AUROC clears baseline (`0.8198` > `0.7949`), but only 2/4 seeds early-stop before the ceiling, so the pre-registered convergence condition fails and the gate remains negative; the mean is labelled truncated, not a pass. E108 then tests benign-ECDF rank-max fusion of the fresh unigram arm and a fixed-120-epoch E107-recipe VAE under the same clean protocol: its 0.859943 macro AUROC beats fresh unigram (0.794858), same-run standalone VAE (0.819245) and E105's rank-average fusion (0.833466), passing its pre-registered complementarity gate; calibrated TPR (6.03%) still trails the standalone VAE (10.67%), so this is ranking/complementarity only and not a standalone-neural clean-gate pass or production promotion.
 
 ## What the archive changed about the project
 
