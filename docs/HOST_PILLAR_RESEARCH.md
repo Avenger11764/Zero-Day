@@ -1,12 +1,12 @@
 # Host Pillar Research — SAE Integrity & Improvement
 
-Owner: trex2 (DEEP-PC operator). Last corrected: 2026-12-16.
+Owner: trex2 (DEEP-PC operator). Last corrected: 2026-12-17.
 Full model-evaluation handoff: [`docs/report/Chapter_Model_Evaluation.md`](report/Chapter_Model_Evaluation.md).
 
 ## 1. Current state (measured, honest — supersedes the 2026-11-27/12-11 notes)
 
 The branch host numbers were rebuilt from scratch under the frozen 128-D feature
-contract and are now recorded in numbered experiments **E96–E104**:
+contract and are now recorded in numbered experiments **E96–E105**:
 
 - **128-D SAE rebuilt (E96, 4 seeds, bottleneck 4/8):** val AUROC
   `0.7262 ± 0.0061`, test AUROC `0.7448 ± 0.0062` at threshold `0.2423 ± 0.0017`
@@ -54,6 +54,20 @@ contract and are now recorded in numbered experiments **E96–E104**:
   LSTM AE `-0.0031` vs unigram, SAE `-0.0826`). Recorded as an honest negative;
   do not quote E98's `0.8116` as a held-out gate result (epoch selection used
   validation-attack AUROC).
+- **Complementarity fusion (E105, 2026-12-17, PASS complementarity only):**
+  same E104 clean protocol; primary benign-ECDF midrank average of the fresh
+  unigram arm and the retrained E104 Option B LSTM AE. Unigram `0.794858`
+  (bit-identical to E104); LSTM standalone `0.795357 ± 0.007068` (E104
+  `0.791779`; |diff| `0.003578`, within 0.01); primary fusion
+  `0.833466 ± 0.003891`, delta `+0.038608` (95% t-CI `[+0.032417, +0.044800]`,
+  all four seeds above baseline). Secondary Fisher exploratory `0.843523`
+  (not used for verdict); trace-length control `0.568153`. **Pass is
+  complementarity only:** E104's standalone-neural gate remains FAILED
+  (`gate_passed=false` there), no standalone neural host model is promoted, and
+  fusion calibrated TPR (`4.61%`) is below LSTM standalone (`7.47%`) even
+  though macro AUROC/PR-AUC beat the unigram baseline. CUDA LSTM rerun
+  nondeterminism observed: an earlier run gave LSTM `0.791875` and primary
+  `0.830393`, same conclusion.
 - **153-D count-vector AE path (E23, Week 5):** `0.7768 ± 0.0050` vs HMM
   `0.7217` on its own feature path; reference only. No 128-D evasion harness
   coverage.
@@ -129,16 +143,21 @@ contract and are now recorded in numbered experiments **E96–E104**:
 
 ## 4. Recommended next steps (priority order)
 
-1. **Accept the measured negative at the Week-8 gate.** Report E104 honestly;
-   do not promote a 128-D or sequence host model on a gate-pass claim.
-2. **Richer data, not more scoring** — the remaining gap is features. eBPF/Linux
-   traces with return values, process names, thread IDs and timing are the fix.
-3. **Sequence model as future candidate** — LSTM AE is the strongest neural arm
-   (E104 macro `0.7918`, calibrated TPR `7.97%`) and is closest to unigram
-   `0.7949`; retest only with richer telemetry and a clean benign-only VAE grid.
-4. **Position-specific scoring (2025 paper)** — DR 1.0 / FPR 0.017 on ADFA-LD is
+1. **Keep the Week-8 standalone gate negative.** E104 remains `gate_passed=false`;
+   E105 is a separate two-arm complementarity result (`0.8335` macro AUROC), not
+   a retroactive standalone-neural pass and not a production promotion.
+2. **Richer data first** — the remaining gap is features. eBPF/Linux traces with
+   return values, process names, thread IDs and timing are the main fix.
+3. **Threshold-aware / order-aware fusion next** — E105 shows rank complementarity
+   but lowers calibrated TPR versus the standalone LSTM; pre-register fusion rules
+   (e.g. max/noisy-or) that preserve the LSTM tail before promoting a two-arm
+   host detector.
+4. **Matched clean-gate LSTM-VAE** — retrain the E101 VAE with matched epochs and
+   benign-only selection under the E104 protocol; the split-protocol grid-edge
+   result is not comparable.
+5. **Position-specific scoring (2025 paper)** — DR 1.0 / FPR 0.017 on ADFA-LD is
    the strongest published ADFA-LD method and has not been implemented here.
-5. **Host drift calibration** — E103 is a wiring/saturation gauge only; calibrate
+6. **Host drift calibration** — E103 is a wiring/saturation gauge only; calibrate
    a relative threshold on deployment host traffic before operational use.
 
 ## 4b. Scoring variants (E99, 2026-12-16) — tried, not promoted
@@ -185,6 +204,42 @@ layer that only fires on rich traces (args/flags), cannot raise ADFA-LD AUC and
 must not be presented as zero-day detection. It is reported as separate columns
 in `harness/results/host_evasion_results.{csv,md}` so the SAE-only result stays
 honest.
+
+## 4e. Complementarity fusion (E105, 2026-12-17) — PASS (complementarity only)
+
+Same clean held-out-family protocol as E104 (833 benign train; all 4,372
+benign val for calibration/eval; all 746 attacks across 6 families; no attack
+labels for epoch selection, fusion fitting, or threshold; seeds 0-3; macro
+AUROC via `compute_roc_metrics`; thresholds = benign-val 99th percentile;
+flag `>=`). Primary fusion is a fixed equal-weight average of each arm's
+benign-empirical-CDF midrank; each ECDF is fit on the 4,372 benign val scores
+only. Fisher combination is secondary exploratory and cannot decide the verdict.
+
+| Arm | Macro AUROC | Macro PR-AUC | Calibrated TPR | Benign FPR |
+|---|---|---|---|---|
+| Unigram 50-D subspace (fresh) | 0.794858 | 0.081137 | 1.28% | 1.0064% |
+| LSTM standalone (E104 Option B recipe) | 0.795357 ± 0.007068 | 0.104574 ± 0.009839 | 7.47% ± 2.60% | 1.0064% |
+| **Rank-average fusion (primary)** | **0.833466 ± 0.003891** | 0.102188 ± 0.003708 | 4.61% ± 0.11% | 1.0178% ± 0.0198% |
+| Fisher fusion (secondary, exploratory) | 0.843523 ± 0.003509 | 0.099538 ± 0.005323 | 4.67% ± 0.25% | 1.0064% |
+
+- Fresh unigram is bit-identical to E104 (`|diff|=0`); standalone LSTM matches
+  E104 within `0.003578` macro AUROC (pre-registered tolerance 0.01).
+- Primary delta vs fresh unigram: `+0.038608 ± 0.003891` (per-seed
+  `+0.0426/+0.0417/+0.0373/+0.0329`; 95% t-CI `[+0.032417, +0.044800]`, n=4);
+  all four seeds beat baseline. Fusion per-family AUROC: Adduser 0.864994,
+  Hydra_FTP 0.818112, Hydra_SSH 0.787517, Java_Meterpreter 0.843052,
+  Meterpreter 0.828709, Web_Shell 0.858412. It beats unigram on Hydra_FTP,
+  Hydra_SSH and Web_Shell, while still losing to unigram on Adduser,
+  Java_Meterpreter and Meterpreter; the macro gain comes from large Hydra gains.
+- Trace-length control macro AUROC `0.568153` (not a gate), so not a length
+  artifact.
+- **Honest caveat:** ranking improves, but calibrated TPR (4.61%) is below the
+  standalone LSTM (7.47%) and PR-AUC (0.1022) is slightly below LSTM (0.1046).
+  Rank averaging dilutes single-arm tail detections. E105 does **not** promote
+  a host model and does **not** change E104's failed standalone-neural gate.
+- CUDA LSTM training is not bit-reproducible: an earlier run of the same script
+  gave LSTM `0.791875 ± 0.006866` and primary `0.830393 ± 0.003691`; committed
+  JSON is the 2026-12-17 run (`0.795357`, `0.833466`). Conclusion unchanged.
 
 ## 5. Constraints
 

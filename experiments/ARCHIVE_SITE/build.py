@@ -314,7 +314,7 @@ def index():
         (4,"Honest precision","E43&ndash;E52","Four seeds instead of one. The error bars overturned the claims."),
         (5,"Beating nobody","E53&ndash;E73","Baselines checked honestly. Competitive, not leading."),
         (6,"The switch","E74&ndash;E95","A feature nobody had switched on. Then its own explanation died twice."),
-        (7,"Host pillar, measured honestly","E96&ndash;E104","Early host shortcuts tested and corrected. The clean held-out gate failed against the unigram baseline.")]:
+        (7,"Host pillar, measured honestly","E96&ndash;E105","Early host shortcuts tested and corrected. The standalone neural gate failed against the unigram baseline; a benign-calibrated fusion later cleared it (E105).")]:
         items = [e for e in EXPS if e["phase"] == pid]
         chips = "".join(
             f'<a class="chip" href="{e["id"]}.html" data-v="{e["verdict"]}" '

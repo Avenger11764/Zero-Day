@@ -397,5 +397,62 @@
       ["128-D SAE", 0.7122]
     ],
     "simple": "The real test was set in advance: train on normal traffic only, pick the best checkpoint using only normal traffic, set the threshold using only normal traffic, then see if you beat a plain count of system-call types. We retrained both neural models that way. The rich 128-D model scored 0.7122 — nowhere near. The sequence model scored 0.7918, which is very close to the counting baseline's 0.7949 but still below it, and the four runs straddle the baseline, which is not a pass. So the honest headline for the week: our host pillar does not beat counting system calls. The sequence model is the one to carry forward if we ever get richer host data."
+  },
+  {
+    "id": "E105",
+    "name": "Two weak host views together beat the baseline",
+    "phase": 7,
+    "verdict": "PASS",
+    "one_line": "A benign-calibrated fusion of unigram counts and the LSTM AE reaches 0.8335 macro AUROC, beating 0.7949 -- but E104's standalone neural gate still fails.",
+    "what": "E104 left the host pillar with two arms that each fell short of Person A's 50-D unigram subspace baseline. They failed on different families: the unigram view carried Adduser, Java_Meterpreter and Meterpreter, while the LSTM sequence view carried Hydra_FTP and Hydra_SSH. E105 asks whether the two views are complementary under the same clean held-out-family protocol. No attack labels are used for epoch selection, fusion fitting or thresholds. The primary fusion is an equal-weight average of each arm's benign-empirical-CDF midrank, fitted only on the 4,372 benign validation scores; a Fisher combination is reported as a secondary exploratory check. The primary fusion scores 0.8335 +/- 0.0039 across four seeds, above the 0.794858 baseline. This is a complementarity result, not a retroactive pass for E104's standalone-neural gate.",
+    "example": "Fresh unigram baseline: macro AUROC 0.794858, macro PR-AUC 0.081137, calibrated macro TPR 1.28% at the 99th-percentile benign threshold. Standalone LSTM AE (E104 Option B recipe retrained): 0.795357 +/- 0.007068, PR-AUC 0.104574 +/- 0.009839, calibrated TPR 7.47% +/- 2.60%. Primary rank-average fusion: 0.833466 +/- 0.003891, PR-AUC 0.102188 +/- 0.003708, calibrated TPR 4.61% +/- 0.11%. Per-seed fusion scores are 0.837445, 0.836596, 0.832110 and 0.827713; all four exceed 0.794858. Per-family fusion AUROC: Adduser 0.864994, Hydra_FTP 0.818112, Hydra_SSH 0.787517, Java_Meterpreter 0.843052, Meterpreter 0.828709, Web_Shell 0.858412. Fresh unigram matches E104 exactly; standalone LSTM matches E104 within 0.003578 macro AUROC. A benign-only trace-length control scores 0.568153, so the gain is not a length shortcut.",
+    "path": {
+      "chosen": "Pre-register equal-weight benign-ECDF midrank average as the primary fusion, fit each arm's ECDF on all 4,372 benign validation scores only, calibrate the fused threshold at the 99th percentile, and evaluate all 746 attacks family by family with E104's metric code.",
+      "why": "The two arms read different signals -- normalized syscall counts versus ordered sequence reconstruction -- and E104 showed they fail on different families. A fixed, label-free fusion tests whether that complementarity is real without giving the fusion any attack labels to tune on. Reporting the ranking gain and the calibrated-TPR trade-off side by side keeps the claim honest: the fused ranking beats unigram, but the standalone LSTM still has the higher calibrated detection rate.",
+      "rejected": [
+        {
+          "claim": "The fusion retroactively passes E104's standalone-neural gate.",
+          "test": "Read E104's gate rule and the E105 standalone LSTM result.",
+          "result": "Rejected. E104 asked whether a standalone benign-only neural arm beats unigram; the LSTM arm still scores 0.791779 vs 0.794858. E105 is a separate two-arm complementarity experiment, so E104 remains FAILED and no standalone neural host arm is promoted."
+        },
+        {
+          "claim": "The fusion improves every operating metric over the best single arm.",
+          "test": "Compare the primary fusion with the standalone LSTM on calibrated TPR and PR-AUC.",
+          "result": "Rejected. The fusion improves macro AUROC (0.833466 vs 0.795357) and beats the unigram baseline on all metrics, but its calibrated macro TPR is 4.61% vs the LSTM's 7.47% and its PR-AUC is 0.1022 vs 0.1046. Rank averaging dilutes single-arm detections near the 1% tail."
+        },
+        {
+          "claim": "The exploratory Fisher rule should decide the verdict because it scores higher.",
+          "test": "Check the pre-registered primary rule.",
+          "result": "Rejected. Fisher scores 0.843523, but it was marked exploratory before the run and cannot decide the verdict. The primary rank-average rule passes on its own at 0.833466 > 0.794858."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. E105 adds an experiment-local script and raw JSON in experiments/E105_host_fusion/; it reuses Person A's protocol, the unigram subspace detector and the E104 LSTM recipe unchanged.",
+    "nums": [
+      [
+        "Unigram baseline",
+        0.794858
+      ],
+      [
+        "Rank-average fusion",
+        0.833466
+      ],
+      [
+        "LSTM standalone",
+        0.795357
+      ],
+      [
+        "Fisher exploratory",
+        0.843523
+      ]
+    ],
+    "simple": "The plain system-call count baseline was still the best single host detector. The two weaker neural and count models were good at different attack families, so we combined their scores using only normal validation traffic to set the scale. The combination climbed to 0.8335, clearly above the 0.7949 baseline, and every one of the four seeds improved. But it is a combination, not a standalone neural model: E104's standalone gate is still failed, and combining scores actually lowered the calibrated detection rate compared with the LSTM alone. So this is real evidence of complementarity, not a reason to rewrite the earlier negative."
   }
 ]

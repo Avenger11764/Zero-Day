@@ -2,9 +2,9 @@
 
 **Week 12 handoff for Person B (Deep): "Model chapter: baselines, ablation, drift scope, viva answers."**
 
-Status: final draft for report integration · Date: 2026-12-16 · Device: DEEP-PC, NVIDIA RTX 3090, CUDA, Python 3.13.14, torch `2.11.0+cu128`, scikit-learn `1.9.0`.
+Status: final draft for report integration · Date: 2026-12-17 · Device: DEEP-PC, NVIDIA RTX 3090, CUDA, Python 3.13.14, torch `2.11.0+cu128`, scikit-learn `1.9.0`.
 
-> **One-sentence verdict.** The network (graph) pillar is the positive headline (production recipe mean ROC-AUC `0.9996 ± 0.0001` across 7 held-out families); the host (ADFA-LD) pillar was rebuilt from scratch, every earlier single-seed host claim was audited, and on the clean Week-8 held-out-family gate **neither neural host arm beats the simple unigram baseline** (`0.7949` versus LSTM AE `0.7918 ± 0.0097` and 128-D SAE `0.7122 ± 0.0085`). That failed gate is a **measured negative**, not a footnote to be hidden.
+> **One-sentence verdict.** The network (graph) pillar is the positive headline (production recipe mean ROC-AUC `0.9996 ± 0.0001` across 7 held-out families); the host (ADFA-LD) pillar was rebuilt from scratch, every earlier single-seed host claim was audited, and on the clean Week-8 held-out-family gate **neither standalone neural host arm beats the simple unigram baseline** (`0.7949` versus LSTM AE `0.7918 ± 0.0097` and 128-D SAE `0.7122 ± 0.0085`). A separate benign-only fusion of the unigram and LSTM arms (E105) reaches `0.8335 ± 0.0039` macro AUROC — evidence of complementarity — but it does **not** retroactively pass the standalone gate, and its calibrated TPR (`4.61%`) is below the standalone LSTM (`7.47%`). The failed standalone gate remains a **measured negative**, not a footnote to be hidden.
 
 ---
 
@@ -17,11 +17,11 @@ The single most important methodological fact in the host pillar is that **two d
 | Protocol | Used by | Train | Benign validation / test | Attacks | Epoch selection | Threshold |
 |---|---|---|---|---|---|---|
 | **Split protocol** | E96–E103 (including E98, E101) | 833 benign | 2,186 benign val + 2,186 benign test | 372 val + 374 test, stratified by family | Best validation AUROC (uses attack validation labels) | 99th percentile benign val scores, strict `>` |
-| **Held-out-family gate** (Person A protocol) | E104 | 833 benign | all 4,372 `val_benign` for calibration and benign evaluation | all 746 attacks across 6 families | **Benign-only** reconstruction error (no attack labels) | 99th percentile benign val scores; calibration uses `>=` as in Person A's protocol |
+| **Held-out-family gate** (Person A protocol) | E104, E105 | 833 benign | all 4,372 `val_benign` for calibration and benign evaluation | all 746 attacks across 6 families | **Benign-only** reconstruction error (no attack labels) | 99th percentile benign val scores; calibration uses `>=` as in Person A's protocol |
 
 - On the split protocol, half the attacks participate in epoch selection and are from the same six families as the test attacks. Its test AUROC therefore answers *"how well can this model separate these six families after hyperparameter selection on half the attacks?"* — it is useful for comparing architectures quickly, **not** a clean zero-day/held-out-family estimate.
-- E104 is the clean gate: benign-only training, benign-only epoch selection, benign-only threshold, then all attacks scored once. Its macro AUROC falls from E98's `0.8116 ± 0.0078` (split) to `0.7918 ± 0.0097` (clean held-out). That `~0.020` drop is model-selection leakage, not an experimental contradiction.
-- Every mean in E96–E104 is over 4 seeds (`0, 1, 2, 3`), with **population standard deviation (`ddof=0`)**, consistent with Pillar 1 conventions. Raw JSON is committed beside each script.
+- E104 is the clean gate: benign-only training, benign-only epoch selection, benign-only threshold, then all attacks scored once. Its macro AUROC falls from E98's `0.8116 ± 0.0078` (split) to `0.7918 ± 0.0097` (clean held-out). That `~0.020` drop is model-selection leakage, not an experimental contradiction. E105 uses the same clean protocol for a **two-arm fusion** (unigram + LSTM); it does not change E104's standalone-neural gate. E104 remains `gate_passed=false`, and E105 is a complementarity result, not a standalone neural pass.
+- Every mean in E96–E105 is over 4 seeds (`0, 1, 2, 3`), with **population standard deviation (`ddof=0`)**, consistent with Pillar 1 conventions. Raw JSON is committed beside each script.
 
 ### 1.2 Network (graph) evaluation protocol (context for the baselines)
 
@@ -116,6 +116,24 @@ Interpretation of the clean gate:
 - Option A is clearly not competitive (`0.7122`, `-0.0826` below unigram): it is weakest on Hydra_SSH (`0.5245`, near chance) and Hydra_FTP (`0.6052`). The rich 128-D SVD baseline (`0.7128`) sits at essentially the same level as the SAE `0.7122`; the frozen 128-D block carries much less held-out discrimination than a plain unigram count subspace.
 - Option B has a real operational signal at the calibrated threshold (`7.97%` macro TPR vs `0.23%` for the SAE and `1.43%` rank TPR for rich 128-D SVD) and beats the unigram baseline on the two Hydra families (`0.8453` vs `0.6972`; `0.8387` vs `0.6468`), but loses on Adduser, Java_Meterpreter, Meterpreter and Web_Shell. The mean-ranking verdict remains a fail.
 - **Fresh rerun note:** running Person A's `run_held_out_protocol` fresh in the current environment gives unigram `0.794857643976` and rich 128-D SVD `0.712815164`; the committed `detection/held_out_host_results.json` records `0.794862760` / `0.712815889`, a difference of `~5e-6` attributable to floating-point/BLAS platform precision. The conclusion is unchanged and the committed Person A artifact was left untouched.
+
+### 2.4 Complementarity follow-up: unigram + LSTM fusion (E105)
+
+E104 showed the two benign-only neural arms fail the standalone gate. E105 asks a separate, pre-registered question under the **identical** clean held-out-family protocol: are the unigram 50-D subspace arm and the LSTM sequence AE complementary? No attack labels are used for epoch selection, fusion fitting or thresholds. The primary rule is a fixed equal-weight average of each arm's benign-empirical-CDF midrank (each ECDF fitted on all 4,372 benign validation scores only; threshold = 99th percentile of fused benign val scores, `>=`). A Fisher combination is reported as secondary exploratory and cannot decide the verdict. A benign-only trace-length control is diagnostic only.
+
+| Arm | Macro AUROC | Macro PR-AUC | Macro calibrated TPR | Benign val FPR |
+|---|---|---|---|---|
+| Unigram 50-D subspace (fresh; bit-identical to E104) | 0.794858 | 0.081137 | 1.28% | 1.0064% |
+| LSTM standalone (E104 Option B recipe retrained) | 0.795357 ± 0.007068 | 0.104574 ± 0.009839 | 7.47% ± 2.60% | 1.0064% |
+| **Rank-average fusion (PRIMARY)** | **0.833466 ± 0.003891** | 0.102188 ± 0.003708 | 4.61% ± 0.11% | 1.0178% ± 0.0198% |
+| Fisher fusion (SECONDARY, exploratory) | 0.843523 ± 0.003509 | 0.099538 ± 0.005323 | 4.67% ± 0.25% | 1.0064% |
+
+- **Complementarity PASS:** primary fusion macro AUROC `0.833466` > unigram `0.794858`; per-seed `0.837445/0.836596/0.832110/0.827713`, all above baseline; delta `+0.038608 ± 0.003891`, 95% t-CI `[+0.032417, +0.044800]` (n=4). Fresh unigram matches E104 exactly; standalone LSTM matches E104's `0.791779` within `0.003578` (pre-registered tolerance `0.01`).
+- **Not a standalone-neural gate pass:** E104's `gate_passed=false` stands. E105 tests a two-arm system, not a standalone neural model, and no host model is promoted on this result.
+- **Ranking vs operating point:** fusion macro AUROC/PR-AUC beat the unigram baseline, but fusion calibrated TPR (`4.61%`) is below standalone LSTM (`7.47%`) and PR-AUC (`0.1022`) is slightly below LSTM (`0.1046`). Rank averaging dilutes single-arm detections at the 1% benign tail; this is the main caveat for any operational use.
+- **Per-family:** fusion beats unigram on Hydra_FTP (`0.8181` vs `0.6972`), Hydra_SSH (`0.7875` vs `0.6468`) and Web_Shell (`0.8584` vs `0.8287`), while remaining below unigram on Adduser (`0.8650` vs `0.8884`), Java_Meterpreter (`0.8431` vs `0.8641`) and Meterpreter (`0.8287` vs `0.8438`). The macro gain comes from large Hydra improvements; it is not a uniform per-family win.
+- **Not length:** benign-only trace-length control macro AUROC `0.568153`.
+- **Run-to-run note:** CUDA LSTM training is not bit-reproducible; an earlier run of the same script gave LSTM `0.791875 ± 0.006866` and primary fusion `0.830393 ± 0.003691`, versus the committed run's `0.795357 ± 0.007068` and `0.833466 ± 0.003891`. The conclusion is unchanged; committed JSON is the later run.
 
 ---
 
@@ -252,6 +270,7 @@ Do **not** claim: "we detect concept drift", "the monitor catches attacks", or "
 - **Option A (128-D SAE):** `0.712220 ± 0.008536` → **fail** (`-0.0826`).
 - **Option B (LSTM sequence AE):** `0.791779 ± 0.009721` → **fail** (`-0.00308`); best neural arm by macro AUROC.
 - **Gate verdict:** `gate_passed = false`. Both neural arms fail; the unigram baseline remains the strongest measured host detector on this protocol.
+- **E105 complementarity follow-up (does not change D1):** under the same clean protocol, the benign-only rank-average fusion of the unigram and LSTM arms scores `0.833466 ± 0.003891` macro AUROC vs unigram `0.794858` → **complementarity PASS**, but the standalone neural gate remains failed (`gate_passed=false`) and no host model is promoted. Fusion calibrated TPR is `4.61%` vs LSTM standalone `7.47%`.
 - **D1 outcome:** if a single neural arm must be named for future work, name **Option B (LSTM sequence AE)** because it is best by macro AUROC, has materially better calibrated detection than the SAE (`7.97%` vs `0.23%` macro TPR), and beats the unigram baseline on Hydra_FTP/Hydra_SSH. **Do not present D1 as a gate pass, and do not promote the model into the production alert path on gate-pass grounds.**
 
 ### 5.2 What is retained and what is not
@@ -265,17 +284,18 @@ Do **not** claim: "we detect concept drift", "the monitor catches attacks", or "
 | E102/E99 dim-127 security rule | separate rich-trace indicator layer, not zero-day detection |
 | E103 host drift monitor | wiring/saturation gauge only |
 | Unigram 50-D subspace baseline `0.7949` | strongest measured host ranking baseline on ADFA-LD held-out protocol |
+| E105 rank-average fusion (unigram + LSTM) | complementarity evidence only: `0.833466 ± 0.003891` macro AUROC > `0.794858`; calibrated TPR `4.61%` below standalone LSTM `7.47%`; not a standalone neural pass, not promoted |
 | Network production recipe `0.9996 ± 0.0001` | positive network headline; unaffected by host negative |
 
 ### 5.3 Suggested abstract/results wording
 
-> "On the network pillar the graph-based detector reaches mean ROC-AUC 0.9996 ± 0.0001 across seven held-out families, beating re-run PCA, IsolationForest and MLP-AE baselines. On the host pillar, a 4-seed audit under a frozen feature contract and a clean benign-selected held-out-family protocol produced an honest negative: neither a 128-D autoencoder (`0.7122 ± 0.0085` macro AUROC) nor an LSTM sequence autoencoder (`0.7918 ± 0.0097`) beat a unigram subspace baseline (`0.7949`). The host models were therefore not promoted. A hybrid security-indicator rule is reported separately and is not claimed as zero-day detection, and the drift monitor is presented as a saturation gauge rather than a statistical drift detector."
+> "On the network pillar the graph-based detector reaches mean ROC-AUC 0.9996 ± 0.0001 across seven held-out families, beating re-run PCA, IsolationForest and MLP-AE baselines. On the host pillar, a 4-seed audit under a frozen feature contract and a clean benign-selected held-out-family protocol produced an honest negative: neither a 128-D autoencoder (`0.7122 ± 0.0085` macro AUROC) nor an LSTM sequence autoencoder (`0.7918 ± 0.0097`) beat a unigram subspace baseline (`0.7949`). The host models were therefore not promoted. A separate benign-only fusion of the unigram and LSTM arms reaches `0.8335 ± 0.0039` macro AUROC under the same protocol, showing complementarity, but it does not change the failed standalone neural gate and its calibrated TPR (`4.61%`) is below the standalone LSTM (`7.47%`). A hybrid security-indicator rule is reported separately and is not claimed as zero-day detection, and the drift monitor is presented as a saturation gauge rather than a statistical drift detector."
 
 ### 5.4 Limitations and future work (host)
 
 1. ADFA-LD contains only syscall numbers/names — no process names, arguments, return values, thread IDs or timing. The 128-D schema's context/args/return/timing dimensions are constants on ADFA-LD.
-2. The clean held-out gate shows the sequence model is close (`-0.0031`) but does not pass; it is the only neural candidate worth carrying forward.
-3. Sequence models should next be evaluated under **benign-only selection** with a wider epoch grid for the VAE (best epochs were at the 30-epoch edge) and richer eBPF/Linux traces; the current Windows DEEP-PC environment cannot capture eBPF.
+2. The clean held-out gate shows the sequence model is close (`-0.0031`) but does not pass. E105's fusion lifts macro AUROC to `0.8335`, but it is a two-arm complementarity result, not a standalone pass, and its calibrated TPR (`4.61%`) is below the LSTM alone (`7.47%`).
+3. Sequence models should next be evaluated under **matched benign-only selection** with a wider epoch grid for the VAE and richer eBPF/Linux traces; the current Windows DEEP-PC environment cannot capture eBPF. Threshold-aware fusion rules that preserve the LSTM tail are also untested.
 4. The dim-127 rule depends on rich trace fields that ADFA-LD lacks; it cannot be credited as anomaly-model performance on ADFA-LD.
 5. Host drift monitoring is a synthetic wiring check only; relative thresholds and deployment calibration are open.
 6. Strong published ADFA-LD methods (e.g., position-specific scoring, semantic abstraction + attention) were not implemented and cannot be compared directly to these numbers.
@@ -287,16 +307,16 @@ Do **not** claim: "we detect concept drift", "the monitor catches attacks", or "
 ### Protocol and metrics
 
 **Q1. Why does the host pillar end in a negative if E98/E101 look better than the SAE?**
-Because E98/E101 are on the **split protocol**, where half the attacks choose the best epoch. The Week-8 gate (E104) uses benign-only epoch selection and threshold on all 4,372 benign validation traces, then scores all 746 held-out attacks. Under that clean protocol the best neural arm (LSTM AE) scores `0.7918 ± 0.0097` macro AUROC versus the unigram baseline `0.7949` — a fail. We report the negative rather than quoting the higher split number.
+Because E98/E101 are on the **split protocol**, where half the attacks choose the best epoch. The Week-8 gate (E104) uses benign-only epoch selection and threshold on all 4,372 benign validation traces, then scores all 746 held-out attacks. Under that clean protocol the best neural arm (LSTM AE) scores `0.7918 ± 0.0097` macro AUROC versus the unigram baseline `0.7949` — a fail. We report the negative rather than quoting the higher split number. E105's fusion of the unigram and LSTM arms reaches `0.8335 ± 0.0039` macro AUROC, showing complementarity, but it is a separate two-arm result and does not change the standalone gate verdict.
 
 **Q2. Why are there two host protocols at all?**
-The split protocol (E96–E103) gives a quick, consistent comparison across SAE, sequence models, baselines and scorers on a shared 2,186/2,186 benign split and 372/374 attack split. It uses attack validation labels for early stopping, so it cannot answer the zero-day/held-out-family question. E104 is the clean gate matching Person A's protocol. Both are recorded with raw JSON; numbers are never mixed.
+The split protocol (E96–E103) gives a quick, consistent comparison across SAE, sequence models, baselines and scorers on a shared 2,186/2,186 benign split and 372/374 attack split. It uses attack validation labels for early stopping, so it cannot answer the zero-day/held-out-family question. E104 (and its E105 fusion follow-up) is the clean gate matching Person A's protocol. Both are recorded with raw JSON; numbers are never mixed.
 
 **Q3. Why choose the 99th percentile of benign validation scores rather than argmax F1?**
 The operating point is ~1% benign false-positive rate, which is a deployment budget; argmax F1 is threshold-selection on a class-imbalanced validation mix and leaks label prevalence. The threshold is computed **after** restoring the best checkpoint and is explicitly labelled `99th percentile of benign validation scores`. E104 detection uses `>=` to match Person A's calibrated convention; E96–E103 use strict `>`.
 
 **Q4. Why report macro AUROC and also calibrated TPR?**
-AUROC is threshold-free and useful for ranking comparisons, but it can hide poor operating recall. At ~1% FPR the E96 SAE flags only 1/374 attacks (`0.27%`); the clean E104 LSTM AE reaches `7.97%` macro calibrated TPR. Reporting both prevents AUROC from overstating operational usefulness.
+AUROC is threshold-free and useful for ranking comparisons, but it can hide poor operating recall. At ~1% FPR the E96 SAE flags only 1/374 attacks (`0.27%`); the clean E104 LSTM AE reaches `7.97%` macro calibrated TPR. Reporting both prevents AUROC from overstating operational usefulness. E105 illustrates the trade-off: macro AUROC rises to `0.8335`, but calibrated TPR (`4.61%`) is below the standalone LSTM (`7.47%`).
 
 **Q5. Why 4 seeds and population std?**
 Single-seed host numbers were unstable (e.g. unseeded LSTM runs and the top-8 threshold noise). Four seeds expose bands; `ddof=0` matches the repository convention. Deterministic scikit-learn baselines show zero seed spread, which is recorded as such.
@@ -344,19 +364,19 @@ The mock kill-chain is synthetic and contains repeated attack patterns/explicit 
 ### Held-out gate and decisions
 
 **Q18. What exactly is the Week-8 gate and did we pass?**
-Gate: mean macro AUROC > unigram baseline (`0.794858`) on Person A's held-out-family protocol with 4 seeds. Result: **not passed**. Option A SAE `0.712220 ± 0.008536`; Option B LSTM AE `0.791779 ± 0.009721` (band ±0.009721, mean −0.00308). `gate_passed=false` in `exp_e104_heldout_gate.json`. No attack labels were used for selection or threshold.
+Gate: mean macro AUROC > unigram baseline (`0.794858`) on Person A's held-out-family protocol with 4 seeds. Result: **not passed**. Option A SAE `0.712220 ± 0.008536`; Option B LSTM AE `0.791779 ± 0.009721` (band ±0.009721, mean −0.00308). `gate_passed=false` in `exp_e104_heldout_gate.json`. No attack labels were used for selection or threshold. E105's complementarity fusion is separate and does not change this verdict (`gate_passed=false`).
 
 **Q19. The LSTM AE beats the baseline in some seeds — why not report a pass?**
 Seeds 0 and 1 are slightly above baseline (`0.7957`, `0.8059`) and seeds 2 and 3 are below (`0.7821`, `0.7835`). The gate uses the 4-seed mean and requires beating the baseline; a band straddling the baseline with a mean below it is not a pass. Selecting favourable seeds would be cherry-picking.
 
 **Q20. So what is D1's answer?**
-The clean gate rejects both neural arms. If one neural arm is carried forward as future work, it is **Option B (LSTM sequence AE)** — best macro AUROC, `7.97%` calibrated TPR, and it beats unigram on Hydra_FTP/Hydra_SSH — but it is **not promoted** to production, and the unigram baseline remains the strongest measured host detector on this protocol. The negative is recorded in the report and archive rather than hidden.
+The clean gate rejects both neural arms. If one neural arm is carried forward as future work, it is **Option B (LSTM sequence AE)** — best macro AUROC, `7.97%` calibrated TPR, and it beats unigram on Hydra_FTP/Hydra_SSH — but it is **not promoted** to production, and the unigram baseline remains the strongest measured host detector on this protocol. The negative is recorded in the report and archive rather than hidden. E105 shows complementarity with a two-arm fusion, not a standalone neural pass; the unigram baseline remains the strongest measured standalone host detector.
 
 **Q21. Does the host negative invalidate the network pillar?**
 No. They are separate data and protocols: the network pillar's positive result is `0.9996 ± 0.0001` mean ROC-AUC over seven held-out families with re-run baselines and external replication; the host pillar's negative is on ADFA-LD syscall traces with a weak frozen feature block and no rich telemetry. The honest conclusion is that network detection works strongly while host detection on ADFA-LD does not clear its gate.
 
 **Q22. What would it take for host to pass?**
-Richer host telemetry — eBPF/Linux traces with process names, syscall arguments, return values, thread IDs and timing — plus a budget-matched, benign-selected sequence/VAE evaluation and more data. More scorer tweaks or bottleneck changes will not fix the ADFA-LD signal gap; E99/E100/E96 measured that.
+Richer host telemetry — eBPF/Linux traces with process names, syscall arguments, return values, thread IDs and timing — plus a budget-matched, benign-selected sequence/VAE evaluation and more data. E105 already tests a label-free two-arm fusion and finds complementarity (`0.8335`) but lower calibrated TPR than the LSTM alone; threshold-aware fusion rules and a matched VAE are cheap next tests, while richer telemetry remains the main fix. More scorer tweaks or bottleneck changes will not fix the ADFA-LD signal gap; E99/E100/E96 measured that.
 
 ### Drift scope and engineering
 
@@ -370,7 +390,10 @@ E03 showed MMD on scores/embeddings was measuring dataset/traffic differences, n
 DEEP-PC is Windows with no eBPF capture, and ADFA-LD has no temporal stream for real drift. E103 is explicitly a wiring test; stream 3 is labelled synthetic and the report makes no real-data host-drift claim. Deployment-specific baseline calibration is future work.
 
 **Q26. How reproducible is this chapter?**
-Every headline number is in a committed JSON under `experiments/E96_*` … `E104_*` with its script, and the model/feature fixes are in `capture/`/`detection/`/`harness/`. Environment (RTX 3090, CUDA, torch `2.11.0+cu128`) is recorded. Core commands appear in section 7. There are minor ~5e-6 platform-precision differences on the fresh unigram baseline rerun vs the old committed Person A artifact; both are disclosed and leave the verdict unchanged.
+Every headline number is in a committed JSON under `experiments/E96_*` … `E105_*` with its script, and the model/feature fixes are in `capture/`/`detection/`/`harness/`. Environment (RTX 3090, CUDA, torch `2.11.0+cu128`) is recorded. Core commands appear in section 7. There are minor ~5e-6 platform-precision differences on the fresh unigram baseline rerun vs the old committed Person A artifact; both are disclosed and leave the verdict unchanged. E105 also documents CUDA LSTM run-to-run variance; the conclusion is unchanged.
+
+**Q27. What did E105 change, and why is it not a pass for the host neural model?**
+E105 is a separate complementarity experiment under the same clean held-out protocol. A benign-only rank-average fusion of the unigram baseline and the LSTM AE reaches `0.833466 ± 0.003891` macro AUROC vs `0.794858` (delta `+0.038608`, 95% t-CI `[+0.032417, +0.044800]`, all four seeds above baseline), so the two arms are complementary. It does **not** pass E104's standalone-neural gate: the LSTM alone remains `0.791779 ± 0.009721` (< `0.794858`), E104 `gate_passed=false` is unchanged, and the fusion's calibrated TPR (`4.61%`) is lower than the standalone LSTM's (`7.47%`). No host model is promoted on E105.
 
 ---
 
@@ -387,6 +410,7 @@ Every headline number is in a committed JSON under `experiments/E96_*` … `E104
 | E102 | `experiments/E102_host_evasion_sae/` | NEGATIVE | `exp_e102_host_evasion.json`, `harness/results/host_evasion_results.{csv,md}` |
 | E103 | `experiments/E103_host_drift_monitor/` | PASS (wiring) | `exp_e103_host_drift.json`, `harness/results/host_drift_results.{json,md}` |
 | E104 | `experiments/E104_host_heldout_gate/` | NEGATIVE (gate failed) | `exp_e104_heldout_gate.json` |
+| E105 | `experiments/E105_host_fusion/` | PASS (complementarity only) | `exp_e105_host_fusion.json`; E104 standalone gate remains failed |
 | E23 | `experiments/E23_host_ae_hmm/` | PASS | 153-D count-AE/HMM reference (separate protocol) |
 | E03/E09 | `experiments/E03_drift_mmd/`, `E09_drift_repin/` | NEGATIVE | drift bounds |
 | E33/E34 | `experiments/E33_baselines/`, `E34_external_repl/` | CONTROL/PASS | network baselines/external replication |
@@ -405,6 +429,7 @@ python experiments/E101_host_lstm_vae/exp_e101_lstm_vae.py
 python experiments/E102_host_evasion_sae/exp_e102_host_evasion_sae.py
 python experiments/E103_host_drift_monitor/exp_e103_host_drift.py
 python experiments/E104_host_heldout_gate/exp_e104_heldout_gate.py
+python experiments/E105_host_fusion/exp_e105_host_fusion.py
 python -m pytest tests -q
 ```
 

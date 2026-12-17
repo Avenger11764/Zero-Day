@@ -2,6 +2,22 @@
 
 Append-only log of what changed and why. **Pull, then read the top of this file.**
 
+## 2026-12-17 — Host complementarity fusion (E105): unigram + LSTM rank-average beats baseline; standalone E104 gate remains failed
+
+**Author:** Deep (Person B — Detection Modeling), integrated on `main` (E105 implemented with MiMo V2.6 `opencode/mimo-v2.6-flash-free` coding sub-agent; reviewed, re-run and documented by main agent)
+
+### What changed
+* **E105 `E105_host_fusion`** (PASS, complementarity only): added `experiments/E105_host_fusion/exp_e105_host_fusion.py`, raw `exp_e105_host_fusion.json`, and `README.md`. Same E104 clean held-out-family protocol (833 benign train; all 4,372 `val_benign` for benign-only selection/calibration/eval; all 746 attacks across 6 families; thresholds = 99th percentile benign val, `>=`; seeds 0-3; mean ± ddof=0 std).
+* **Primary pre-registered rule:** equal-weight benign-empirical-CDF midrank average fitted per seed on all 4,372 benign validation scores only; no attack labels for epoch selection, fusion fitting, or threshold. Secondary Fisher combination exploratory only (cannot decide verdict). Benign-only trace-length control diagnostic only.
+* **Results (committed run, CUDA torch 2.11.0+cu128, wall 69.0 s):** fresh unigram macro AUROC **0.7948576439762051** (bit-identical to E104); standalone LSTM AE **0.795357 ± 0.007068** (E104 0.791779 ± 0.009721; |diff| 0.003578 within 0.01 pre-registered tolerance). Primary rank-average fusion **0.833466 ± 0.003891** vs unigram 0.794858; per-seed 0.837445 / 0.836596 / 0.832110 / 0.827713 (all above baseline); delta **+0.038608 ± 0.003891**, 95% t-CI **[+0.032417, +0.044800]** (n=4); macro PR-AUC 0.102188 ± 0.003708; calibrated TPR 4.61% ± 0.11%; benign FPR 1.0178% ± 0.0198%. Secondary Fisher 0.843523 ± 0.003509 (exploratory). Trace-length control 0.568153. `gate_passed=true` for the complementarity rule only.
+* **Scope/caveat:** E105 does **not** change E104's failed standalone-neural gate (`gate_passed=false`; E104 LSTM 0.791779 < unigram 0.794858) and promotes no host model. Ranking improves, but calibrated TPR (4.61%) is below standalone LSTM (7.47%) and PR-AUC (0.1022) is slightly below LSTM (0.1046); rank averaging dilutes single-arm tail detections. Per-family fusion beats unigram on Hydra_FTP/Hydra_SSH/Web_Shell but remains below on Adduser/Java_Meterpreter/Meterpreter.
+* **Run-to-run note:** CUDA LSTM training is not bit-reproducible; an earlier run of the same script gave LSTM 0.791875 ± 0.006866 and primary fusion 0.830393 ± 0.003691; committed JSON is the later run. Conclusion unchanged; README records both.
+* **Docs/archive integration:** updated `experiments/README.md` TOC/scoreboard to 105 experiments / 38 PASS; added E105 to `experiments/ARCHIVE_SITE/data/part4.json`, updated phase 7 lane in `build.py`, regenerated `index.html` and E01-E105 pages (105 pages + index); updated `docs/HOST_PILLAR_RESEARCH.md` and `docs/report/Chapter_Model_Evaluation.md` (now 27 viva Q&A) with the E105 complementarity result, caveat and evidence index. No shipped `detection/` or `capture/` code changed.
+
+### Results and verification
+* E105 run on DEEP-PC (CUDA, torch 2.11.0+cu128): wall 69.0 s; JSON parse validated. Full test suite on 2026-12-17: `python -m pytest tests -q` → **45 passed** (split `.npy` artifacts regenerated locally in gitignored `data/splits/`; no `data/`, `venv/` or `Knowledge/` committed).
+* Host headline unchanged: network pillar remains positive (0.9996 ± 0.0001); host standalone neural gate remains failed; E105 adds evidence of two-arm complementarity (0.8335 macro AUROC) only.
+
 ## 2026-12-16 — Host pillar rebuilt from scratch (E96-E104), clean held-out gate honest negative; Week 12 model chapter
 
 **Author:** Deep (Person B — Detection Modeling), integrated on `main`
