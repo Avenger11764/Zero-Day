@@ -2,7 +2,9 @@
 
 **Author:** Avinash (Person D — Adversarial Eval & Delivery)  
 **Date:** 2026-10-29  
-**Status:** Complete (Delivery & Evaluation Primed; Host Scoring Blocked on Person B)  
+**Status:** Complete — Host Scoring Unblocked 2026-12-17 (see resolution note below; original Week 5-6 text preserved)
+
+> **Resolution (Person B, 2026-12-17):** The Case B block described below is cleared. Person A's 128-D splits are shipped, `detection/host_autoencoder_128d.pt` carries a calibrated threshold + training vocab + scaler, and `harness/run_host_evasion.py` runs end-to-end. The canonical reference SAE baseline scores `0.192862 < 0.241245` (NOT flagged) so SAE evasion remains unmeasurable; the separate dim-127 security rule flags all three rich traces. `detection/host_scoring.py:score_host_vector()` now provides the requested callable seam. Full delivery detail: `docs/REQUEST_TO_PERSON_B.md` §5. Reminder: E104 clean held-out gate remains failed — reference/evaluation only, no production promotion. `dashboard/sampleData.js` has been regenerated from measured outputs.
 
 ---
 

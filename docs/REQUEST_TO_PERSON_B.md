@@ -3,7 +3,9 @@
 **From:** Avinash (Person D — Adversarial Eval & Delivery)  
 **To:** Deep (Person B — Detection Modeling)  
 **Date:** 2026-10-29  
-**Status:** BLOCKED — Awaiting 128-D Host Model / Checkpoint  
+**Status:** RESOLVED / UNBLOCKED (2026-12-17) — checkpoint + callable scoring seam delivered for evaluation/delivery; not promoted to production (E104 clean gate failed)
+
+> **Resolution (Person B, 2026-12-17):** See §5 below. Host scoring is unblocked on the canonical 128-D reference checkpoint; `harness/run_host_evasion.py` already runs and `detection/host_scoring.py:score_host_vector()` provides the requested callable seam. The clean held-out gate in E104 remains failed, so this is evaluation/delivery support, not a production model promotion.
 
 ---
 
@@ -54,3 +56,27 @@ To unblock automated scoring in `harness/run_host_evasion.py`, Person D needs:
    ```
 
 Once delivered, `harness/run_host_evasion.py` will immediately execute and produce verified evasion resistance metrics (`host_evasion_results.csv` and `.md`).
+
+---
+
+## 5. Resolution — Delivered (Person B, 2026-12-17)
+
+All four requested outputs are available:
+
+1. **Checkpoint:** `detection/host_autoencoder_128d.pt` — seed 0, bottleneck 4, `n_dim=128`, calibrated threshold `0.2412448674440384` (`99th percentile of benign validation scores`), 49-name `vocab` + 20 bigram `vocab`, scaler state.
+2. **Scaler:** `scaler` state dict (`lo`, `hi`, `log=True`) in the same checkpoint, fitted on benign training data only.
+3. **Calibrated Threshold:** stored in the checkpoint as `threshold` with `threshold_source`; scoring flags if `anomaly_score > threshold` (strict, matching `detection/train_host_128d.py` and the harness).
+4. **Scoring Seam:** `detection/host_scoring.py`:
+
+   ```python
+   from detection.host_scoring import score_host_vector
+
+   result = score_host_vector(vector_128d)  # shape (128,), finite
+   # {"anomaly_score": float, "threshold": float, "flagged": bool}
+   ```
+
+   The seam validates the 128-D shape, loads the checkpoint's model/scaler/threshold, and refuses checkpoints with missing/uncalibrated metadata instead of inventing a cutoff. Use the checkpoint's `vocab` / `bigram_vocab` when extracting vectors with `capture.host_feature_extractor.HostFeatureExtractor` for your traces.
+
+**Verified unblock state:** `python harness/run_host_evasion.py` completes with the guarded Case C checks passing: canonical SAE baseline `0.192862` vs threshold `0.241245` → NOT flagged, so SAE evasion is not measurable under the method rule; the separate dim-127 security-indicator rule flags all 3 rich traces (a rule layer, not zero-day detection). Results are in `harness/results/host_evasion_results.{csv,md}`. `dashboard/sampleData.js` was regenerated from real results and now labels the measured whole-trace host score alongside staged per-stage scores.
+
+**Caveat:** the E104 clean held-out gate remains **failed** (128-D SAE macro AUROC `0.7122 ± 0.0085` vs unigram `0.7949`; E96 is an honest negative). This delivery unblocks Person D's adversarial evaluation and dashboard/demo work on the canonical reference checkpoint; it is **not** a production promotion of the host model.

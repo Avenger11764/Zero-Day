@@ -2,6 +2,21 @@
 
 Append-only log of what changed and why. **Pull, then read the top of this file.**
 
+## 2026-12-17 — Unblock Person D: callable 128-D host scoring seam + measured dashboard snapshot
+
+**Author:** Deep (Person B — Detection Modeling), integrated on `main`
+
+### What changed
+* **`detection/host_scoring.py`** adds the callable scoring contract requested in `docs/REQUEST_TO_PERSON_B.md` §4:
+  `score_host_vector(vector_128d, checkpoint_path=None) -> {"anomaly_score": float, "threshold": float, "flagged": bool}`. Validates a finite `(128,)` vector, loads model + scaler + calibrated threshold from `detection/host_autoencoder_128d.pt`, refuses checkpoints missing 128-D/threshold/model/scaler metadata, and flags with strict `score > threshold` (matches `detection/train_host_128d.py` and `harness/run_host_evasion.py`).
+* **Documented resolution for Person D:** updated `docs/REQUEST_TO_PERSON_B.md` status from BLOCKED to RESOLVED/UNBLOCKED with §5 delivery detail and the explicit caveat that E104 clean gate remains failed (reference/evaluation use only, not production promotion). Added a 2026-12-17 resolution note to `docs/WEEK6_HARNESS_EVASION.md`.
+* **Dashboard snapshot refreshed from measured outputs:** fixed `harness/build_dashboard_snapshot.py`'s stale header comment (no longer claims host model pending) and regenerated `dashboard/sampleData.js`. Kill-chain alerts now carry the measured whole-trace host score `0.192862` vs threshold `0.241245` → NOT flagged (per-stage scores remain explicitly staged) and the two network evasion entries reflect the current `m5b_evasion.csv` measurements.
+* **Tests:** added `tests/test_host_scoring.py` (canonical seam score matches harness CSV; shape/finite validation; threshold metadata refusal and strict-greater-than boundary).
+
+### Results and verification
+* Standalone probe on `harness/results/host_attack_story_trace.jsonl` with checkpoint vocab: `anomaly_score=0.19286182522773743`, `threshold=0.2412448674440384`, `flagged=False` — bit-identical to `harness/results/host_evasion_results.csv`.
+* Full suite on 2026-12-17: `python -m pytest tests -q` → **48 passed** (3 new). No host model promotion; E104 gate remains failed and earlier E104/E105/E106 results are unchanged.
+
 ## 2026-12-17 — Clean-gate LSTM-VAE (E106): 20-epoch primary fails; 30-epoch sensitivity passes numerically but is non-deciding and edge-truncated
 
 **Author:** Deep (Person B — Detection Modeling), integrated on `main` (E106 implemented with MiMo V2.6 `opencode/mimo-v2.6-flash-free` coding sub-agent; reviewed, re-run and documented by main agent)

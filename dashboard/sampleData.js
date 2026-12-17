@@ -10,8 +10,9 @@
  * 
  * DATA INTEGRITY & MEASUREMENT TRANSPARENCY:
  * - Network (P1) scores for network evasion entries are REAL MEASURED values from M5b/M5a.
- * - Host (P3) scores for kill-chain entries are STAGED/SIMULATED pending Person B's 128-D
- *   model delivery (see docs/REQUEST_TO_PERSON_B.md). Syscall traces are verified via Person A.
+ * - Host (P3) whole-trace score is MEASURED when harness/results/host_evasion_results.csv
+ *   carries threshold_source (see docs/REQUEST_TO_PERSON_B.md); per-stage kill-chain
+ *   scores remain STAGED/SIMULATED because the host model scores the full trace once.
  * - Identity (P2) scores are STAGED/SIMULATED (pending UEBA integration).
  * - No live backend, no Alert API, no fetch(), no WebSockets.
  */
@@ -28,7 +29,8 @@ const sampleAlerts = [
     "attack_type_guess": "Execution - Payload Dropper [STAGED PREVIEW]",
     "mitre_technique": "T1204.002",
     "explanation": [
-      "[STAGED PREVIEW] Host score simulated: awaiting Person B 128-D model. Syscall trace verified with Person A extractor.",
+      "[MEASURED, WHOLE TRACE] Host AE scored the full kill-chain trace 0.192862 vs threshold 0.241245 -> NOT flagged.",
+      "[STAGED PREVIEW] The per-stage score shown here is illustrative, not measured.",
       "Process 'invoice_oct.sh' spawned via clone and execve locally.",
       "P1 & P2 quiet. Detected via Pillar 3 syscall execution anomaly."
     ],
@@ -38,7 +40,7 @@ const sampleAlerts = [
     "data_source_status": {
       "network": "measured (M5b/M5a baseline)",
       "identity": "staged / simulated (pending UEBA integration)",
-      "host": "staged (pending Person B 128-D HostAutoencoder with threshold + vocab)"
+      "host": "whole-trace score measured (0.192862 vs threshold 0.241245, 99th percentile of benign validation scores); per-stage scores staged"
     },
     "network_score": 0.05,
     "identity_score": 0.12,
@@ -94,7 +96,8 @@ const sampleAlerts = [
     "attack_type_guess": "Privilege Escalation - Process Injection [STAGED PREVIEW]",
     "mitre_technique": "T1055.008",
     "explanation": [
-      "[STAGED PREVIEW] Host score simulated: awaiting Person B 128-D model. Syscall trace verified with Person A extractor.",
+      "[MEASURED, WHOLE TRACE] Host AE scored the full kill-chain trace 0.192862 vs threshold 0.241245 -> NOT flagged.",
+      "[STAGED PREVIEW] The per-stage score shown here is illustrative, not measured.",
       "Process 'invoice_oct.sh' executed PTRACE_ATTACH and multiple PTRACE_POKETEXT operations targeting 'sssd'.",
       "Network flow is zero. Identity monitor is blind. Detected purely via Pillar 3 syscall anomaly."
     ],
@@ -104,7 +107,7 @@ const sampleAlerts = [
     "data_source_status": {
       "network": "measured (M5b/M5a baseline)",
       "identity": "staged / simulated (pending UEBA integration)",
-      "host": "staged (pending Person B 128-D HostAutoencoder with threshold + vocab)"
+      "host": "whole-trace score measured (0.192862 vs threshold 0.241245, 99th percentile of benign validation scores); per-stage scores staged"
     },
     "network_score": 0.0,
     "identity_score": 0.0,
@@ -160,7 +163,8 @@ const sampleAlerts = [
     "attack_type_guess": "Persistence - Kernel Module [STAGED PREVIEW]",
     "mitre_technique": "T1547.006",
     "explanation": [
-      "[STAGED PREVIEW] Host score simulated: awaiting Person B 128-D model. Syscall trace verified with Person A extractor.",
+      "[MEASURED, WHOLE TRACE] Host AE scored the full kill-chain trace 0.192862 vs threshold 0.241245 -> NOT flagged.",
+      "[STAGED PREVIEW] The per-stage score shown here is illustrative, not measured.",
       "Compromised 'sssd' process performed tmpfs mount and init_module 'stealth_mod.ko'.",
       "Strong anomaly signal from host features. Identity pillar detects minor token anomaly."
     ],
@@ -170,7 +174,7 @@ const sampleAlerts = [
     "data_source_status": {
       "network": "measured (M5b/M5a baseline)",
       "identity": "staged / simulated (pending UEBA integration)",
-      "host": "staged (pending Person B 128-D HostAutoencoder with threshold + vocab)"
+      "host": "whole-trace score measured (0.192862 vs threshold 0.241245, 99th percentile of benign validation scores); per-stage scores staged"
     },
     "network_score": 0.0,
     "identity_score": 0.45,
@@ -226,7 +230,8 @@ const sampleAlerts = [
     "attack_type_guess": "Command & Control / Exfiltration [STAGED PREVIEW]",
     "mitre_technique": "T1071.001",
     "explanation": [
-      "[STAGED PREVIEW] Host score simulated: awaiting Person B 128-D model. Syscall trace verified with Person A extractor.",
+      "[MEASURED, WHOLE TRACE] Host AE scored the full kill-chain trace 0.192862 vs threshold 0.241245 -> NOT flagged.",
+      "[STAGED PREVIEW] The per-stage score shown here is illustrative, not measured.",
       "Compromised process initiated encrypted C2 connection (AF_INET connect to 198.51.100.42:443).",
       "Network flow shape was highly evasive (mimicking CDN telemetry), but multi-modal correlation triggers critical alert."
     ],
@@ -236,7 +241,7 @@ const sampleAlerts = [
     "data_source_status": {
       "network": "measured (M5b/M5a baseline)",
       "identity": "staged / simulated (pending UEBA integration)",
-      "host": "staged (pending Person B 128-D HostAutoencoder with threshold + vocab)"
+      "host": "whole-trace score measured (0.192862 vs threshold 0.241245, 99th percentile of benign validation scores); per-stage scores staged"
     },
     "network_score": 0.35,
     "identity_score": 0.65,
@@ -281,18 +286,18 @@ const sampleAlerts = [
     ]
   },
   {
-    "alert_id": "m5b-evaded-slow_scan-10",
+    "alert_id": "m5b-evaded-slow_scan-5",
     "timestamp": "2026-10-01T10:20:00Z",
     "src_ip": "172.16.0.1",
     "dst_ip": "192.168.10.50",
-    "anomaly_score": 0.000661,
+    "anomaly_score": 0.000621,
     "confidence": 0.05,
     "risk_score": 8,
-    "attack_type_guess": "Network Reconnaissance - Slow Scan (Delay 10s) [MEASURED EVASION]",
+    "attack_type_guess": "Network Reconnaissance - Slow Scan (Delay 5s) [MEASURED EVASION]",
     "mitre_technique": "T1046",
     "explanation": [
-      "[REAL MEASURED RESULT] Relational GNN (M5b) evaluation: Attacker slowed port sweep rate to 1 probe every 10s to evade graph window aggregation.",
-      "Evaded 99th percentile threshold 0.000924 (score: 0.000661, rank 1077/83394)."
+      "[REAL MEASURED RESULT] Relational GNN (M5b) evaluation: Attacker slowed port sweep rate to 1 probe every 5s to evade graph window aggregation.",
+      "Evaded 99th percentile threshold 0.000844 (score: 0.000621, rank 999/34440)."
     ],
     "model_source": "gnn_autoencoder_v1_logscale",
     "is_adversarial_test": true,
@@ -302,11 +307,11 @@ const sampleAlerts = [
       "identity": "unobserved",
       "host": "unobserved"
     },
-    "network_score": 0.000661,
+    "network_score": 0.000621,
     "identity_score": null,
     "host_score": null,
     "pillar_scores": {
-      "network": 0.000661,
+      "network": 0.000621,
       "identity": null,
       "host": null
     },
@@ -318,18 +323,18 @@ const sampleAlerts = [
     "host_shap_features": []
   },
   {
-    "alert_id": "m5b-evaded-slow_scan-20",
+    "alert_id": "m5b-evaded-slow_scan-10",
     "timestamp": "2026-10-01T10:20:00Z",
     "src_ip": "172.16.0.1",
     "dst_ip": "192.168.10.50",
-    "anomaly_score": 0.000185,
+    "anomaly_score": 0.000389,
     "confidence": 0.05,
     "risk_score": 8,
-    "attack_type_guess": "Network Reconnaissance - Slow Scan (Delay 20s) [MEASURED EVASION]",
+    "attack_type_guess": "Network Reconnaissance - Slow Scan (Delay 10s) [MEASURED EVASION]",
     "mitre_technique": "T1046",
     "explanation": [
-      "[REAL MEASURED RESULT] Relational GNN (M5b) evaluation: Attacker slowed port sweep rate to 1 probe every 20s to evade graph window aggregation.",
-      "Evaded 99th percentile threshold 0.000924 (score: 0.000185, rank 2242/83404)."
+      "[REAL MEASURED RESULT] Relational GNN (M5b) evaluation: Attacker slowed port sweep rate to 1 probe every 10s to evade graph window aggregation.",
+      "Evaded 99th percentile threshold 0.000844 (score: 0.000389, rank 2976/34445)."
     ],
     "model_source": "gnn_autoencoder_v1_logscale",
     "is_adversarial_test": true,
@@ -339,11 +344,11 @@ const sampleAlerts = [
       "identity": "unobserved",
       "host": "unobserved"
     },
-    "network_score": 0.000185,
+    "network_score": 0.000389,
     "identity_score": null,
     "host_score": null,
     "pillar_scores": {
-      "network": 0.000185,
+      "network": 0.000389,
       "identity": null,
       "host": null
     },

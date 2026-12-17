@@ -356,8 +356,9 @@ def main():
  * 
  * DATA INTEGRITY & MEASUREMENT TRANSPARENCY:
  * - Network (P1) scores for network evasion entries are REAL MEASURED values from M5b/M5a.
- * - Host (P3) scores for kill-chain entries are STAGED/SIMULATED pending Person B's 128-D
- *   model delivery (see docs/REQUEST_TO_PERSON_B.md). Syscall traces are verified via Person A.
+ * - Host (P3) whole-trace score is MEASURED when harness/results/host_evasion_results.csv
+ *   carries threshold_source (see docs/REQUEST_TO_PERSON_B.md); per-stage kill-chain
+ *   scores remain STAGED/SIMULATED because the host model scores the full trace once.
  * - Identity (P2) scores are STAGED/SIMULATED (pending UEBA integration).
  * - No live backend, no Alert API, no fetch(), no WebSockets.
  */
