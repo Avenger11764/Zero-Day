@@ -55,3 +55,6 @@ experiments/**/exp_e6*_*.json
 # E78 subagent caches raw captures as pickles (600MB+). Derived data.
 
 experiments/E78_0p9_blocker/_cache/
+
+# Database
+data/TrafficLabelling
