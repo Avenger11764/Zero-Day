@@ -498,5 +498,55 @@
       ["E106 LSTM-VAE 20 ep", 0.787286]
     ],
     "simple": "We tested the variational version of the sequence model on the same clean held-out test used for the earlier autoencoder. At a fair, matched 20-epoch training budget it scored 0.7873, below the 0.7949 counting baseline, so the primary test failed. Training it longer for 30 epochs pushed it above the baseline to 0.8049, but that arm was declared a sensitivity check only before the run, and all four runs were still improving at the last epoch -- a truncated budget, not a converged result. So the honest verdict stays negative for the primary test, E104's earlier gate result is unchanged, and nothing is promoted."
+  },
+  {
+    "id": "E107",
+    "name": "A longer-budget LSTM-VAE beats unigram numerically but fails the convergence gate",
+    "phase": 7,
+    "verdict": "NEGATIVE",
+    "one_line": "With a 120-epoch ceiling and benign-only early stopping, the LSTM-VAE reaches 0.8198 macro AUROC above the 0.7949 unigram baseline, but only 2 of 4 seeds early-stopped, so the pre-registered convergence rule fails the gate.",
+    "what": "E106's matched 20-epoch LSTM-VAE failed the clean gate, while its pre-registered 30-epoch sensitivity arm scored above the baseline but pinned to the grid edge (29/30 in all four seeds) and could not decide anything. E107 is a separate pre-registered follow-up that gives the same LSTM-VAE recipe a much longer budget: the E104/E106 clean held-out-family protocol (833 benign train; all 4,372 val_benign for benign-only selection, calibration and evaluation; all 746 attacks across six families), syscall-name tokens with vocab pinned on benign train, max_len=200, batch 32, Adam lr 1e-3, the E106 30-epoch beta ramp fixed for every epoch (beta reaches 0.5 at epoch 15 and stays there), deterministic mu evaluation, threshold at the 99th percentile of benign val scores with >=, and seeds 0-3. Early stopping and best-state selection use only deterministic reconstruction CE on the first 2,186 benign val traces, with MAX_EPOCHS=120, PATIENCE=15 and MIN_DELTA=0.001. No attack labels are used for selection or threshold. The pre-registered gate requires all four seeds to early-stop before the ceiling AND the four-seed mean macro AUROC to exceed the fresh unigram baseline. The mean does exceed it (0.819835 vs 0.794858, +0.024977), but only two seeds early-stopped, so converged_budget is false, grid_edge_truncated is true and gate_passed is false. E104 and E106 remain untouched and no host model is promoted.",
+    "example": "Fresh unigram baseline: 0.794858 macro AUROC (bit-identical to E104). E107 LSTM-VAE with up to 120 epochs: 0.819835 +/- 0.004947 macro AUROC, PR-AUC 0.125773 +/- 0.002683, calibrated macro TPR 10.96% +/- 1.18%, benign val FPR 1.0121%; per-seed AUROC 0.812444, 0.818695, 0.822430 and 0.825771. Best epochs are 108, 79, 85 and 118; epochs run are 120, 95, 101 and 120. Only seeds 1 and 2 early-stopped (at runs 95 and 101); seeds 0 and 3 ran all 120 epochs without the patience rule firing, so the budget is truncated even though no best epoch sits at the literal 119 edge. Best benign val CE 1.218945 +/- 0.012162. Per-family mean AUROC: Adduser 0.7828, Hydra_FTP 0.8705, Hydra_SSH 0.8605, Java_Meterpreter 0.7984, Meterpreter 0.7569, Web_Shell 0.8501. A MiMo first run gave 0.818013 +/- 0.003181 with 2/4 early-stopped (seeds 2 and 3; best epochs 116/118/96/103; runs 120/120/112/119); the main-agent verification rerun is the committed JSON. Verdict unchanged: mean_exceeds_unigram=true, primary_passed=true, converged_budget=false, grid_edge_truncated=true, gate_passed=false.",
+    "path": {
+      "chosen": "Pre-register a separate epoch-resolution test of the same LSTM-VAE recipe under the exact E104/E106 clean protocol: 120-epoch ceiling, bounded early stopping (patience 15, min_delta 0.001) on deterministic reconstruction CE over the first 2,186 benign val traces only, best state restored, deterministic mu evaluation, 99th-percentile benign-val threshold with >=, and a gate requiring both a converged budget (all 4 seeds early-stop) and 4-seed mean macro AUROC above the fresh unigram baseline 0.794858.",
+      "why": "E106's 30-epoch sensitivity arm showed the VAE could score above unigram (0.8049) but every seed pinned at epoch 29/30, so its budget was truncated and it was pre-registered non-deciding. A longer ceiling with an explicit early-stopping rule is the fair way to distinguish a converged end from a cut-off trajectory, and pre-registering the budget condition prevents a good-looking truncated mean from being read as a gate pass.",
+      "rejected": [
+        {
+          "claim": "The four-seed mean 0.8198 beats unigram, so the clean gate passes.",
+          "test": "Check the pre-registered gate rule: converged budget AND mean > unigram.",
+          "result": "Rejected. Only 2 of 4 seeds early-stopped before MAX_EPOCHS=120 (seeds 0 and 3 ran 120/120), so converged_budget is false and grid_edge_truncated is true. The pre-registered rule sets gate_passed=false regardless of the macro AUROC number."
+        },
+        {
+          "claim": "E107 retroactively fixes E104's or E106's failed gate.",
+          "test": "Read the historical gate fields and scope rule.",
+          "result": "Rejected. E104's gate_passed=false and E106's gate_passed=false are unchanged; E107 is a separate new test of the candidate and does not pass anyway. No host model is promoted."
+        },
+        {
+          "claim": "The best epochs 108 and 118 are interior, so the budget is not truncated.",
+          "test": "Compare literal edge check with the pre-registered truncation definition.",
+          "result": "Rejected. The pre-registered rule defines grid_edge_truncated as any seed not early-stopping before MAX_EPOCHS; seeds 0 and 3 reached 120 with patience still below 15 because benign-val CE kept making qualifying >0.001 improvements inside every window. Interior best epochs do not make an unfinished budget converged."
+        },
+        {
+          "claim": "E107's 0.8198 should be quoted as a converged clean host gate score.",
+          "test": "Inspect reproducibility and convergence fields.",
+          "result": "Rejected. Quote it as a truncated-budget estimate (NEGATIVE); the honest next step is a new pre-registered wider budget or a genuinely converged training rule, not relabeling E107's constants after seeing the result."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. E107 adds a self-contained experiment script, raw JSON and README in experiments/E107_host_lstm_vae_epoch_resolution/; it reuses LSTMVAE from detection/exp_host_lstm_vae.py, sequence helpers from detection/exp_host_lstm_ae.py, and the E104/E105 protocol/metric code unchanged. No checkpoints are written and no detection/*.pt artifact is touched.",
+    "nums": [
+      ["Unigram baseline", 0.794858],
+      ["E104 LSTM AE (20 ep)", 0.791779],
+      ["E106 LSTM-VAE (20 ep)", 0.787286],
+      ["E107 LSTM-VAE <=120 ep (truncated)", 0.819835]
+    ],
+    "simple": "We gave the variational sequence model a much longer training allowance (up to 120 epochs) with a rule that stops when benign validation reconstruction stops improving, then tested it on the same clean held-out families. Its average macro AUROC came out 0.8198, above the 0.7949 counting baseline. But only two of the four seeds actually triggered the early-stop rule before hitting the 120-epoch ceiling; the other two were still improving slightly. Because we had promised in advance that all four seeds must stop before the ceiling for the gate to pass, the gate is honestly recorded as failed. The number is a useful sign that longer training helps, but it is labeled truncated, E104 and E106 stay failed, and nothing is promoted."
   }
 ]

@@ -6,7 +6,7 @@ Full model-evaluation handoff: [`docs/report/Chapter_Model_Evaluation.md`](repor
 ## 1. Current state (measured, honest — supersedes the 2026-11-27/12-11 notes)
 
 The branch host numbers were rebuilt from scratch under the frozen 128-D feature
-contract and are now recorded in numbered experiments **E96–E106**:
+contract and are now recorded in numbered experiments **E96–E107**:
 
 - **128-D SAE rebuilt (E96, 4 seeds, bottleneck 4/8):** val AUROC
   `0.7262 ± 0.0061`, test AUROC `0.7448 ± 0.0062` at threshold `0.2423 ± 0.0017`
@@ -79,6 +79,21 @@ contract and are now recorded in numbered experiments **E96–E106**:
   budget), so it cannot decide a pass. E104's historical `gate_passed=false`
   remains unchanged; no host model promoted. Earlier run `0.786262` /
   `0.806090`; conclusion unchanged.
+- **Epoch-resolution LSTM-VAE (E107, 2026-12-17, NEGATIVE — budget not
+  converged):** same E104/E106 clean protocol, LSTM-VAE given `MAX_EPOCHS=120`
+  with benign-only early stopping (`PATIENCE=15`, `MIN_DELTA=0.001`, first
+  2,186 benign val traces, deterministic μ decode, threshold 99th percentile
+  of all 4,372 benign val scores `>=`, seeds 0–3). Four-seed mean macro AUROC
+  `0.819835 ± 0.004947` *exceeds* fresh unigram `0.794858` (+0.024977), macro
+  PR-AUC `0.125773 ± 0.002683`, calibrated TPR `10.96% ± 1.18%`, benign FPR
+  `1.0121%`; per-seed AUROC `0.812444/0.818695/0.822430/0.825771`. **But only
+  2/4 seeds early-stopped** (seeds 1 and 2 at runs 95 and 101; seeds 0 and 3
+  ran 120/120 with patience still below 15), so `converged_budget=false`,
+  `grid_edge_truncated=true`, and the pre-registered gate requiring converged
+  budget AND mean > unigram gives `mean_exceeds_unigram=true`,
+  `primary_passed=true`, `gate_passed=false`. Mean is reported as truncated,
+  not a clean pass; E104/E106 unchanged and no host model promoted. Earlier
+  MiMo run `0.818013 ± 0.003181` also had 2/4 early-stopped; verdict unchanged.
 - **153-D count-vector AE path (E23, Week 5):** `0.7768 ± 0.0050` vs HMM
   `0.7217` on its own feature path; reference only. No 128-D evasion harness
   coverage.
@@ -171,12 +186,14 @@ contract and are now recorded in numbered experiments **E96–E106**:
    but lowers calibrated TPR versus the standalone LSTM; pre-register fusion rules
    (e.g. max/noisy-or) that preserve the LSTM tail before promoting a two-arm
    host detector.
-4. **Longer-budget VAE resolution (E106 follow-up, not yet done)** — the
-   pre-registered 20-epoch primary failed; the 30-epoch sensitivity arm passed
-   unigram (`0.8049`) but was sensitivity-only and pinned to the grid edge
-   (29/30 in 4/4 seeds). A new pre-registered wider epoch grid under the E104
-   protocol is needed before treating a longer-budget VAE as evidence; do not
-   cherry-pick the sensitivity arm as a pass.
+4. **Longer-budget VAEs and convergence (E107 done, negative):** E107 gave the
+   same LSTM-VAE `MAX_EPOCHS=120` with benign-only early stopping; its 4-seed
+   mean macro AUROC `0.819835 ± 0.004947` beats unigram `0.794858`, but only
+   2/4 seeds early-stopped before 120, so `converged_budget=false`,
+   `grid_edge_truncated=true`, and `gate_passed=false`. E107's constants are
+   fixed; any wider budget or smoothed convergence rule must be a new
+   pre-registered experiment, and the truncated mean must not be quoted as a
+   clean pass.
 5. **Position-specific scoring (2025 paper)** — DR 1.0 / FPR 0.017 on ADFA-LD is
    the strongest published ADFA-LD method and has not been implemented here.
 6. **Host drift calibration** — E103 is a wiring/saturation gauge only; calibrate
@@ -304,6 +321,48 @@ all 4,372 benign val scores; flag `>=`; macro AUROC via `compute_roc_metrics`.
   run (`0.787286` / `0.804889`). Verdict unchanged.
 - E104 remains `gate_passed=false`; E106 is a new clean-protocol test of a new
   candidate arm, not a retroactive change to E104, and no host model is promoted.
+
+## 4g. Epoch-resolution LSTM-VAE (E107, 2026-12-17) — NEGATIVE (budget not converged)
+
+Separate pre-registered follow-up to E106 under the identical E104/E106 clean
+protocol: fresh unigram baseline (bit-identical, `|diff|=0`), LSTM-VAE with the
+E106 30-epoch beta ramp fixed for every epoch (`β` reaches 0.5 at epoch 15 and
+stays there), `MAX_EPOCHS=120`, `PATIENCE=15`, `MIN_DELTA=0.001`; early
+stopping/best-state selection on deterministic reconstruction CE over the first
+2,186 benign val traces only; deterministic μ evaluation; threshold = 99th
+percentile of all 4,372 benign val scores (`>=`); seeds 0–3; ddof=0 std.
+
+| Arm | Macro AUROC | Macro PR-AUC | Calibrated TPR | Benign FPR | Best epochs / runs |
+|---|---|---|---|---|---|
+| Unigram 50-D (fresh; bit-identical to E104) | 0.794858 | 0.081137 | 1.28% | 1.0064% | n/a |
+| E104 plain LSTM AE (20 ep, reference) | 0.791779 ± 0.009721 | 0.104641 ± 0.014009 | 7.97% ± 3.71% | 1.006% ± 0.000% | 19/20 (4/4) |
+| E106 SECONDARY LSTM-VAE 30 ep (reference, truncated) | 0.804889 ± 0.006526 | 0.119890 ± 0.005823 | 11.66% ± 2.09% | 1.0064% ± 0.0000% | 29/30 (4/4) |
+| **E107 LSTM-VAE ≤120 ep (PRIMARY, budget truncated)** | **0.819835 ± 0.004947** | 0.125773 ± 0.002683 | 10.96% ± 1.18% | 1.0121% ± 0.0099% | 108/79/85/118; runs 120/95/101/120 |
+
+- **Mean clears unigram but gate fails:** `0.819835 > 0.794858`
+  (`mean_exceeds_unigram=true`, `primary_passed=true`), but only 2/4 seeds
+  early-stopped (seeds 1 and 2 at runs 95 and 101); seeds 0 and 3 reached
+  120/120 with patience below 15, so `converged_budget=false`,
+  `grid_edge_truncated=true`, and by the pre-registered rule (`converged budget
+  AND mean > unigram`) `gate_passed=false`.
+- **Best epochs are interior, but budget still not converged:** best epochs are
+  108, 79, 85 and 118 (no literal `best_epoch==119` seed), yet the
+  pre-registered truncation definition is any seed not early-stopping before
+  the ceiling. Seeds 0 and 3 kept making qualifying `>0.001` CE improvements
+  inside every 15-epoch window; the trajectory was not settled.
+- **Best state always restored before final scoring.** Per-family mean AUROC:
+  Adduser `0.7828`, Hydra_FTP `0.8705`, Hydra_SSH `0.8605`,
+  Java_Meterpreter `0.7984`, Meterpreter `0.7569`, Web_Shell `0.8501`. Same
+  family pattern as E104–E106 (strong on Hydra families where unigram is weak,
+  weak on Adduser/Meterpreter where unigram is strong).
+- **Run-to-run note:** MiMo first run gave `0.818013 ± 0.003181` with 2/4
+  early-stopped (seeds 2, 3; best epochs 116/118/96/103; runs 120/120/112/119);
+  the committed JSON is the main-agent verification rerun (`0.819835`) above.
+  Both runs have 2/4 seeds truncated and `gate_passed=false`; CUDA LSTM
+  training is not bit-reproducible (see E105).
+- **Scope:** E107 is a new test and does not retroactively change E104's or
+  E106's failed gates. No host model is promoted; the truncated mean must not
+  be quoted as a clean host gate pass.
 
 ## 5. Constraints
 

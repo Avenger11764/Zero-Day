@@ -2,6 +2,22 @@
 
 Append-only log of what changed and why. **Pull, then read the top of this file.**
 
+## 2026-12-17 — E107 epoch-resolution LSTM-VAE: numeric mean beats unigram but budget does not converge, NEGATIVE
+
+**Author:** Deep (Person B — Detection Modeling), integrated on `main` (E107 implemented with MiMo V2.6 `opencode/mimo-v2.6-flash-free` coding sub-agent; reviewed, re-run and documented by main agent)
+
+### What changed
+* **E107 `E107_host_lstm_vae_epoch_resolution`** (NEGATIVE — pre-registered convergence gate NOT met): added `experiments/E107_host_lstm_vae_epoch_resolution/exp_e107_host_lstm_vae_epoch_resolution.py`, raw `exp_e107_host_lstm_vae_epoch_resolution.json`, and `README.md`. Separate pre-registered follow-up to E106 under the identical E104/E106 clean held-out-family protocol (833 benign train; all 4,372 `val_benign` for benign-only selection/calibration/evaluation; all 746 attacks across 6 families; deterministic reconstruction CE over first 2,186 benign val traces; deterministic μ evaluation; threshold = 99th percentile of all 4,372 benign val scores, `>=`; seeds 0–3; mean ± ddof=0 std).
+* **Pre-registered arm and gate:** same `LSTMVAE` recipe with the E106 30-epoch beta ramp fixed for every epoch (`β = 0.5·min(1,(ep+1)/15)`), up to `MAX_EPOCHS=120` with bounded early stopping (`PATIENCE=15`, `MIN_DELTA=0.001`); best state restored before scoring. Gate required **both** all 4 seeds early-stopping before 120 (`converged_budget`) **and** 4-seed mean macro AUROC > fresh unigram 0.7948576439762051. E104/E105/E106 untouched; no model promoted.
+* **Results (committed main-agent verification run, CUDA torch 2.11.0+cu128, wall 242.4 s):** LSTM-VAE mean macro AUROC **0.819835 ± 0.004947** (per-seed 0.812444 / 0.818695 / 0.822430 / 0.825771), above fresh unigram 0.794858 (+0.024977); macro PR-AUC 0.125773 ± 0.002683; macro calibrated TPR 10.96% ± 1.18%; benign val FPR 1.0121% ± 0.0099%; threshold 3.667159 ± 0.049365; best benign-val CE 1.218945 ± 0.012162. Best epochs **108 / 79 / 85 / 118**; epochs run **120 / 95 / 101 / 120**; only seeds 1 and 2 early-stopped (at runs 95 and 101). Seeds 0 and 3 ran 120/120 with patience still below 15, so `converged_budget=false`, `grid_edge_truncated=true`, `mean_exceeds_unigram=true`, `primary_passed=true`, **`gate_passed=false`**. Best epochs are interior (no literal 119 edge), but the pre-registered truncation definition is any seed not early-stopping before the ceiling. Per-family mean AUROC: Adduser 0.7828, Hydra_FTP 0.8705, Hydra_SSH 0.8605, Java_Meterpreter 0.7984, Meterpreter 0.7569, Web_Shell 0.8501.
+* **Run-to-run note:** MiMo first run gave mean 0.818013 ± 0.003181 with 2/4 early-stopped (seeds 2 and 3; best epochs 116/118/96/103; runs 120/120/112/119); the committed JSON is the main-agent verification rerun above. Verdict unchanged across both runs (mean > unigram, budget not converged → gate failed).
+* **Scope/caveat:** E107's numeric mean is a truncated-budget estimate and must not be quoted as a clean gate pass; E104 remains the authoritative historical clean gate (`gate_passed=false`), E106 remains NEGATIVE, and no host model is promoted. E101's split-protocol 0.8258 remains a different protocol. No shipped `detection/` or `capture/` code changed.
+* **Docs/archive integration:** updated `experiments/README.md` TOC/scoreboard to 107 experiments / 38 PASS / 31 NEGATIVE; added E107 to `experiments/ARCHIVE_SITE/data/part4.json`, updated phase 7 lane in `build.py` to E96–E107, regenerated archive `index.html` and E107 page; updated `docs/HOST_PILLAR_RESEARCH.md` and `docs/report/Chapter_Model_Evaluation.md` (now 29 viva Q&A) with E107 results, gate failure and evidence index.
+
+### Results and verification
+* E107 run on DEEP-PC (CUDA, torch 2.11.0+cu128): wall 242.4 s; fresh unigram bit-identical to E104 (`|diff|=0.0`, `matched=true`); JSON parse and summary mean/std validated. Full test suite on 2026-12-17: `python -m pytest tests -q` → **48 passed** (no `data/`, `venv/` or `Knowledge/` committed).
+* Host headline unchanged: network pillar positive (0.9996 ± 0.0001); host standalone neural gate remains failed; E105 complementarity-only (0.8335); E106 negative; E107 NEGATIVE (mean > baseline, budget truncated).
+
 ## 2026-12-17 — Unblock Person D: callable 128-D host scoring seam + measured dashboard snapshot
 
 **Author:** Deep (Person B — Detection Modeling), integrated on `main`
