@@ -6,7 +6,7 @@ Full model-evaluation handoff: [`docs/report/Chapter_Model_Evaluation.md`](repor
 ## 1. Current state (measured, honest — supersedes the 2026-11-27/12-11 notes)
 
 The branch host numbers were rebuilt from scratch under the frozen 128-D feature
-contract and are now recorded in numbered experiments **E96–E105**:
+contract and are now recorded in numbered experiments **E96–E106**:
 
 - **128-D SAE rebuilt (E96, 4 seeds, bottleneck 4/8):** val AUROC
   `0.7262 ± 0.0061`, test AUROC `0.7448 ± 0.0062` at threshold `0.2423 ± 0.0017`
@@ -68,6 +68,17 @@ contract and are now recorded in numbered experiments **E96–E105**:
   though macro AUROC/PR-AUC beat the unigram baseline. CUDA LSTM rerun
   nondeterminism observed: an earlier run gave LSTM `0.791875` and primary
   `0.830393`, same conclusion.
+- **Clean-gate LSTM-VAE (E106, 2026-12-17, NEGATIVE):** separate
+  pre-registered E104-protocol test of the LSTM-VAE candidate. Fresh unigram
+  `0.794858` (bit-identical); PRIMARY 20-epoch arm budget-matched to E104
+  Option B `0.787286 ± 0.008286` (below unigram by `-0.007572`; macro
+  calibrated TPR `5.95% ± 2.86%`; best epochs 19/20 in 4/4 seeds) →
+  `gate_passed=false` (primary only). SECONDARY 30-epoch sensitivity (E101
+  budget) `0.804889 ± 0.006526` is above unigram but was pre-registered
+  sensitivity-only and its best epochs pin to 29/30 in 4/4 seeds (truncated
+  budget), so it cannot decide a pass. E104's historical `gate_passed=false`
+  remains unchanged; no host model promoted. Earlier run `0.786262` /
+  `0.806090`; conclusion unchanged.
 - **153-D count-vector AE path (E23, Week 5):** `0.7768 ± 0.0050` vs HMM
   `0.7217` on its own feature path; reference only. No 128-D evasion harness
   coverage.
@@ -101,7 +112,10 @@ contract and are now recorded in numbered experiments **E96–E105**:
 1. **Dynamic features matter:** sequence order (LSTM/VAE) captures patterns
    static count vectors miss, and E98/E101 confirm this on the split protocol.
    It is not enough by itself to beat a simple unigram baseline on the clean
-   held-out-family protocol (E104).
+   held-out-family protocol: plain LSTM AE `0.7918` (E104) and matched 20-epoch
+   LSTM-VAE `0.7873` (E106 primary) both fall short of `0.7949`. E106's 30-epoch
+   sensitivity (`0.8049`) is above baseline but pre-registered non-deciding and
+   edge-truncated (29/30 in 4/4 seeds).
 2. **Complete information:** using return values, process names and thread IDs,
    not just syscall names, dramatically improves detection (96.8% vs ~70%).
    ADFA-LD lacks these fields.
@@ -112,11 +126,14 @@ contract and are now recorded in numbered experiments **E96–E105**:
 
 ## 3. What can be done on DEEP-PC (Windows, no eBPF)
 
-### 3a. LSTM autoencoder on ADFA-LD (done, E98/E101)
+### 3a. LSTM autoencoder on ADFA-LD (done, E98/E101/E104/E106)
 - Plain LSTM AE split-protocol test AUROC `0.8116 ± 0.0078`, LSTM-VAE `0.8258
   ± 0.0079`; both detect the mock kill-chain `4/4`.
-- Clean benign-selected LSTM AE held-out macro AUROC `0.7918 ± 0.0097` (E104),
-  still below unigram `0.7949`. Not promoted.
+- Clean benign-selected held-out macro AUROC: plain LSTM AE `0.7918 ± 0.0097`
+  (E104) and 20-epoch LSTM-VAE `0.7873 ± 0.0083` (E106 primary), both below
+  unigram `0.7949`. E106's 30-epoch sensitivity `0.8049 ± 0.0065` is above
+  baseline but sensitivity-only and grid-edge truncated (29/30 in 4/4 seeds).
+  Not promoted.
 - Expected `~0.93` from VLRAE4ID did not transfer: that work uses richer dynamic
   features on the same traces, whereas this pipeline has syscall names only.
 
@@ -145,16 +162,21 @@ contract and are now recorded in numbered experiments **E96–E105**:
 
 1. **Keep the Week-8 standalone gate negative.** E104 remains `gate_passed=false`;
    E105 is a separate two-arm complementarity result (`0.8335` macro AUROC), not
-   a retroactive standalone-neural pass and not a production promotion.
+   a retroactive standalone-neural pass and not a production promotion. E106's
+   clean-gate LSTM-VAE primary arm also failed (`0.7873 < 0.7949`), so E104 stays
+   the authoritative standalone-neural gate.
 2. **Richer data first** — the remaining gap is features. eBPF/Linux traces with
    return values, process names, thread IDs and timing are the main fix.
 3. **Threshold-aware / order-aware fusion next** — E105 shows rank complementarity
    but lowers calibrated TPR versus the standalone LSTM; pre-register fusion rules
    (e.g. max/noisy-or) that preserve the LSTM tail before promoting a two-arm
    host detector.
-4. **Matched clean-gate LSTM-VAE** — retrain the E101 VAE with matched epochs and
-   benign-only selection under the E104 protocol; the split-protocol grid-edge
-   result is not comparable.
+4. **Longer-budget VAE resolution (E106 follow-up, not yet done)** — the
+   pre-registered 20-epoch primary failed; the 30-epoch sensitivity arm passed
+   unigram (`0.8049`) but was sensitivity-only and pinned to the grid edge
+   (29/30 in 4/4 seeds). A new pre-registered wider epoch grid under the E104
+   protocol is needed before treating a longer-budget VAE as evidence; do not
+   cherry-pick the sensitivity arm as a pass.
 5. **Position-specific scoring (2025 paper)** — DR 1.0 / FPR 0.017 on ADFA-LD is
    the strongest published ADFA-LD method and has not been implemented here.
 6. **Host drift calibration** — E103 is a wiring/saturation gauge only; calibrate
@@ -180,14 +202,17 @@ the bottleneck is the feature space/data, not the scalar scoring rule.
 | Attempt | Val AUROC | Test AUROC | Mock baseline | Verdict |
 |---|---|---|---|---|
 | LSTM AE (E98, split) | 0.7997 ± 0.0077 | 0.8116 ± 0.0078 | 6.5269 vs thr 4.5510 → **4/4 flagged** | PARTIAL: better split signal, fails E104 gate |
-| LSTM-VAE (E101, split) | 0.8089 ± 0.0084 | 0.8258 ± 0.0079 | 6.7026 vs thr 3.6287 → **4/4 flagged** | PARTIAL: grid edge 27–29/30, not gate-tested |
+| LSTM-VAE (E101, split) | 0.8089 ± 0.0084 | 0.8258 ± 0.0079 | 6.7026 vs thr 3.6287 → **4/4 flagged** | PARTIAL: grid edge 27–29/30; clean gate later tested in E106 (primary failed) |
 | SAE + row-z (E100 `log=True`) | 0.7129 ± 0.0115 | 0.7315 ± 0.0111 | 0.23378 vs thr 0.23551 → 0/4 | NEGATIVE: log clamp, still misses mock |
 | SAE + row-z (E100 `log=False`) | 0.5293 ± 0.0342 | 0.5526 ± 0.0345 | 0.16629 vs thr 0.14246 → 4/4 | NEGATIVE: flags mock only by collapsing ADFA |
 
 The variational term slightly improves the split-protocol band during a longer
 30-epoch budget, but budget was not matched and the best epochs pin to the edge,
 so the archive's standing rule ("a parameter pinned to the edge of a sweep has
-been truncated") applies: not promoted. Host drift (E103) is a wiring test:
+been truncated") applies: not promoted. E106 later tested the VAE under the
+clean E104 protocol (section 4f): primary 20 epochs `0.7873` below baseline;
+30-epoch sensitivity `0.8049` above baseline but sensitivity-only and again at
+the grid edge (29/30 in 4/4). Host drift (E103) is a wiring test:
 benign test drift `+0.000257` stable, attack `+0.008601` stable, synthetic
 `+0.06` alarms `+0.068601`. Attack traffic is not concept drift and no
 real-data drift claim is made.
@@ -240,6 +265,45 @@ only. Fisher combination is secondary exploratory and cannot decide the verdict.
 - CUDA LSTM training is not bit-reproducible: an earlier run of the same script
   gave LSTM `0.791875 ± 0.006866` and primary `0.830393 ± 0.003691`; committed
   JSON is the 2026-12-17 run (`0.795357`, `0.833466`). Conclusion unchanged.
+
+## 4f. Clean-gate LSTM-VAE (E106, 2026-12-17) — NEGATIVE (primary gate not met)
+
+Pre-registered separate clean-protocol test under the exact E104 protocol, with
+the same fresh unigram baseline (bit-identical, `|diff|=0`) and 4 seeds. Primary
+arm: 20 epochs budget-matched to E104 Option B; secondary arm: 30 epochs (E101
+budget), pre-registered sensitivity-only and unable to decide the verdict.
+Epoch selection = lowest mean benign reconstruction CE on the first 2,186
+benign val traces; deterministic μ evaluation; threshold = 99th percentile of
+all 4,372 benign val scores; flag `>=`; macro AUROC via `compute_roc_metrics`.
+
+| Arm | Macro AUROC | Macro PR-AUC | Calibrated TPR | Benign FPR | Best epochs |
+|---|---|---|---|---|---|
+| Unigram 50-D (fresh; bit-identical to E104) | 0.794858 | 0.081137 | 1.28% | 1.0064% | n/a |
+| E104 plain LSTM AE (20 ep, reference) | 0.791779 ± 0.009721 | 0.104641 ± 0.014009 | 7.97% ± 3.71% | 1.006% ± 0.000% | 19/20 (4/4) |
+| **E106 PRIMARY: LSTM-VAE 20 ep** | **0.787286 ± 0.008286** | 0.100730 ± 0.009015 | 5.95% ± 2.86% | 1.0064% ± 0.0000% | 19/20 (4/4) |
+| E106 SECONDARY: LSTM-VAE 30 ep (sensitivity only) | 0.804889 ± 0.006526 | 0.119890 ± 0.005823 | 11.66% ± 2.09% | 1.0064% ± 0.0000% | 29/30 (4/4) |
+
+- **Verdict NEGATIVE:** primary 20-epoch LSTM-VAE `0.787286` < unigram
+  `0.794858` (deficit `-0.007572`); it also trails the plain LSTM AE at the same
+  budget (`0.791779`). `gate_passed=false` (primary only). Seed bands overlap
+  and CUDA run-to-run variance means the AE-vs-VAE gap should not be over-read.
+- Secondary 30-epoch sensitivity `0.804889` > unigram (`+0.010031`), but the arm
+  was pre-registered sensitivity-only and cannot decide the verdict; all four
+  best epochs pin to the grid edge (`29/30`), so the budget is truncated, not
+  converged. A wider pre-registered epoch grid would be needed before treating
+  that as evidence.
+- Per-family primary AUROC: Adduser `0.7650`, Hydra_FTP `0.8410`, Hydra_SSH
+  `0.8405`, Java_Meterpreter `0.7462`, Meterpreter `0.7177`, Web_Shell `0.8132`;
+  secondary: Adduser `0.7803`, Hydra_FTP `0.8588`, Hydra_SSH `0.8526`,
+  Java_Meterpreter `0.7684`, Meterpreter `0.7389`, Web_Shell `0.8303`. Same
+  family pattern as E104/E105.
+- Calibrated TPR is noisy across seeds (primary `1.09%-8.41%`; secondary
+  `8.05%-12.99%`); AUROC is the pre-registered decision statistic.
+- Run-to-run note: an earlier run gave primary `0.786262 ± 0.006092` and
+  secondary `0.806090 ± 0.009092`; committed JSON is the main-agent verification
+  run (`0.787286` / `0.804889`). Verdict unchanged.
+- E104 remains `gate_passed=false`; E106 is a new clean-protocol test of a new
+  candidate arm, not a retroactive change to E104, and no host model is promoted.
 
 ## 5. Constraints
 

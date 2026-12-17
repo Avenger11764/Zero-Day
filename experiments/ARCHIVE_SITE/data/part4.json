@@ -454,5 +454,49 @@
       ]
     ],
     "simple": "The plain system-call count baseline was still the best single host detector. The two weaker neural and count models were good at different attack families, so we combined their scores using only normal validation traffic to set the scale. The combination climbed to 0.8335, clearly above the 0.7949 baseline, and every one of the four seeds improved. But it is a combination, not a standalone neural model: E104's standalone gate is still failed, and combining scores actually lowered the calibrated detection rate compared with the LSTM alone. So this is real evidence of complementarity, not a reason to rewrite the earlier negative."
+  },
+  {
+    "id": "E106",
+    "name": "The LSTM-VAE's clean-gate retest fails at the matched budget",
+    "phase": 7,
+    "verdict": "NEGATIVE",
+    "one_line": "At the matched 20-epoch budget the LSTM-VAE scores 0.7873 macro AUROC, below the 0.7949 unigram baseline; the 30-epoch sensitivity arm passes but is pre-registered non-deciding and pins to the grid edge.",
+    "what": "E101 gave the LSTM-VAE a higher split-protocol result than the plain LSTM AE, but that protocol let validation attacks pick the best epoch, used a 30-epoch budget, and reported pooled AUROC. E106 asks the clean question under the exact E104 held-out-family protocol: train on 833 benign traces only, select the epoch and threshold using benign validation traces only, then score all 746 attacks family by family. The pre-registered PRIMARY arm uses 20 epochs to match E104 Option B's plain LSTM AE, and uses the lowest mean benign reconstruction CE on the first 2,186 benign validation traces for epoch selection. The 30-epoch arm matching E101's budget is pre-registered as sensitivity only and cannot decide the verdict. Under the primary rule the LSTM-VAE scores 0.787286 +/- 0.008286 macro AUROC, below the fresh unigram baseline 0.794858, so the clean gate fails. The 30-epoch sensitivity arm scores 0.804889 +/- 0.006526, above the baseline, but all four of its best epochs sit at the grid edge (29/30), so its budget is truncated, not converged. E104's historical standalone-neural gate remains failed and E106 changes nothing about it.",
+    "example": "Fresh unigram baseline: 0.794858 macro AUROC (bit-identical to E104). PRIMARY 20-epoch LSTM-VAE: 0.787286 +/- 0.008286 macro AUROC, macro PR-AUC 0.100730 +/- 0.009015, calibrated macro TPR 5.95% +/- 2.86%, benign FPR 1.0064%; per-seed AUROC 0.798580, 0.787776, 0.787616 and 0.775172, and all four best epochs are 19/20 (grid edge). SECONDARY 30-epoch sensitivity: 0.804889 +/- 0.006526 macro AUROC, PR-AUC 0.119890 +/- 0.005823, calibrated TPR 11.66% +/- 2.09%; per-seed AUROC 0.812201, 0.808504, 0.804121 and 0.794730, all four best epochs 29/30 (grid edge). The primary arm also trails E104's plain LSTM AE reference (0.791779 +/- 0.009721) at the same 20-epoch budget. A first run of the script gave primary 0.786262 and secondary 0.806090; the committed verification run gives the numbers above and the verdict is unchanged. E101's split-protocol 0.8258 is pooled test AUROC with attack-labelled epoch selection and is not a clean gate number.",
+    "path": {
+      "chosen": "Pre-register a clean-protocol test of the LSTM-VAE under the exact E104 protocol: a PRIMARY 20-epoch arm budget-matched to E104 Option B and a SECONDARY 30-epoch sensitivity arm matching E101's budget. Select the epoch by lowest mean benign reconstruction CE on the first 2,186 benign validation traces only, restore the best state, evaluate with deterministic mu decoding, set the threshold at the 99th percentile of all 4,372 benign validation scores, and require the PRIMARY 4-seed mean macro AUROC to beat the fresh unigram baseline.",
+      "why": "E101's split-protocol VAE result let validation attacks choose the epoch, used a different 30-epoch budget, and sat at the grid edge, so it could not answer whether the VAE is a better standalone host detector. Matching E104's clean protocol and 20-epoch budget gives a fair test against both the unigram baseline and the plain LSTM AE. Pre-registering the 30-epoch arm as sensitivity-only prevents a higher but truncated number from being cherry-picked as the verdict.",
+      "rejected": [
+        {
+          "claim": "The 30-epoch VAE beats the baseline, so the clean gate passes.",
+          "test": "Check the pre-registered primary arm and the grid-edge rule.",
+          "result": "Rejected. The verdict is fixed by the primary 20-epoch arm (0.787286 < 0.794858), which fails. The 30-epoch arm (0.804889) was pre-registered as sensitivity-only and all four best epochs sit at the grid edge (29/30), so its budget is truncated and it cannot decide the gate."
+        },
+        {
+          "claim": "E106 retroactively changes E104's gate result.",
+          "test": "Read E104's gate rule and historical record.",
+          "result": "Rejected. E104 remains gate_passed=false for its SAE and LSTM AE arms. E106 is a new clean-protocol test of the LSTM-VAE candidate; it also fails at primary and no host model is promoted."
+        },
+        {
+          "claim": "E101's 0.8258 test AUROC is the VAE's clean held-out result.",
+          "test": "Compare protocols and aggregation.",
+          "result": "Rejected. E101 used the split protocol with attack-labelled epoch selection and pooled AUROC; E106 uses benign-only selection, all 4,372 benign validation traces, all 746 attacks and macro AUROC. They are not comparable; E106's clean primary number is 0.787286."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ code changed. E106 adds a self-contained experiment script, raw JSON and README in experiments/E106_host_lstm_vae_clean_gate/; it reuses the LSTMVAE architecture, sequence helpers and E104/E105 protocol/metric code unchanged. No checkpoints are written.",
+    "nums": [
+      ["Unigram baseline", 0.794858],
+      ["E104 LSTM AE", 0.791779],
+      ["E106 LSTM-VAE 20 ep", 0.787286]
+    ],
+    "simple": "We tested the variational version of the sequence model on the same clean held-out test used for the earlier autoencoder. At a fair, matched 20-epoch training budget it scored 0.7873, below the 0.7949 counting baseline, so the primary test failed. Training it longer for 30 epochs pushed it above the baseline to 0.8049, but that arm was declared a sensitivity check only before the run, and all four runs were still improving at the last epoch -- a truncated budget, not a converged result. So the honest verdict stays negative for the primary test, E104's earlier gate result is unchanged, and nothing is promoted."
   }
 ]

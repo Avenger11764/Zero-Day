@@ -2,6 +2,23 @@
 
 Append-only log of what changed and why. **Pull, then read the top of this file.**
 
+## 2026-12-17 — Clean-gate LSTM-VAE (E106): 20-epoch primary fails; 30-epoch sensitivity passes numerically but is non-deciding and edge-truncated
+
+**Author:** Deep (Person B — Detection Modeling), integrated on `main` (E106 implemented with MiMo V2.6 `opencode/mimo-v2.6-flash-free` coding sub-agent; reviewed, re-run and documented by main agent)
+
+### What changed
+* **E106 `E106_host_lstm_vae_clean_gate`** (NEGATIVE, primary gate NOT met): added `experiments/E106_host_lstm_vae_clean_gate/exp_e106_host_lstm_vae_clean_gate.py`, raw `exp_e106_host_lstm_vae_clean_gate.json`, and `README.md`. Separate pre-registered clean-protocol test under the exact E104 held-out-family protocol (833 benign train; all 4,372 `val_benign`; all 746 attacks across 6 families; benign-only epoch selection on first 2,186 benign val traces by lowest mean reconstruction CE; threshold 99th percentile of all 4,372 benign val scores, `>=`; deterministic μ evaluation; seeds 0-3; mean ± ddof=0 std). Does not modify E104 or E105.
+* **Pre-registered arms:** PRIMARY = 20-epoch LSTM-VAE budget-matched to E104 Option B and decides the gate (`mean macro AUROC > fresh unigram 0.7948576439762051`); SECONDARY = 30-epoch sensitivity (E101 budget), cannot decide the verdict. Fresh unigram reproduced bit-identically to E104 (`|diff|=0`, `matched=true`).
+* **Results (committed run, CUDA torch 2.11.0+cu128, wall 110.6 s):** PRIMARY 20-epoch macro AUROC **0.787286 ± 0.008286** (per-seed 0.798580 / 0.787776 / 0.787616 / 0.775172), below unigram 0.794858 (deficit −0.007572) and below E104 plain LSTM AE 0.791779 ± 0.009721; macro PR-AUC 0.100730 ± 0.009015; macro calibrated TPR 5.95% ± 2.86%; benign FPR 1.0064%; best epochs 19/20 in 4/4 seeds (grid edge). `primary_passed=false`, `gate_passed=false`.
+* **Secondary sensitivity:** 30-epoch macro AUROC **0.804889 ± 0.006526** (per-seed 0.812201 / 0.808504 / 0.804121 / 0.794730), above unigram (+0.010031), macro PR-AUC 0.119890 ± 0.005823, calibrated TPR 11.66% ± 2.09%; but pre-registered sensitivity-only and best epochs 29/30 in 4/4 seeds (grid edge, truncated budget) → cannot decide and is not a gate pass.
+* **Run-to-run note:** first run gave PRIMARY 0.786262 ± 0.006092 and SECONDARY 0.806090 ± 0.009092; committed JSON is the main-agent verification run above. Verdict unchanged; README documents both.
+* **Scope/caveat:** E104 remains authoritative and `gate_passed=false`; E106 is a new clean-protocol test of a new candidate arm, does not retroactively change E104, and promotes no host model. E101's split-protocol 0.8258 is pooled test AUROC with attack-labelled epoch selection and must not be quoted as a clean held-out gate result. No shipped `detection/` or `capture/` code changed.
+* **Docs/archive integration:** updated `experiments/README.md` TOC/scoreboard to 106 experiments / 38 PASS / 30 NEGATIVE; added E106 to `experiments/ARCHIVE_SITE/data/part4.json`, updated phase 7 lane in `build.py` to E96–E106, regenerated `index.html` and E01-E106 pages (106 pages + index); updated `docs/HOST_PILLAR_RESEARCH.md` and `docs/report/Chapter_Model_Evaluation.md` (now 28 viva Q&A) with the E106 result, caveat and evidence index.
+
+### Results and verification
+* E106 run on DEEP-PC (CUDA, torch 2.11.0+cu128): wall 110.6 s; JSON parse and summary mean/std validated; fresh unigram bit-identical to E104. Full test suite on 2026-12-17: `python -m pytest tests -q` → **45 passed** (no `data/`, `venv/` or `Knowledge/` committed).
+* Host headline unchanged: network pillar remains positive (0.9996 ± 0.0001); host standalone neural gate remains failed (E104; E106 primary also fails); E105 remains complementarity-only (0.8335 macro AUROC) and E106 is negative at primary.
+
 ## 2026-12-17 — Host complementarity fusion (E105): unigram + LSTM rank-average beats baseline; standalone E104 gate remains failed
 
 **Author:** Deep (Person B — Detection Modeling), integrated on `main` (E105 implemented with MiMo V2.6 `opencode/mimo-v2.6-flash-free` coding sub-agent; reviewed, re-run and documented by main agent)

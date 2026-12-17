@@ -19,7 +19,7 @@ the report without it.
 
 ### Read the archive as a website
 
-**[ARCHIVE_SITE/](ARCHIVE_SITE/)** renders all 105 experiments as a browsable site —
+**[ARCHIVE_SITE/](ARCHIVE_SITE/)** renders all 106 experiments as a browsable site —
 one page each, written for a reader outside the field. Open
 `ARCHIVE_SITE/index.html` directly in a browser; no server or build step needed.
 
@@ -139,6 +139,7 @@ is worth more than a missing one.
 | [E103](E103_host_drift_monitor/) | Host rolling-mean drift wiring; synthetic +0.06 shift alarms | PASS | 2026-12-16 | script, JSON | — |
 | [E104](E104_host_heldout_gate/) | Clean held-out-family gate: SAE & LSTM AE fail vs unigram | NEGATIVE | 2026-12-16 | script, JSON | — |
 | [E105](E105_host_fusion/) | Benign-calibrated unigram+LSTM fusion; complementarity pass vs baseline | PASS | 2026-12-17 | script, JSON | — |
+| [E106](E106_host_lstm_vae_clean_gate/) | Clean-gate LSTM-VAE: 20-epoch primary fails; 30-epoch sensitivity at grid edge | NEGATIVE | 2026-12-17 | script, JSON | — |
 
 ### Cross-cutting — methods, controls, and the pre-branch record
 
@@ -238,9 +239,9 @@ that turned out to be stale.
 
 ## Scoreboard
 
-**38 PASS · 29 NEGATIVE · 14 PARTIAL · 8 WITHDRAWN · 8 CONTROL · 6 AUDIT · 1 BUG · 1 INFRA**
+**38 PASS · 30 NEGATIVE · 14 PARTIAL · 8 WITHDRAWN · 8 CONTROL · 6 AUDIT · 1 BUG · 1 INFRA**
 
-The NEGATIVE count is a feature. Failed ideas stay visible rather than being deleted — including the rebuilt host pillar, where the clean Week-8 held-out gate failed honestly against a unigram baseline (E104). Knowing that is worth more than only recording successes. E105 later adds a separate two-arm complementarity pass (`0.8335` macro AUROC) without changing E104's standalone negative.
+The NEGATIVE count is a feature. Failed ideas stay visible rather than being deleted — including the rebuilt host pillar, where the clean Week-8 held-out gate failed honestly against a unigram baseline (E104). Knowing that is worth more than only recording successes. E105 later adds a separate two-arm complementarity pass (`0.8335` macro AUROC) without changing E104's standalone negative. E106 then tests the LSTM-VAE under the same clean protocol: the matched 20-epoch primary fails (`0.7873` < `0.7949`), while the 30-epoch sensitivity arm is above baseline (`0.8049`) but pre-registered as non-deciding and pins to the grid edge in 4/4 seeds, so it cannot decide a pass.
 
 ## What the archive changed about the project
 
