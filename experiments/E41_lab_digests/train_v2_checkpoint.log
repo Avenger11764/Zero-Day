@@ -1,8 +1,0 @@
-Filtered to BENIGN: 529918/529918 flows
-Built 487 graphs (feature_set=v2, in_dim=19)
-  epoch   0 | loss 0.005277
-  epoch  40 | loss 0.000256
-  epoch  80 | loss 0.000204
-  epoch 120 | loss 0.000212
-  epoch 160 | loss 0.000199
-Saved -> detection\gnn_autoencoder_v1_logscale_v2.pt  (final loss 0.000171)
