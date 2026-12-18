@@ -908,5 +908,64 @@
     ]
   ],
   "simple": "We tested the strongest published host system-call method in our literature table: position-specific scoring, which scores where each syscall occurs in the call list and combines content and structure. We fixed every ambiguity in advance, trained only on normal traces, and evaluated on the same clean held-out families as our other host experiments. It did not work here. Combined CoAD scored 0.599, well below the simple counting baseline's 0.795 and far below our best existing subspace/fusion results around 0.854-0.864. Using the paper's own threshold rule flagged about 89% of attacks, but also 77% of normal validation traces, so it was not usable at a low false-alarm rate. This does not prove the published paper wrong - its authors used a different normal-data cross-validation split and our implementation had to choose a finite floor where their equations use negative infinity - but under our clean protocol this method is a clear negative, nothing is promoted, and the earlier plateau and negative gate remain unchanged."
-}
+},
+  {
+    "id": "E114",
+    "name": "Real rich host telemetry passes a narrow macro gate, driven by one scenario",
+    "phase": 7,
+    "verdict": "PASS",
+    "one_line": "A pre-registered LID-DS 2021 rich-telemetry test passes its strict macro-AUROC gate (0.6795 vs 0.6622 unigram) but the gain is entirely CVE-2012-2122; rich loses on three of four scenarios and macro PR-AUC/tail recall/FPRs worsen.",
+    "what": "E104-E113 diagnosed the host bottleneck as data/features: ADFA-LD has only syscall names, so the rich dimensions are constants and same-split epoch/fusion/threshold changes plateaued. E114 tests real rich Linux telemetry on public LID-DS 2021, using the four smallest of 15 official scenario archives fixed before scoring (CVE-2014-0160, CVE-2012-2122, Bruteforce_CWE-307, CVE-2020-23839). Prior repo LID-DS experiments E58/E60/E62/E63 read unpaired .sc lines as syscall-name tokens and labeled whole exploit recordings; E114 instead parses .sc fields, pairs entry/exit lines FIFO by (thread_id, syscall_name) into logical syscalls, cuts non-overlapping 64-event windows, and labels pure benign/pure attack around metadata exploit[0].absolute, discarding mixed windows. Benign training fits vocabularies and detectors only; validation supplies the 99th-percentile threshold and primary negative pool; attack labels are evaluation-only. The 128-D vector adds bigram, process-name, process/thread-context, arguments/paths/security, return/error and timing features to the 50-D unigram prefix; baseline uses BenignSubspaceAnomalyDetector(k=8), rich k=16, three deterministic repeats. No production code or frozen schema changed.",
+    "example": "Data: 4,626 recordings, 65,945,580 completed logical events, 199,503 unmatched exits retained with zero duration, 341,764 entry-only events dropped, zero malformed lines; windows 155,268 train / 37,393 validation / 588,339 test-normal / 26,964 pre-attack / 219,695 attack / 491 mixed discarded. Benign-training vocab: 59 distinct syscalls, 2,057 bigrams, 3 process names (apache2, mysqld, <NA>). PRIMARY rich_128 macro AUROC 0.679546 vs unigram_50 0.662213 (delta +0.017334), three repeats bit-identical; non-unigram 78-D diagnostic 0.669054 (+0.006841 vs unigram). Per-scenario rich vs unigram: CVE-2014-0160 0.579422 vs 0.617953 (-0.038532; only 97/121 attack recordings have a pure-attack window; 650 attack windows); CVE-2012-2122 0.687144 vs 0.547063 (+0.140081; 190,540 windows); Bruteforce_CWE-307 0.825057 vs 0.850670 (-0.025613; 15,991); CVE-2020-23839 0.626562 vs 0.633164 (-0.006602; 12,514). Rich macro PR-AUC 0.481190 vs 0.501217, macro TPR@val99 7.2208% vs 8.1429%, test-normal FPR 1.0113% vs 0.8317%, pre-attack FPR 2.1176% vs 1.1645%, threshold 0.000817047 vs 0.000798287. Wall 900.0 s (vocab 32.2, build 833.0, eval 34.8).",
+    "path": {
+      "chosen": "Leave ADFA-LD, pre-register a four-scenario LID-DS 2021 rich-telemetry protocol with 64-event logical windows, benign-only vocabulary/detector fitting, metadata attack-time segmentation and a strict rich_128 macro-AUROC > unigram_50 gate, and report the narrow PASS with every caveat exposed.",
+      "why": "E109-E113 showed more epoch/fusion/threshold tuning on ADFA-LD reached a plateau while its process/argument/return/thread/timing fields are constants. Public LID-DS 2021 has real rich host telemetry (process names, syscall arguments/paths, return values/errno, thread IDs and timing) and is large enough for a genuinely new data/feature test; selecting the four smallest archives kept the experiment reproducible while pinning all choices before scoring.",
+      "rejected": [
+        {
+          "claim": "Rich telemetry broadly improves every LID-DS scenario.",
+          "test": "Compare per-scenario rich_128 and unigram_50 AUROC under the fixed protocol.",
+          "result": "Rejected. Rich wins only on CVE-2012-2122 (+0.140081) and loses on CVE-2014-0160 (-0.038532), Bruteforce_CWE-307 (-0.025613) and CVE-2020-23839 (-0.006602); the macro gain is an average of one large win and three losses."
+        },
+        {
+          "claim": "The rich 128-D arm is operationally superior at the benign-99th threshold.",
+          "test": "Compare macro PR-AUC, calibrated TPR and test-normal/pre-attack FPRs at the fixed threshold.",
+          "result": "Rejected. Rich has lower macro PR-AUC (0.481190 vs 0.501217), lower macro TPR@val99 (7.2208% vs 8.1429%) and higher test-normal FPR (1.0113% vs 0.8317%) and pre-attack FPR (2.1176% vs 1.1645%); the PASS is ranking-only on macro AUROC."
+        },
+        {
+          "claim": "The gain comes only from the 50-D unigram prefix, not from rich fields.",
+          "test": "Evaluate columns 50-127 alone (non-unigram 78-D diagnostic, k=16).",
+          "result": "Partially rejected as an explanation but not a rescue. The 78-D diagnostic reaches macro AUROC 0.669054 (+0.006841 vs unigram), so rich fields carry some macro signal, but it also wins only on CVE-2012-2122 (+0.162915) and loses on the other three; full 128-D reaches 0.679546."
+        },
+        {
+          "claim": "E114 is an operational or ADFA-LD gate pass.",
+          "test": "Compare protocol scope, absolute AUROC, correlated windows and production artifacts.",
+          "result": "Rejected. E114 uses four of 15 scenarios, offline pooled windows (correlated within recordings), only three victim-container process names and summary argument features; absolute AUROC 0.680 is below the ADFA-LD clean plateau 0.854-0.865. It changes no ADFA-LD gate, frozen schema, checkpoint or production path and promotes no model."
+        }
+      ]
+    },
+    "code": {
+      "changed": false,
+      "file": "",
+      "before": "",
+      "after": "",
+      "why": ""
+    },
+    "code_note": "No shipped detection/ or capture/ code changed. E114 adds a self-contained preregistration, script, raw JSON and README under experiments/E114_host_lid_ds_rich_telemetry/; it reuses BenignSubspaceAnomalyDetector from detection/host_held_out_protocol.py unchanged. LID-DS archives remain local/untracked under data/host_telemetry/lid_ds/ (never committed); no checkpoints or production artifacts are written.",
+    "nums": [
+      ["E114 rich_128 macro AUROC", 0.679546],
+      [
+        "E114 unigram_50 macro AUROC",
+        0.662213
+      ],
+      [
+        "E114 rich delta vs unigram",
+        0.017334
+      ],
+      [
+        "E114 non-unigram 78-D macro AUROC",
+        0.669054
+      ]
+    ],
+    "simple": "We left the old ADFA-LD dataset and tested real Linux host telemetry from LID-DS 2021: process names, syscall arguments and paths, return values, thread IDs and timing, grouped into fixed 64-syscall windows. All fitting used normal training data only, and the test was fixed in advance. The full rich model scored 0.680 macro AUROC versus 0.662 for simple syscall counts, so it passed the pre-registered gate. That headline hides a lot: the entire gain came from the MySQL CVE-2012-2122 scenario; on the other three scenarios the rich model was worse. It also had lower PR-AUC and lower calibrated attack detection, and raised false alarms on normal and pre-attack windows. So rich telemetry shows a narrow ranking signal in one scenario, not a working detector; meanwhile absolute performance is far below our best ADFA-LD numbers, no model is promoted, and earlier gates are unchanged."
+  }
 ]

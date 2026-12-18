@@ -6,7 +6,9 @@ Full model-evaluation handoff: [`docs/report/Chapter_Model_Evaluation.md`](repor
 ## 1. Current state (measured, honest — supersedes the 2026-11-27/12-11 notes)
 
 The branch host numbers were rebuilt from scratch under the frozen 128-D feature
-contract and are now recorded in numbered experiments **E96–E113**:
+contract and are now recorded in numbered experiments **E96–E114** (E96–E113
+are the ADFA-LD clean/split host record; E114 is a separate LID-DS 2021 rich
+host-telemetry data/feature test):
 
 - **128-D SAE rebuilt (E96, 4 seeds, bottleneck 4/8):** val AUROC
   `0.7262 ± 0.0061`, test AUROC `0.7448 ± 0.0062` at threshold `0.2423 ± 0.0017`
@@ -199,6 +201,26 @@ contract and are now recorded in numbered experiments **E96–E113**:
   split and optional average-length segmentation differ), same-split only, no
   promotion; E104/E106/E107 remain failed gates, E109/E111 keep their scopes,
   E112 remains PARTIAL.
+- **LID-DS 2021 rich host-telemetry gate (E114, 2026-12-18, PASS — narrow,
+  one-scenario-driven ranking only; no promotion):** separate pre-registered
+  data/feature test on the four smallest official LID-DS 2021 scenario archives
+  (`CVE-2014-0160`, `CVE-2012-2122`, `Bruteforce_CWE-307`, `CVE-2020-23839`;
+  4,626 recordings, 65,945,580 completed logical syscalls, 219,695 pure-attack
+  windows) with 64-event logical-syscall windows, FIFO `(thread_id,
+  syscall_name)` entry/exit pairing and attack-time segmentation. The
+  benign-only 128-D experimental vector adds process names, arguments/paths,
+  return values/errno, thread context and timing to the 50-D unigram prefix.
+  PRIMARY `rich_128` (k=16) macro AUROC **`0.679546`** vs `unigram_50` (k=8)
+  **`0.662213`** (`+0.017334`; three repeats bit-identical) ->
+  `gate_passed=true`. **Narrow caveat:** the gain is entirely
+  `CVE-2012-2122` (`0.687144` vs `0.547063`, `+0.140081`); rich loses on
+  `CVE-2014-0160` (`-0.038532`), `Bruteforce_CWE-307` (`-0.025613`) and
+  `CVE-2020-23839` (`-0.006602`). Macro PR-AUC `0.481190` vs `0.501217`,
+  macro calibrated TPR `7.22%` vs `8.14%`, test-normal FPR `1.0113%` vs
+  `0.8317%`, pre-attack FPR `2.1176%` vs `1.1645%`. The non-unigram 78-D
+  diagnostic macro AUROC `0.669054` also beats unigram macro by `+0.006841`
+  but again only via `CVE-2012-2122`. Same-data offline window-level PASS only;
+  no production/frozen-schema promotion; E104–E113 unchanged.
 - **153-D count-vector AE path (E23, Week 5):** `0.7768 ± 0.0050` vs HMM
   `0.7217` on its own feature path; reference only. No 128-D evasion harness
   coverage.
@@ -298,12 +320,20 @@ contract and are now recorded in numbered experiments **E96–E113**:
   thresholds flag `77.45%` of benign validation traces at `89.32%` macro attack
   detection. Clean-protocol method test only (disclosed adaptation, not author
   code), no promotion (`docs/HOST_PILLAR_RESEARCH.md` section 4m).
+- E114 moves to public LID-DS 2021 rich host telemetry (four smallest official
+  scenarios; process names, arguments/paths, return values/errno, thread IDs
+  and timing; 64-event logical windows): `rich_128` macro AUROC `0.679546` vs
+  `unigram_50` `0.662213` -> narrow pre-registered PASS, but the gain is
+  entirely `CVE-2012-2122`; rich loses on three scenarios, macro PR-AUC/TPR
+  fall and benign FPRs rise. Same-data offline ranking only, no promotion
+  (`docs/HOST_PILLAR_RESEARCH.md` section 4n).
 
 ### 3b. Improve 128-D features (frozen contract)
 - The derived context/timing/ret defaults were reverted to frozen constants.
   ADFA-LD cannot supply process/args/return/timing, and invented derived values
-  invalidated split hashes. Feature work requires rich eBPF/Linux traces, not
-  fabricated ADFA defaults.
+  invalidated split hashes. Feature work requires rich eBPF/Linux traces
+  (E114's offline public LID-DS rich telemetry is the first data/feature test),
+  not fabricated ADFA defaults.
 - Adding entropy/sequence-length/unique-syscall features is possible only as a
   new feature-vector version, not inside the frozen v3.0 schema.
 
@@ -319,6 +349,9 @@ contract and are now recorded in numbered experiments **E96–E113**:
 - Requires Linux + BCC + kernel headers (Linux VM or WSL2).
 - The mock trace (`host_attack_scenario.py`) is a synthetic rich-record
   alternative, not a zero-day dataset.
+- Public pre-captured LID-DS 2021 rich telemetry is now tested in E114 as an
+  offline alternative (4 scenarios; data untracked); live eBPF capture on
+  DEEP-PC remains unavailable.
 
 ## 4. Recommended next steps (priority order)
 
@@ -333,7 +366,9 @@ contract and are now recorded in numbered experiments **E96–E113**:
    diagnostic (`PARTIAL`), not a standalone gate pass or promotion. E113 is a
    separate clean-protocol method test of published position-specific scoring /
    CoAD and is `NEGATIVE` (`0.5992` vs unigram `0.7949`); it likewise changes no
-   gate and promotes nothing.
+   gate and promotes nothing. E114's separate LID-DS 2021 rich-telemetry test
+   passes only its narrow macro gate (`0.679546` vs `0.662213`), driven by
+   `CVE-2012-2122`, and promotes nothing.
 2. **Richer data first** — the remaining gap is features. E112 tested benign
    example quantity directly with nested subsets `n=104-833` and found a
    mixed `PARTIAL` curve: `417 -> 833` deltas are `+0.0055` (subspace) and
@@ -342,7 +377,10 @@ contract and are now recorded in numbered experiments **E96–E113**:
    and reverses on the last step (`625 -> 833 -0.0010`). More benign traces of
    the same ADFA-LD syscall-name kind are not supported as the main lever;
    eBPF/Linux traces with return values, process names, thread IDs and timing
-   are the main fix.
+   remain the fix. E114 is a first offline public-data test of rich LID-DS 2021
+   telemetry: a narrow macro-gate PASS (`0.679546` vs unigram `0.662213`) but
+   one-scenario-driven, with lower PR-AUC/tail TPR and higher benign FPRs; rich
+   telemetry is not yet an operational fix, and live eBPF remains untested.
 3. **Fusion operating point is plateaued on this split (E108-E112 done):**
    E108 opened rank-max fusion (`0.8599`), E109 raised the subspace arm
    (`0.8549`), E110 fused it with the fixed-120-epoch VAE (`0.8643`), and E111
@@ -357,7 +395,10 @@ contract and are now recorded in numbered experiments **E96–E113**:
    negative). E113's clean-protocol test of the published position-specific
    scoring / CoAD method is also `NEGATIVE` (`0.5992` vs unigram `0.7949`), so
    neither more same-kind data nor that published scoring family is the fix on
-   this split; richer telemetry or a new independent protocol remains the path.
+   this split; E114's separate public LID-DS rich-telemetry test is only a
+   narrow one-scenario ranking PASS with weaker tail/FPR metrics, so a new
+   independent protocol, fuller/deployment telemetry and operational validation
+   remain the path.
 4. **Longer-budget VAEs and convergence (E107/E110/E111/E112 done):** E107 gave the
    same LSTM-VAE `MAX_EPOCHS=120` with benign-only early stopping; its 4-seed
    mean macro AUROC `0.819835 ± 0.004947` beats unigram `0.794858`, but only
@@ -381,8 +422,9 @@ contract and are now recorded in numbered experiments **E96–E113**:
    disclosed finite floor and max-length single-pass structure PWM, not an exact
    author-code replication; the paper's ten-fold-CV split and optional
    average-length segmentation remain untested. Replicating those details is
-   possible but lower priority than richer telemetry/a new independent protocol
-   given the size of the gap (`-0.1957` vs unigram).
+   possible but lower priority than a new independent protocol/deployment
+   validation and fuller rich telemetry (E114 narrow result) given the size of
+   the gap (`-0.1957` vs unigram).
 6. **Host drift calibration** — E103 is a wiring/saturation gauge only; calibrate
    a relative threshold on deployment host traffic before operational use.
 
@@ -877,10 +919,87 @@ subspace sensitivity) cannot decide the verdict.
   environments,” *Computers & Security* **158** (2025) 104613,
   https://doi.org/10.1016/j.cose.2025.104613.
 
+## 4n. LID-DS 2021 rich host telemetry (E114, 2026-12-18) — PASS on the pre-registered macro gate (narrow, one-scenario-driven; no promotion)
+
+- **Question:** ADFA-LD has only syscall names, so E96–E113's rich context/
+  argument/return/timing dimensions are constant and same-split epoch, fusion
+  and threshold changes plateaued around `0.864–0.865`. Do real rich Linux host
+  telemetry fields — process names, syscall arguments/paths, return values/
+  errno, thread IDs and timing — carry detection signal beyond syscall-name
+  unigram frequencies under a benign-only subspace detector?
+- **Data (new to repo vs prior LID-DS):** official LID-DS 2021 Proton Drive
+  share (15 scenario zips); the four smallest archives fixed before scoring:
+  `CVE-2014-0160` (391.91 MB, 1,150 recordings), `CVE-2012-2122` (677.70 MB,
+  1,152), `Bruteforce_CWE-307` (1.26 GB, 1,177) and `CVE-2020-23839` (1.39 GB,
+  1,147); next smallest is `CWE-89-SQL-injection` at 3.68 GB. Total 4,626
+  recordings, 65,945,580 completed logical events, 199,503 unmatched exits,
+  341,764 entry-only events dropped, zero malformed lines. Prior repo LID-DS
+  E58/E60/E62/E63 used unpaired `.sc` lines as syscall-name tokens on
+  `CVE-2014-0160`/`CVE-2012-2122` and labeled whole exploit recordings; E114 is
+  a different rich-telemetry, entry/exit-paired, timestamp-segmented protocol
+  including two new archives and raw recording directories.
+- **Fixed protocol:** `.sc` format `timestamp_ns uid pid process_name
+  thread_id syscall_name direction params`; FIFO pairing per `(thread_id,
+  syscall_name)` (exit timestamp, clamped duration, entry params overridden by
+  exit, unmatched exits retained with zero duration). Non-overlapping 64-event
+  logical windows per recording, trailing partial dropped. Labels: benign for
+  `training`/`validation`/`test/normal`; for `exploit:true` attack recordings
+  using metadata `exploit[0].absolute`, pure benign if last event `< attack_ns`,
+  pure attack if first event `>= attack_ns`, mixed discarded. No attack labels
+  in vocabulary fitting, detector fitting, scaling or thresholds. 128-D vector
+  (clipped `[0,1]`): top-49 unigram + OOV (50, baseline prefix), top-14
+  bigram + OOV (15), top-11 process name + OOV (12), process/thread context
+  (10), arguments/security (15), return/error (12), timing (14). Vocab fit only
+  on 841 benign training recordings: 59 distinct syscalls, 2,057 bigrams, 3
+  process names (`apache2`, `mysqld`, `<NA>`). Pooled windows: 155,268 train,
+  37,393 validation, 588,339 test-normal, 26,964 pre-attack, 219,695 attack;
+  491 mixed windows discarded.
+- **Gate:** baseline `BenignSubspaceAnomalyDetector(k=8, metric="mse")` on the
+  50-D prefix; rich arm same detector `k=16` on full 128-D. Threshold = 99th
+  percentile of pooled benign validation scores (`>=`). Per scenario pure
+  attack windows vs pooled benign validation windows; unweighted macro AUROC;
+  PASS iff rich macro AUROC > unigram macro AUROC (strict). Three deterministic
+  repeats; all score/metric differences `0.0`.
+- **Result — PASS, narrow:** `rich_128` macro AUROC **`0.679546`** vs
+  `unigram_50` **`0.662213`** (`+0.017334`) -> `gate_passed=true`. The gain is
+  entirely one scenario: `CVE-2012-2122` `0.687144` vs `0.547063`
+  (`+0.140081`); rich loses on `CVE-2014-0160` (`0.579422` vs `0.617953`,
+  `-0.038532`), `Bruteforce_CWE-307` (`0.825057` vs `0.850670`, `-0.025613`)
+  and `CVE-2020-23839` (`0.626562` vs `0.633164`, `-0.006602`). Rich has lower
+  macro PR-AUC `0.481190` vs `0.501217`, lower macro calibrated TPR `7.2208%`
+  vs `8.1429%`, higher test-normal FPR `1.0113%` vs `0.8317%` and higher
+  pre-attack FPR `2.1176%` vs `1.1645%` (overall attack-window TPR `20.4415%`
+  vs `21.0328%`). The non-gating non-unigram diagnostic (columns 50–127, k=16,
+  one repeat) macro AUROC is `0.669054` (`+0.006841` vs unigram), also winning
+  only on `CVE-2012-2122` (`0.709978`). Wall `900.0 s` (vocab `32.2 s`, window
+  build `833.0 s`, evaluation `34.8 s`), CPU NumPy `2.4.4` / Python `3.13.14`.
+- **Scope and caveats:** same-data offline window-level ranking PASS only; it
+  does not change E104–E113, the frozen `schemas/host_feature_vector.json`
+  contract or any production/checkpoint artifact; no model promoted. Four of 15
+  LID-DS scenarios, only three victim-container process names, summary rather
+  than raw argument tokens, correlated windows from long recordings (190,540
+  attack windows from 120 `CVE-2012-2122` recordings; only 97/121
+  `CVE-2014-0160` attack recordings contribute a pure-attack window), and
+  absolute AUROC far below the ADFA-LD clean plateau (`0.854–0.865`). The
+  `PR-AUC`/tail/FPR results show the macro ranking gain is not operational
+  superiority.
+
+| Arm | Macro AUROC | Δ vs unigram | Macro PR-AUC | Macro TPR@val99 | Test-normal FPR | Pre-attack FPR |
+|---|---:|---:|---:|---:|---:|---:|
+| `unigram_50` (k=8) | 0.662213 | — | 0.501217 | 8.1429% | 0.8317% | 1.1645% |
+| **`rich_128` (k=16)** | **0.679546** | **+0.017334** | 0.481190 | 7.2208% | 1.0113% | 2.1176% |
+| `rich_nonunigram_78` (diagnostic) | 0.669054 | +0.006841 | 0.482923 | 3.7747% | 1.0856% | 2.1844% |
+
+Raw JSON: `experiments/E114_host_lid_ds_rich_telemetry/exp_e114_host_lid_ds_rich_telemetry.json`;
+protocol: `experiments/E114_host_lid_ds_rich_telemetry/PREREGISTRATION.md`;
+details/reproduction: `experiments/E114_host_lid_ds_rich_telemetry/README.md`.
+
 ## 5. Constraints
 
 - DEEP-PC is Windows. eBPF (BCC) requires Linux.
-- ADFA-LD is the only host dataset available (5,951 traces, 833 benign train).
+- ADFA-LD is the same-victim ADFA-LD dataset used here (5,951 traces, 833
+  benign train); public LID-DS 2021 rich telemetry is now tested offline in
+  E114 (four scenarios, local/untracked, not a replacement benchmark).
 - The 128-D schema (`schemas/host_feature_vector.json`) is frozen; changes
   require a new version.
 - The host evasion harness (`run_host_evasion.py`) is 128-D only.
