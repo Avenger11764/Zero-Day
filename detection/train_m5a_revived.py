@@ -26,8 +26,8 @@ try:
 except ModuleNotFoundError:
     # shim removed in cd420f59 (audit 2026-09-20)
     from legacy.stub_detector import EXPECTED_FEATURES
-from experiments.exp_m5a_revival import (pin_canonical, flow_matrix, build_ctx,
-                                         MinMax, CtxScaler, RevivedAE, CTX_DIMS)
+from detection.exp_m5a_revival import (pin_canonical, flow_matrix, build_ctx,
+                                       MinMax, CtxScaler, RevivedAE, CTX_DIMS)
 
 OUT = Path(__file__).resolve().parent / "m5a_revived_ctx.pt"
 

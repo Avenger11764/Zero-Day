@@ -44,12 +44,9 @@ except ImportError:
     from detection.drift_monitor import DetectorDriftMonitors
 
 try:
-    from exp_m5a_revival import build_ctx, CtxScaler, RevivedAE
+    from detection.exp_m5a_revival import build_ctx, CtxScaler, RevivedAE
 except ImportError:
-    try:
-        from detection.exp_m5a_revival import build_ctx, CtxScaler, RevivedAE
-    except ImportError:
-        from experiments.exp_m5a_revival import build_ctx, CtxScaler, RevivedAE
+    from exp_m5a_revival import build_ctx, CtxScaler, RevivedAE
 
 MODEL_PATH = Path(__file__).resolve().parent / "gnn_autoencoder_v1.pt"
 # Optional logscale checkpoint (produced after A2 fix); used if present.

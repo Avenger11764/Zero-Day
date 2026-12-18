@@ -36,14 +36,9 @@ sys.path.insert(0, str(ROOT))
 from detection.graph_builder import normalize_columns, read_flows, _window_key
 
 # Import canonical training utilities to avoid drift from the training code.
-try:
-    from experiments.exp_m5a_revival import (
-        build_ctx, CtxScaler, RevivedAE, CTX_DIMS, pin_canonical, flow_matrix, MinMax,
-    )
-except ModuleNotFoundError:
-    from detection.exp_m5a_revival import (  # type: ignore[no-redef]
-        build_ctx, CtxScaler, RevivedAE, CTX_DIMS, pin_canonical, flow_matrix, MinMax,
-    )
+from detection.exp_m5a_revival import (
+    build_ctx, CtxScaler, RevivedAE, CTX_DIMS, pin_canonical, flow_matrix, MinMax,
+)
 
 log = logging.getLogger(__name__)
 
