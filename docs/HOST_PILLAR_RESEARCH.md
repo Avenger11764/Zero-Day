@@ -1,12 +1,12 @@
 # Host Pillar Research — SAE Integrity & Improvement
 
-Owner: trex2 (DEEP-PC operator). Last corrected: 2026-12-17.
+Owner: trex2 (DEEP-PC operator). Last corrected: 2026-12-18.
 Full model-evaluation handoff: [`docs/report/Chapter_Model_Evaluation.md`](report/Chapter_Model_Evaluation.md).
 
 ## 1. Current state (measured, honest — supersedes the 2026-11-27/12-11 notes)
 
 The branch host numbers were rebuilt from scratch under the frozen 128-D feature
-contract and are now recorded in numbered experiments **E96–E108**:
+contract and are now recorded in numbered experiments **E96–E111**:
 
 - **128-D SAE rebuilt (E96, 4 seeds, bottleneck 4/8):** val AUROC
   `0.7262 ± 0.0061`, test AUROC `0.7448 ± 0.0062` at threshold `0.2423 ± 0.0017`
@@ -112,6 +112,49 @@ contract and are now recorded in numbered experiments **E96–E108**:
   standalone-neural clean-gate pass and not production promotion; E104–E107
   remain unchanged. Same-split follow-up to E105, not independent validation.
   Run wall `901.9 s` (CUDA torch `2.11.0+cu128`).
+- **Full-vocabulary log1p-density subspace (E109, 2026-12-18, PASS —
+  standalone ranking only, tail weak):** same clean E104 protocol;
+  deterministic benign-train pinned vocabulary (`V=150` + UNK = 151 columns),
+  counts -> `log1p` -> row-sum normalisation,
+  `BenignSubspaceAnomalyDetector(n_components=8)` fitted on the 833 benign
+  train traces only; all four seed repeats are bit-identical. Fresh unigram
+  `0.794858` (bit-identical); E109 macro AUROC **`0.854929 ± 0.000000`**
+  (`+0.060071`, beating unigram on all six families), macro PR-AUC `0.102038`,
+  calibrated TPR **`0.75%`**, benign FPR `1.0064%`, threshold `0.003506`.
+  Gate `0.854929 > 0.794858` -> `gate_passed=true`. Feature family was
+  identified in exploratory same-split diagnostics after E108; transform,
+  `k=8` and gate fixed before formal run - same-split follow-up, not
+  independent validation. Caveat: calibrated TPR is below unigram `1.28%` and
+  PR-AUC remains below the standalone VAE (`0.1220`); ranking gain, not recall
+  dominance or production promotion.
+- **Log-density + fixed-120-epoch VAE rank-max fusion (E110, 2026-12-18, PASS
+  — fusion only, tail trade-off):** same clean protocol; benign-ECDF rank-max
+  `max(u_log, u_vae)` of E109 logdensity subspace and same-run E108-recipe
+  LSTM-VAE with fixed `MAX_EPOCHS=120` (no early stopping; 4/4 seeds 120/120;
+  best epochs 116/119/119/116, two at `119/120` literal edge; no convergence
+  claim, E107 remains NEGATIVE). Standalone VAE `0.821198 ± 0.001696` (PR
+  `0.124339 ± 0.006567`, calibrated TPR `11.73% ± 1.78%`). PRIMARY fusion
+  **`0.864337 ± 0.002096`** beats E109 `0.854929` (`+0.009408`), same-run VAE
+  (`+0.043138`) and E108 rank-max `0.859943` (`+0.004394`) -> `gate_passed=true`.
+  Fusion macro PR-AUC `0.114537 ± 0.004100`, calibrated TPR `6.43% ± 1.42%`;
+  both still trail standalone VAE. Five secondary fusions exploratory only;
+  none dominates VAE on both ranking and tail recall. PASS is fusion only, no
+  promotion.
+- **240-epoch VAE plateau check and ranking ceiling (E111, 2026-12-18, PASS —
+  fusion/plateau only, marginal over E110):** same protocol with fixed
+  `MAX_EPOCHS=240` (no early stopping; all seeds 240/240) and pre-registered
+  benign-only plateau condition (best benign-val CE epoch <=209; no new
+  minimum in final 30 epochs). Standalone VAE **`0.819509 ± 0.002491`** (PR
+  `0.127123 ± 0.007098`, calibrated TPR `10.84% ± 2.93%`), essentially flat vs
+  E108/E110. Best epochs 156/152/154/113, gaps 83/87/85/126 to ceiling ->
+  `plateau_verified=true`. PRIMARY rank-max fusion **`0.864535 ± 0.001158`**
+  beats E110 `0.864337` by only **`+0.000198`** (within seed spread; per-seed
+  deltas mixed), E109 by `+0.009606`, and same-run VAE by `+0.045026`; all four
+  gate conditions hold -> `gate_passed=true`. Fusion macro PR-AUC `0.115247 ±
+  0.005479`, calibrated TPR `6.40% ± 2.08%` still trail standalone VAE. The
+  `0.864–0.865` band is a same-split **ranking plateau/ceiling** for this
+  arm/fusion family; further epoch or fusion-rule tuning on this split is not
+  justified, no host model promoted, E107 remains NEGATIVE.
 - **153-D count-vector AE path (E23, Week 5):** `0.7768 ± 0.0050` vs HMM
   `0.7217` on its own feature path; reference only. No 128-D evasion harness
   coverage.
@@ -148,7 +191,13 @@ contract and are now recorded in numbered experiments **E96–E108**:
    held-out-family protocol: plain LSTM AE `0.7918` (E104) and matched 20-epoch
    LSTM-VAE `0.7873` (E106 primary) both fall short of `0.7949`. E106's 30-epoch
    sensitivity (`0.8049`) is above baseline but pre-registered non-deciding and
-   edge-truncated (29/30 in 4/4 seeds).
+   edge-truncated (29/30 in 4/4 seeds). E107's 120-epoch early-stop mean
+   `0.8198` beats unigram numerically but only 2/4 seeds converged, so its gate
+   failed. E109's deterministic full-vocabulary log1p-density subspace reaches
+   `0.8549` (above unigram on all six families) but calibrated TPR is only
+   `0.75%`; E110/E111 benign-calibrated rank-max fusions plateau around
+   `0.8643-0.8645` with calibrated TPR `6.4%`, still below the standalone VAE
+   (`10.8%`).
 2. **Complete information:** using return values, process names and thread IDs,
    not just syscall names, dramatically improves detection (96.8% vs ~70%).
    ADFA-LD lacks these fields.
@@ -173,6 +222,15 @@ contract and are now recorded in numbered experiments **E96–E108**:
   clean macro AUROC (complementarity PASS), above unigram `0.7949`, standalone
   VAE `0.8192` and E105 `0.8335`; operational caveat: fused calibrated TPR
   `6.03%` and PR-AUC `0.1070` remain below standalone VAE (`10.67%`, `0.1220`).
+- E109 deterministic full-vocab log1p-density subspace `0.8549` (standalone
+  ranking PASS, calibrated TPR `0.75%`), then E110 rank-max fusion with fixed
+  120-epoch VAE `0.8643 ± 0.0021` (fusion PASS, calibrated TPR `6.43%` below VAE
+  `11.73%`). E111 doubles fixed VAE budget to 240 epochs with a pre-registered
+  benign-only plateau check: all seeds plateau >=83 epochs before the ceiling,
+  fusion `0.8645 ± 0.0012` moves only `+0.0002` over E110 (within seed spread),
+  and standalone VAE is flat (`0.8195`). That is a same-split ranking plateau,
+  not operational tail dominance or production promotion; no further
+  epoch/fusion-rule tuning on this split is justified.
 
 ### 3b. Improve 128-D features (frozen contract)
 - The derived context/timing/ret defaults were reverted to frozen constants.
@@ -198,29 +256,38 @@ contract and are now recorded in numbered experiments **E96–E108**:
 ## 4. Recommended next steps (priority order)
 
 1. **Keep the Week-8 standalone gate negative.** E104 remains `gate_passed=false`;
-   E105 and E108 are separate two-arm complementarity results (`0.8335` and
-   `0.8599` macro AUROC), not retroactive standalone-neural passes and not
+   E105, E108, E110 and E111 are separate fusion/complementarity or
+   plateau-check results, not retroactive standalone-neural passes and not
    production promotions. E106's clean-gate LSTM-VAE primary arm and E107's
    epoch-resolution arm also failed their pre-registered gates, so E104 stays
-   the authoritative standalone-neural gate.
+   the authoritative standalone-neural gate. E109 passes its own deterministic
+   standalone subspace gate on ranking (`0.8549`) but has weak tail recall
+   (`0.75%`) and is not promoted.
 2. **Richer data first** — the remaining gap is features. eBPF/Linux traces with
    return values, process names, thread IDs and timing are the main fix.
-3. **Fusion operating point next (E108 done, ranking PASS):** E108 rank-max
-   fusion lifts clean macro AUROC to `0.8599 ± 0.0017` (beats both arms and E105)
-   but calibrated TPR `6.03%` and PR-AUC `0.1070` still trail the standalone VAE
-   (`10.67%`, `0.1220`). Pre-register a fusion/threshold rule that improves
-   fixed-FPR tail recall before promoting any two-arm host detector; do not
-   hide the TPR trade-off behind the AUROC gain.
-4. **Longer-budget VAEs and convergence (E107 done, negative):** E107 gave the
+3. **Fusion operating point is plateaued on this split (E108-E111 done):**
+   E108 opened rank-max fusion (`0.8599`), E109 raised the subspace arm
+   (`0.8549`), E110 fused it with the fixed-120-epoch VAE (`0.8643`), and E111
+   confirmed a plateau at `0.8645 ± 0.0012` when doubling the VAE budget to 240
+   epochs: the E110->E111 gain is only `+0.000198` (within seed spread), while
+   fusion calibrated TPR (`6.40%`) and PR-AUC (`0.1152`) still trail the
+   standalone VAE (`10.84%`, `0.1271`). Do not hide the tail trade-off behind
+   the AUROC plateau, and do not keep tuning fusion rules/thresholds/epochs on
+   this same split; a fixed-FPR gain would need a new independent protocol or
+   richer telemetry.
+4. **Longer-budget VAEs and convergence (E107/E110/E111 done):** E107 gave the
    same LSTM-VAE `MAX_EPOCHS=120` with benign-only early stopping; its 4-seed
    mean macro AUROC `0.819835 ± 0.004947` beats unigram `0.794858`, but only
    2/4 seeds early-stopped before 120, so `converged_budget=false`,
    `grid_edge_truncated=true`, and `gate_passed=false`. E107's constants are
-   fixed; any wider budget or smoothed convergence rule must be a new
-   pre-registered experiment, and the truncated mean must not be quoted as a
-   clean pass. E108 later reused the E107-recipe VAE at a pre-registered fixed
-   120 epochs (no early stopping; all seeds 120/120) for fusion only, not as a
-   convergence claim or standalone-gate pass.
+   fixed and its truncated mean must not be quoted as a clean pass. E108/E110
+   reused the recipe at fixed 120 epochs (no early stop; no convergence claim).
+   E111 pre-registered a fixed 240-epoch budget plus benign-only plateau rule:
+   all seeds ran 240/240, best epochs `156/152/154/113` (gaps `83/87/85/126`),
+   so `plateau_verified=true` and all four E111 gate conditions hold; but the
+   fusion gain over E110 is within noise and standalone VAE is flat, so E111 is
+   a ceiling/plateau result only. E107 remains NEGATIVE; further budget
+   extension on this split is not justified.
 5. **Position-specific scoring (2025 paper)** — DR 1.0 / FPR 0.017 on ADFA-LD is
    the strongest published ADFA-LD method and has not been implemented here.
 6. **Host drift calibration** — E103 is a wiring/saturation gauge only; calibrate
@@ -436,6 +503,134 @@ midranks and therefore report identical metrics.
   E108 gate deliberately had no VAE convergence requirement. Same ADFA-LD split
   as E104–E107, so this is not independent replication. Run wall `901.9 s` on
   CUDA torch `2.11.0+cu128`.
+
+## 4i. Full-vocabulary log1p-density subspace (E109, 2026-12-18) — PASS (standalone ranking only, weak tail recall)
+
+Separate deterministic clean-protocol subspace arm under the exact
+E104/E105/E106/E107/E108 contract: 833 benign train traces; all 4,372
+`val_benign` for calibration/evaluation; all 746 attacks across six families;
+no attack labels for feature fitting, detector fitting or thresholds. Pins the
+full benign-train syscall-name vocabulary (`V=150` + one UNK bin = 151
+columns), counts tokens per trace, applies `log1p`, and row-normalises by the
+sum of `log1p` counts. Fits
+`BenignSubspaceAnomalyDetector(n_components=8, metric='mse')` on benign train
+only; threshold = 99th percentile of all 4,372 benign val scores (`>=`).
+Seeds 0–3 repeat the deterministic arm bit-identically; zero spread is
+determinism, not four stochastic draws.
+
+| Arm | Macro AUROC | Macro PR-AUC | Calibrated TPR | Benign FPR | Threshold |
+|---|---|---|---|---|---|
+| Fresh unigram 50-D (bit-identical to E104/E105/E108) | 0.794858 | 0.081137 | 1.28% | 1.0064% | 0.014286 |
+| **E109 full-vocab log1p-density subspace (`k=8`)** | **0.854929 ± 0.000000** | **0.102038** | **0.75%** | 1.0064% | 0.003506 |
+
+- **Gate PASS (one condition, same standalone rule as E104):**
+  `0.854929 > 0.794858` (`+0.060071`), `gate_passed=true`. Per-family AUROC
+  beats unigram on all six families: Adduser `0.899779` vs `0.888363`,
+  Hydra_FTP `0.816251` vs `0.697203`, Hydra_SSH `0.796098` vs `0.646849`,
+  Java_Meterpreter `0.878007` vs `0.864148`, Meterpreter `0.862232` vs
+  `0.843846`, Web_Shell `0.877206` vs `0.828737`.
+- **Honest caveat:** macro calibrated TPR is only `0.75%` (5/746 attacks
+  flagged at the 1%-FPR reference), below unigram's `1.28%`; PR-AUC `0.102038`
+  improves on unigram `0.081137` but trails the E108 standalone VAE `0.121996`.
+  Ranking gain is not operational tail dominance and no model is promoted.
+- **Exploratory provenance (non-deciding):** the feature family was identified
+  in exploratory same-split diagnostics after E108; transform, `k=8` and gate
+  were fixed before the formal deterministic run. Dimension sweep
+  `k=4/6/8/10/12/14/16` gave AUROC `0.851821 / 0.850080 / 0.854929 / 0.856282 /
+  0.859720 / 0.853529 / 0.841587`; `k=12` reached `4.12%` calibrated TPR but
+  switching post hoc is rejected. Controls: top-50-frequency vocab `0.860792`,
+  sqrt density `0.847730`, unnormalised raw log1p `0.710389` (all exploratory;
+  none decides the verdict).
+- **Scope:** same-split follow-up (not independent validation); E104/E106/E107
+  remain NEGATIVE, E105/E108 remain their own complementarity passes. CPU
+  NumPy/SVD deterministic, wall `7.0 s`; no production code/checkpoints
+  changed.
+
+## 4j. Log-density + fixed-120-epoch VAE rank-max fusion (E110, 2026-12-18) — PASS (fusion only, tail trade-off, no convergence claim)
+
+Separate pre-registered follow-up under the exact E104–E109 clean protocol.
+Arm 1 is the deterministic E109 log1p-density subspace (matched `|diff|=0.0`);
+Arm 2 is the same-run E108/E110-recipe LSTM-VAE with a fixed `MAX_EPOCHS=120`
+budget and no early stopping (all seeds 120/120; best epochs `116/119/119/116`,
+two at the literal `119` grid edge). Per-arm benign-ECDF midranks are fitted on
+all 4,372 benign val scores only; PRIMARY = rank-max `max(u_log, u_vae)`,
+threshold = 99th percentile of fused benign val scores (`>=`). Pre-registered
+gate requires fusion mean macro AUROC > E109 committed `0.854929`, > same-run
+standalone VAE mean, and > E108 committed rank-max `0.859943`.
+
+| Arm / fusion | Macro AUROC | Macro PR-AUC | TPR@1% FPR | Calibrated TPR | Benign FPR |
+|---|---|---|---|---|---|
+| Fresh unigram 50-D | 0.794858 | 0.081137 | 1.28% | 1.28% | 1.0064% |
+| E109 log1p-density subspace | 0.854929 | 0.102038 | 0.75% | 0.75% | 1.0064% |
+| E110 standalone fixed-120-ep LSTM-VAE | 0.821198 ± 0.001696 | 0.124339 ± 0.006567 | 11.70% ± 1.75% | 11.73% ± 1.78% | 1.0121% ± 0.0099% |
+| **E110 PRIMARY rank-max fusion** | **0.864337 ± 0.002096** | 0.114537 ± 0.004100 | 6.29% ± 1.39% | 6.43% ± 1.42% | 1.0236% ± 0.0297% |
+
+- **Gate PASS (all three conditions true):** fusion beats E109 `+0.009408`,
+  same-run standalone VAE `+0.043138`, and E108 `+0.004394`; `gate_passed=true`.
+  Per-seed fusion AUROC `0.864853 / 0.865457 / 0.866231 / 0.860807`.
+- **Tail caveat:** fusion PR-AUC `0.114537` and calibrated TPR `6.43%` (TPR@1%
+  `6.29%`) trail the same-run standalone VAE (`0.124339`, `11.73%`). Rank-max
+  wins macro ranking across all arms/references, not the 1%-tail operating
+  point; PASS is fusion complementarity only, not standalone-neural pass or
+  promotion.
+- **Secondary exploratory (non-deciding):** rank-average `0.861243` (PR
+  `0.127356`, TPR `5.11%`), noisy-or `0.863495` (PR `0.125817`, TPR `8.82%`),
+  weighted-tail 80/20 `0.815644` (TPR `10.99%`), weighted-tail 95/05 `0.819099`
+  (PR `0.122061`, TPR `11.76%`), raw z-sum `0.837112` (TPR `1.19%`). None
+  dominates standalone VAE on both ranking and calibrated tail recall; none
+  decides the verdict.
+- **Per-family PRIMARY mean AUROC:** Adduser `0.874929`, Hydra_FTP `0.876945`,
+  Hydra_SSH `0.865882`, Java_Meterpreter `0.848585`, Meterpreter `0.833328`,
+  Web_Shell `0.886353`; beats E109 only on Hydra_FTP/Hydra_SSH/Web_Shell, but
+  beats standalone VAE on every family.
+- **Scope:** same-split follow-up after E109's exploratory origin; no attack
+  labels; fixed-120 budget diagnostic only, no convergence claim (E107 remains
+  NEGATIVE); E104/E106/E109 unchanged; no promotion. CUDA torch
+  `2.11.0+cu128`, wall `259.3 s`; no production code/checkpoints changed.
+
+## 4k. Fixed-240-epoch VAE plateau check and ceiling (E111, 2026-12-18) — PASS (fusion/plateau only; marginal, within-noise gain; ranking ceiling)
+
+Separate pre-registered follow-up under the exact E104–E110 clean protocol,
+doubling the fixed LSTM-VAE budget to `MAX_EPOCHS=240` (no early stopping; all
+seeds 240/240). Adds a pre-registered benign-only plateau condition: all seeds
+complete 240/240 AND every seed's best benign-val CE epoch is at least 30
+epochs before the ceiling (`best_epoch <= 209`; no new benign-val CE minimum
+in epochs 210–239). Arm 1 is the deterministic E109 subspace; Arm 2 is the
+same-run fixed-240-epoch E108/E110-recipe LSTM-VAE; fusion is unchanged
+benign-ECDF rank-max. Pre-registered gate requires all four: (a) > E110
+committed rank-max `0.864337`; (b) > E109 `0.854929`; (c) > same-run VAE; (d)
+plateau verified.
+
+| Arm / fusion | Macro AUROC | Macro PR-AUC | TPR@1% FPR | Calibrated TPR | Benign FPR |
+|---|---|---|---|---|---|
+| E110 committed rank-max (reference) | 0.864337 ± 0.002096 | 0.114537 ± 0.004100 | 6.29% ± 1.39% | 6.43% ± 1.42% | 1.0236% ± 0.0297% |
+| E111 same-run standalone 240-ep VAE | 0.819509 ± 0.002491 | 0.127123 ± 0.007098 | 10.79% ± 3.01% | 10.84% ± 2.93% | 1.0121% ± 0.0099% |
+| **E111 PRIMARY rank-max fusion** | **0.864535 ± 0.001158** | 0.115247 ± 0.005479 | 6.14% ± 2.16% | 6.40% ± 2.08% | 1.0236% ± 0.0297% |
+
+- **Gate PASS (all four conditions true):** fusion beats E110 by `+0.000198`,
+  E109 by `+0.009606`, same-run VAE by `+0.045026`; best epochs
+  `156/152/154/113` with gaps `83/87/85/126` to the 239 ceiling; every
+  final-30-epoch minimum CE is above that seed's best CE -> `plateau_verified =
+  true`, `gate_passed=true`. Per-seed fusion AUROC `0.865879 / 0.864775 /
+  0.864801 / 0.862683` (deltas vs E110 constant `+0.001543 / +0.000438 /
+  +0.000464 / -0.001653`).
+- **Ceiling reading (honest):** the `+0.000198` gain over E110 is well inside
+  the E111 seed spread `0.001158` and is mixed per seed; standalone 240-epoch
+  VAE `0.819509` is essentially flat vs E108 `0.819245` and below E110
+  `0.821198`. All seeds' benign-val CE plateaued at least 83 epochs before the
+  ceiling. Together this is a same-split **ranking plateau/ceiling** around
+  `0.864–0.865` macro AUROC for this arm/fusion family, not a new tier or a
+  reason for further epoch/fusion-rule sweeps on this split.
+- **Tail caveat persists:** fusion PR-AUC `0.115247` and calibrated TPR `6.40%`
+  still trail standalone VAE `0.127123` and `10.84%`; exploratory rank-average
+  (`0.858841`, PR `0.137130`, TPR `9.62%`), noisy-or (`0.863481`, PR `0.131542`,
+  TPR `8.85%`), weighted-tail 80/20 (`0.814660`, TPR `9.96%`), 95/05 (`0.817189`,
+  PR `0.124497`, TPR `10.84%`) and raw z-sum (`0.834974`, TPR `1.83%`) do not
+  dominate both ranking and tail recall and remain non-deciding.
+- **Scope:** plateau condition uses benign-val CE on the same split only, not
+  independent generalization; E107 remains NEGATIVE (`gate_passed=false`), E111
+  is a new pre-registered experiment, no host model is promoted. CUDA torch
+  `2.11.0+cu128`, wall `497.0 s`; no production code/checkpoints changed.
 
 ## 5. Constraints
 

@@ -1,0 +1,2566 @@
+{
+  "experiment": "E111_host_vae_budget_plateau",
+  "title": "E111 - 240-epoch fixed-budget LSTM-VAE plateau check and log1p-density rank-max fusion under the clean protocol.",
+  "date": "2026-12-18",
+  "description": "Pre-registered clean-protocol follow-up doubling the fixed LSTM-VAE budget to 240 epochs (no early stopping; every seed 240/240) and requiring a benign-val CE plateau (no best epoch in the final 30 epochs) plus rank-max fusion gains over E110, E109, and the same-run standalone VAE. Separate experiment; E104-E110 are untouched; no promotion.",
+  "dataset": "ADFA-LD",
+  "protocol": {
+    "name": "E104/E105/E106/E107/E108/E109/E110 held-out-family protocol",
+    "train": "833 benign traces only (no attack traces)",
+    "val_benign": "all 4372 val_benign traces used for benign-only selection, calibration and evaluation",
+    "attacks": "all 746 attacks across six families: Adduser 91, Hydra_FTP 162, Hydra_SSH 176, Java_Meterpreter 124, Meterpreter 75, Web_Shell 118",
+    "attack_labels": "never used for training, state selection, fusion fitting or thresholds",
+    "vae_state_selection": "deterministic reconstruction CE on the FIRST 2186 benign val traces; strict '<' keeps earlier epoch on a tie; best state restored before final scoring; fixed budget MAX_EPOCHS=240 with NO early stopping",
+    "evaluation": "deterministic mu decode via score_seqs/model.recon_error; per-family macro AUROC = mean over six families of AUROC vs all 4372 benign val scores (compute_roc_metrics)",
+    "threshold_rule": "99th percentile of benign val scores (per arm / per fused score); detection flag = score >= threshold",
+    "fusion_calibration": "per-arm benign-empirical-CDF midranks fitted on all 4372 benign val scores (u = (left + right) / (2n) via searchsorted)",
+    "seeds": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "summary_std_ddof": 0,
+    "prior_experiments": "E104-E110 remain untouched; no promotion"
+  },
+  "device": "cuda",
+  "torch_version": "2.11.0+cu128",
+  "summary_std_ddof": 0,
+  "wall_time_sec": 496.9841876029968,
+  "counts": {
+    "n_train": 833,
+    "n_val_benign": 4372,
+    "n_attack": 746,
+    "families": {
+      "Adduser": 91,
+      "Hydra_FTP": 162,
+      "Hydra_SSH": 176,
+      "Java_Meterpreter": 124,
+      "Meterpreter": 75,
+      "Web_Shell": 118
+    }
+  },
+  "refs": {
+    "e104_json": "experiments/E104_host_heldout_gate/exp_e104_heldout_gate.json",
+    "e104_unigram_baseline_macro_auroc": 0.7948576439762051,
+    "e104_gate_passed": false,
+    "e105_json": "experiments/E105_host_fusion/exp_e105_host_fusion.json",
+    "e105_rank_average_fusion_macro_auroc_mean": 0.8334658959857759,
+    "e105_gate_passed": true,
+    "e106_json": "experiments/E106_host_lstm_vae_clean_gate/exp_e106_host_lstm_vae_clean_gate.json",
+    "e106_gate_passed": false,
+    "e107_json": "experiments/E107_host_lstm_vae_epoch_resolution/exp_e107_host_lstm_vae_epoch_resolution.json",
+    "e107_vae_macro_auroc_mean": 0.8198347686372282,
+    "e107_gate_passed": false,
+    "e108_json": "experiments/E108_host_fusion_rankmax/exp_e108_host_fusion_rankmax.json",
+    "e108_rank_max_fusion_macro_auroc_mean": 0.8599427758199277,
+    "e108_standalone_vae_macro_auroc_mean": 0.8192451544749765,
+    "e108_gate_passed": true,
+    "e109_json": "experiments/E109_host_logdensity_subspace/exp_e109_host_logdensity_subspace.json",
+    "e109_logdensity_macro_auroc_mean": 0.8549288012655353,
+    "e109_gate_passed": true,
+    "e110_json": "experiments/E110_host_fusion_logdensity/exp_e110_host_fusion_logdensity.json",
+    "e110_rank_max_fusion_macro_auroc_mean": 0.864336867360532,
+    "e110_standalone_vae_macro_auroc_mean": 0.8211984109893201,
+    "e110_gate_passed": true,
+    "note": "All references are read-only; E111 does not modify any earlier experiment and does not promote anything. E104/E106/E107 remain gate_passed=false; E105/E108/E109/E110 remain their own prior results."
+  },
+  "hyperparameters": {
+    "arm1_feature_family": "E109 full-benign-train-vocabulary log1p density",
+    "arm1_vocab": "pin_vocab on benign-train syscall names (V=150; +1 UNK bin -> 151 cols)",
+    "arm1_transform": "counts -> log1p -> row-sum normalisation",
+    "arm1_detector": "BenignSubspaceAnomalyDetector(n_components=8, metric='mse')",
+    "tokens": "syscall names",
+    "vocab_source": "pin_vocab on benign train (pinned)",
+    "vocab_size": 151,
+    "V": 150,
+    "unk_idx": 50,
+    "max_len": 200,
+    "batch": 32,
+    "lr": 0.001,
+    "optimizer": "Adam",
+    "beta_max": 0.5,
+    "beta_ramp": "beta = 0.5 * min(1.0, (ep + 1) / 15.0) FIXED for every epoch (E106/E107/E108 schedule; reaches 0.5 at epoch 15 and stays 0.5)",
+    "embed_dim": 32,
+    "hidden": 64,
+    "latent": 16,
+    "model": "LSTMVAE imported from detection.exp_host_lstm_vae",
+    "seeds": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "max_epochs": 240,
+    "early_stopping": false,
+    "training_budget": "fixed MAX_EPOCHS=240; every seed runs all epochs; NO early stopping; best state (strict '<' mean benign-val CE on first 2186 benign val traces) restored before final scoring",
+    "selection_benign_val_n": 2186,
+    "eval": "deterministic mu decode (recon_error via score_seqs)",
+    "plateau_criterion": "all seeds complete 240/240 AND every seed best_epoch <= 209 (no new benign-val CE minimum in final 30 epochs)",
+    "fusion": {
+      "primary": "rank-max: max(u_log, u_vae) elementwise on benign-ECDF midranks; threshold = 99th percentile of fused benign val scores; flag uses >=",
+      "secondary_exploratory": [
+        "rank_average: 0.5*u_log + 0.5*u_vae",
+        "noisy_or: a + b - a*b",
+        "weighted_tail_80_20: -min((1-u_vae)/0.80, (1-u_log)/0.20)",
+        "weighted_tail_95_05: -min((1-u_vae)/0.95, (1-u_log)/0.05)",
+        "raw_standardized_sum: benign-val z(vae raw) + z(log raw)"
+      ],
+      "ecdf_fit": "all 4372 benign val scores per arm, per seed"
+    }
+  },
+  "baseline_unigram": {
+    "description": "Fresh unigram 50-D subspace baseline (exact E104/E105/E108 construction); deterministic seed-independent; threshold = 99th percentile of 4372 benign val scores; flag uses >=.",
+    "threshold": 0.014285942111164329,
+    "threshold_rule": "99th percentile of benign val scores; detected flag = score >= threshold",
+    "benign_val_fpr": 0.010064043915827997,
+    "benign_val_flagged": 44,
+    "n_benign_val": 4372,
+    "macro_auroc": 0.7948576439762051,
+    "macro_pr_auc": 0.0811369900763789,
+    "macro_tpr_at_1pct_fpr": 0.012839038126080227,
+    "macro_calibrated_tpr": 0.012839038126080227,
+    "by_family": {
+      "Adduser": {
+        "trace_count": 91,
+        "auroc": 0.8883630093602647,
+        "pr_auc": 0.09457880612906358,
+        "tpr_at_1pct_fpr": 0.04395604395604396,
+        "calibrated_tpr_at_threshold": 0.04395604395604396,
+        "flagged_traces": 4
+      },
+      "Hydra_FTP": {
+        "trace_count": 162,
+        "auroc": 0.6972033027232784,
+        "pr_auc": 0.0748067625996544,
+        "tpr_at_1pct_fpr": 0.0,
+        "calibrated_tpr_at_threshold": 0.0,
+        "flagged_traces": 0
+      },
+      "Hydra_SSH": {
+        "trace_count": 176,
+        "auroc": 0.6468487482325542,
+        "pr_auc": 0.06617720629039674,
+        "tpr_at_1pct_fpr": 0.0,
+        "calibrated_tpr_at_threshold": 0.0,
+        "flagged_traces": 0
+      },
+      "Java_Meterpreter": {
+        "trace_count": 124,
+        "auroc": 0.8641483192161261,
+        "pr_auc": 0.12226771442080156,
+        "tpr_at_1pct_fpr": 0.016129032258064516,
+        "calibrated_tpr_at_threshold": 0.016129032258064516,
+        "flagged_traces": 2
+      },
+      "Meterpreter": {
+        "trace_count": 75,
+        "auroc": 0.8438456846599574,
+        "pr_auc": 0.05275379819152106,
+        "tpr_at_1pct_fpr": 0.0,
+        "calibrated_tpr_at_threshold": 0.0,
+        "flagged_traces": 0
+      },
+      "Web_Shell": {
+        "trace_count": 118,
+        "auroc": 0.8287367996650489,
+        "pr_auc": 0.07623765282683609,
+        "tpr_at_1pct_fpr": 0.01694915254237288,
+        "calibrated_tpr_at_threshold": 0.01694915254237288,
+        "flagged_traces": 2
+      }
+    },
+    "reproducibility": {
+      "e104_unigram_macro_auroc": 0.7948576439762051,
+      "abs_diff": 0.0,
+      "tolerance": 1e-05,
+      "matched": true
+    }
+  },
+  "arm_logdensity_subspace": {
+    "description": "Arm 1 (exact E109 primary): full benign-train-vocabulary log1p-density features, BenignSubspaceAnomalyDetector(n_components=8) fitted on 833 benign train traces only; deterministic seed-independent; threshold = 99th percentile of 4372 benign val scores; flag uses >=.",
+    "threshold": 0.0035059678158722817,
+    "threshold_rule": "99th percentile of benign val scores; detected flag = score >= threshold",
+    "benign_val_fpr": 0.010064043915827997,
+    "benign_val_flagged": 44,
+    "n_benign_val": 4372,
+    "macro_auroc": 0.8549288012655353,
+    "macro_pr_auc": 0.10203798566903256,
+    "macro_tpr_at_1pct_fpr": 0.00751666900442795,
+    "macro_calibrated_tpr": 0.00751666900442795,
+    "by_family": {
+      "Adduser": {
+        "trace_count": 91,
+        "auroc": 0.8997793149211265,
+        "pr_auc": 0.11552904721731332,
+        "tpr_at_1pct_fpr": 0.02197802197802198,
+        "calibrated_tpr_at_threshold": 0.02197802197802198,
+        "flagged_traces": 2
+      },
+      "Hydra_FTP": {
+        "trace_count": 162,
+        "auroc": 0.8162507200704823,
+        "pr_auc": 0.10754332840158885,
+        "tpr_at_1pct_fpr": 0.006172839506172839,
+        "calibrated_tpr_at_threshold": 0.006172839506172839,
+        "flagged_traces": 1
+      },
+      "Hydra_SSH": {
+        "trace_count": 176,
+        "auroc": 0.7960978437162106,
+        "pr_auc": 0.10277670009483084,
+        "tpr_at_1pct_fpr": 0.0,
+        "calibrated_tpr_at_threshold": 0.0,
+        "flagged_traces": 0
+      },
+      "Java_Meterpreter": {
+        "trace_count": 124,
+        "auroc": 0.8780066700115102,
+        "pr_auc": 0.11466695739461409,
+        "tpr_at_1pct_fpr": 0.0,
+        "calibrated_tpr_at_threshold": 0.0,
+        "flagged_traces": 0
+      },
+      "Meterpreter": {
+        "trace_count": 75,
+        "auroc": 0.8622323879231473,
+        "pr_auc": 0.06733553280172364,
+        "tpr_at_1pct_fpr": 0.0,
+        "calibrated_tpr_at_threshold": 0.0,
+        "flagged_traces": 0
+      },
+      "Web_Shell": {
+        "trace_count": 118,
+        "auroc": 0.8772058709507342,
+        "pr_auc": 0.10437634810412466,
+        "tpr_at_1pct_fpr": 0.01694915254237288,
+        "calibrated_tpr_at_threshold": 0.01694915254237288,
+        "flagged_traces": 2
+      }
+    },
+    "reproducibility": {
+      "e109_primary_macro_auroc_mean": 0.8549288012655353,
+      "abs_diff": 0.0,
+      "tolerance": 1e-06,
+      "matched": true
+    }
+  },
+  "standalone_vae": {
+    "description": "Arm 2 (same-run standalone 240-epoch reference for gate condition c): LSTMVAE(vocab_size=151, embed_dim=32, hidden=64, latent=16) with the E108/E110 recipe (fixed beta ramp 0.5 from epoch 15) but a FIXED training budget MAX_EPOCHS=240 with NO early stopping; every seed runs all 240 epochs; best state by strict '<' mean deterministic benign-val CE on first 2186 benign val traces; deterministic mu evaluation; threshold = 99th percentile of all 4372 benign val scores; flag uses >=. Plateau diagnostics are reported and condition d requires best_epoch <= 209 for every seed.",
+    "per_seed": [
+      {
+        "seed": 0,
+        "best_epoch": 156,
+        "epochs_run": 240,
+        "budget_completed": true,
+        "best_epoch_at_grid_edge": false,
+        "best_epoch_gap_to_ceiling": 83,
+        "outside_final_plateau_window": true,
+        "best_benign_val_ce": 1.20656156539917,
+        "tail_window_min_benign_val_ce": 1.2346700429916382,
+        "tail_window_mean_benign_val_ce": 1.2470348278681438,
+        "tail_window_std_benign_val_ce": 0.00660970961835127,
+        "epoch_120_benign_val_ce": 1.225341558456421,
+        "ce_checks_by_epoch": {
+          "0": 4.215301513671875,
+          "29": 1.415629506111145,
+          "59": 1.2773760557174683,
+          "89": 1.2422871589660645,
+          "119": 1.225341558456421,
+          "149": 1.2189465761184692,
+          "179": 1.2093716859817505,
+          "209": 1.2487151622772217,
+          "239": 1.2544283866882324
+        },
+        "final_train_loss": 0.8346627751986185,
+        "final_beta": 0.5,
+        "threshold": 3.765741000175476,
+        "benign_val_fpr": 0.010064043915827997,
+        "benign_val_flagged": 44,
+        "macro_auroc": 0.81554246562114,
+        "macro_pr_auc": 0.1255136167810648,
+        "macro_tpr_at_1pct_fpr": 0.12327587374364606,
+        "macro_calibrated_tpr": 0.12327587374364606,
+        "by_family": {
+          "Adduser": {
+            "trace_count": 91,
+            "auroc": 0.7817454731910358,
+            "pr_auc": 0.07671128531115874,
+            "tpr_at_1pct_fpr": 0.12087912087912088,
+            "calibrated_tpr_at_threshold": 0.12087912087912088,
+            "flagged_traces": 11
+          },
+          "Hydra_FTP": {
+            "trace_count": 162,
+            "auroc": 0.8638586741666949,
+            "pr_auc": 0.22666822678721035,
+            "tpr_at_1pct_fpr": 0.19753086419753085,
+            "calibrated_tpr_at_threshold": 0.19753086419753085,
+            "flagged_traces": 32
+          },
+          "Hydra_SSH": {
+            "trace_count": 176,
+            "auroc": 0.8524364759211511,
+            "pr_auc": 0.18626403457138058,
+            "tpr_at_1pct_fpr": 0.11363636363636363,
+            "calibrated_tpr_at_threshold": 0.11363636363636363,
+            "flagged_traces": 20
+          },
+          "Java_Meterpreter": {
+            "trace_count": 124,
+            "auroc": 0.8046199421538826,
+            "pr_auc": 0.08915868181626467,
+            "tpr_at_1pct_fpr": 0.07258064516129033,
+            "calibrated_tpr_at_threshold": 0.07258064516129033,
+            "flagged_traces": 9
+          },
+          "Meterpreter": {
+            "trace_count": 75,
+            "auroc": 0.7452881976212259,
+            "pr_auc": 0.05960864397232234,
+            "tpr_at_1pct_fpr": 0.13333333333333333,
+            "calibrated_tpr_at_threshold": 0.13333333333333333,
+            "flagged_traces": 10
+          },
+          "Web_Shell": {
+            "trace_count": 118,
+            "auroc": 0.8453060306728488,
+            "pr_auc": 0.1146708282280521,
+            "tpr_at_1pct_fpr": 0.1016949152542373,
+            "calibrated_tpr_at_threshold": 0.1016949152542373,
+            "flagged_traces": 12
+          }
+        }
+      },
+      {
+        "seed": 1,
+        "best_epoch": 152,
+        "epochs_run": 240,
+        "budget_completed": true,
+        "best_epoch_at_grid_edge": false,
+        "best_epoch_gap_to_ceiling": 87,
+        "outside_final_plateau_window": true,
+        "best_benign_val_ce": 1.1898584365844727,
+        "tail_window_min_benign_val_ce": 1.1999309062957764,
+        "tail_window_mean_benign_val_ce": 1.206627333164215,
+        "tail_window_std_benign_val_ce": 0.00528497271331772,
+        "epoch_120_benign_val_ce": 1.205166220664978,
+        "ce_checks_by_epoch": {
+          "0": 4.026149749755859,
+          "29": 1.4619139432907104,
+          "59": 1.2811285257339478,
+          "89": 1.223995566368103,
+          "119": 1.205166220664978,
+          "149": 1.1935079097747803,
+          "179": 1.1971449851989746,
+          "209": 1.2060188055038452,
+          "239": 1.2008616924285889
+        },
+        "final_train_loss": 0.8777584455631398,
+        "final_beta": 0.5,
+        "threshold": 3.794583539962768,
+        "benign_val_fpr": 0.010064043915827997,
+        "benign_val_flagged": 44,
+        "macro_auroc": 0.8210595701084462,
+        "macro_pr_auc": 0.13692933971803786,
+        "macro_tpr_at_1pct_fpr": 0.12764059296469235,
+        "macro_calibrated_tpr": 0.12764059296469235,
+        "by_family": {
+          "Adduser": {
+            "trace_count": 91,
+            "auroc": 0.7840076209243638,
+            "pr_auc": 0.08970792272311431,
+            "tpr_at_1pct_fpr": 0.12087912087912088,
+            "calibrated_tpr_at_threshold": 0.12087912087912088,
+            "flagged_traces": 11
+          },
+          "Hydra_FTP": {
+            "trace_count": 162,
+            "auroc": 0.8676524572758181,
+            "pr_auc": 0.23164388232810468,
+            "tpr_at_1pct_fpr": 0.20987654320987653,
+            "calibrated_tpr_at_threshold": 0.20987654320987653,
+            "flagged_traces": 34
+          },
+          "Hydra_SSH": {
+            "trace_count": 176,
+            "auroc": 0.8597362867004905,
+            "pr_auc": 0.20956792918772277,
+            "tpr_at_1pct_fpr": 0.13636363636363635,
+            "calibrated_tpr_at_threshold": 0.13636363636363635,
+            "flagged_traces": 24
+          },
+          "Java_Meterpreter": {
+            "trace_count": 124,
+            "auroc": 0.8067651919841807,
+            "pr_auc": 0.09030349464381159,
+            "tpr_at_1pct_fpr": 0.08064516129032258,
+            "calibrated_tpr_at_threshold": 0.08064516129032258,
+            "flagged_traces": 10
+          },
+          "Meterpreter": {
+            "trace_count": 75,
+            "auroc": 0.7551906068923452,
+            "pr_auc": 0.08083647011253801,
+            "tpr_at_1pct_fpr": 0.13333333333333333,
+            "calibrated_tpr_at_threshold": 0.13333333333333333,
+            "flagged_traces": 10
+          },
+          "Web_Shell": {
+            "trace_count": 118,
+            "auroc": 0.8530052568734783,
+            "pr_auc": 0.11951633931293582,
+            "tpr_at_1pct_fpr": 0.0847457627118644,
+            "calibrated_tpr_at_threshold": 0.0847457627118644,
+            "flagged_traces": 10
+          }
+        }
+      },
+      {
+        "seed": 2,
+        "best_epoch": 154,
+        "epochs_run": 240,
+        "budget_completed": true,
+        "best_epoch_at_grid_edge": false,
+        "best_epoch_gap_to_ceiling": 85,
+        "outside_final_plateau_window": true,
+        "best_benign_val_ce": 1.2030895948410034,
+        "tail_window_min_benign_val_ce": 1.2152234315872192,
+        "tail_window_mean_benign_val_ce": 1.2296436548233032,
+        "tail_window_std_benign_val_ce": 0.009161304445094403,
+        "epoch_120_benign_val_ce": 1.2119832038879395,
+        "ce_checks_by_epoch": {
+          "0": 4.1015543937683105,
+          "29": 1.4194337129592896,
+          "59": 1.2734730243682861,
+          "89": 1.2287174463272095,
+          "119": 1.2119832038879395,
+          "149": 1.2134088277816772,
+          "179": 1.2175557613372803,
+          "209": 1.2131224870681763,
+          "239": 1.2292171716690063
+        },
+        "final_train_loss": 0.8571002505443714,
+        "final_beta": 0.5,
+        "threshold": 3.7749407291412354,
+        "benign_val_fpr": 0.01029277218664227,
+        "benign_val_flagged": 45,
+        "macro_auroc": 0.8193434267945481,
+        "macro_pr_auc": 0.12890744506097124,
+        "macro_tpr_at_1pct_fpr": 0.12492174567192793,
+        "macro_calibrated_tpr": 0.12492174567192793,
+        "by_family": {
+          "Adduser": {
+            "trace_count": 91,
+            "auroc": 0.7808783165599267,
+            "pr_auc": 0.07661272483518787,
+            "tpr_at_1pct_fpr": 0.12087912087912088,
+            "calibrated_tpr_at_threshold": 0.12087912087912088,
+            "flagged_traces": 11
+          },
+          "Hydra_FTP": {
+            "trace_count": 162,
+            "auroc": 0.865526131498989,
+            "pr_auc": 0.21764463435010636,
+            "tpr_at_1pct_fpr": 0.18518518518518517,
+            "calibrated_tpr_at_threshold": 0.18518518518518517,
+            "flagged_traces": 30
+          },
+          "Hydra_SSH": {
+            "trace_count": 176,
+            "auroc": 0.8568862804624469,
+            "pr_auc": 0.19407592526190512,
+            "tpr_at_1pct_fpr": 0.11931818181818182,
+            "calibrated_tpr_at_threshold": 0.11931818181818182,
+            "flagged_traces": 21
+          },
+          "Java_Meterpreter": {
+            "trace_count": 124,
+            "auroc": 0.8118009031077531,
+            "pr_auc": 0.09299473660463298,
+            "tpr_at_1pct_fpr": 0.08064516129032258,
+            "calibrated_tpr_at_threshold": 0.08064516129032258,
+            "flagged_traces": 10
+          },
+          "Meterpreter": {
+            "trace_count": 75,
+            "auroc": 0.7509759072888076,
+            "pr_auc": 0.06592664290476619,
+            "tpr_at_1pct_fpr": 0.13333333333333333,
+            "calibrated_tpr_at_threshold": 0.13333333333333333,
+            "flagged_traces": 10
+          },
+          "Web_Shell": {
+            "trace_count": 118,
+            "auroc": 0.849993021849365,
+            "pr_auc": 0.12619000640922887,
+            "tpr_at_1pct_fpr": 0.11016949152542373,
+            "calibrated_tpr_at_threshold": 0.11016949152542373,
+            "flagged_traces": 13
+          }
+        }
+      },
+      {
+        "seed": 3,
+        "best_epoch": 113,
+        "epochs_run": 240,
+        "budget_completed": true,
+        "best_epoch_at_grid_edge": false,
+        "best_epoch_gap_to_ceiling": 126,
+        "outside_final_plateau_window": true,
+        "best_benign_val_ce": 1.2160694599151611,
+        "tail_window_min_benign_val_ce": 1.231271505355835,
+        "tail_window_mean_benign_val_ce": 1.2508143663406373,
+        "tail_window_std_benign_val_ce": 0.013141774862402046,
+        "epoch_120_benign_val_ce": 1.2214009761810303,
+        "ce_checks_by_epoch": {
+          "0": 4.248687267303467,
+          "29": 1.44771409034729,
+          "59": 1.2830352783203125,
+          "89": 1.2234432697296143,
+          "119": 1.2214009761810303,
+          "149": 1.2280702590942383,
+          "179": 1.2404652833938599,
+          "209": 1.2331030368804932,
+          "239": 1.2562446594238281
+        },
+        "final_train_loss": 0.8199151235598104,
+        "final_beta": 0.5,
+        "threshold": 3.693164229393005,
+        "benign_val_fpr": 0.010064043915827997,
+        "benign_val_flagged": 44,
+        "macro_auroc": 0.8220887701020266,
+        "macro_pr_auc": 0.11714233252001321,
+        "macro_tpr_at_1pct_fpr": 0.05578823593623727,
+        "macro_calibrated_tpr": 0.05761973776773909,
+        "by_family": {
+          "Adduser": {
+            "trace_count": 91,
+            "auroc": 0.7912163317012356,
+            "pr_auc": 0.06878021042415548,
+            "tpr_at_1pct_fpr": 0.03296703296703297,
+            "calibrated_tpr_at_threshold": 0.04395604395604396,
+            "flagged_traces": 4
+          },
+          "Hydra_FTP": {
+            "trace_count": 162,
+            "auroc": 0.8693029717732371,
+            "pr_auc": 0.21113984751545314,
+            "tpr_at_1pct_fpr": 0.13580246913580246,
+            "calibrated_tpr_at_threshold": 0.13580246913580246,
+            "flagged_traces": 22
+          },
+          "Hydra_SSH": {
+            "trace_count": 176,
+            "auroc": 0.8540427721866422,
+            "pr_auc": 0.17347562270158673,
+            "tpr_at_1pct_fpr": 0.08522727272727272,
+            "calibrated_tpr_at_threshold": 0.08522727272727272,
+            "flagged_traces": 15
+          },
+          "Java_Meterpreter": {
+            "trace_count": 124,
+            "auroc": 0.8007573857096479,
+            "pr_auc": 0.07826922187397976,
+            "tpr_at_1pct_fpr": 0.03225806451612903,
+            "calibrated_tpr_at_threshold": 0.03225806451612903,
+            "flagged_traces": 4
+          },
+          "Meterpreter": {
+            "trace_count": 75,
+            "auroc": 0.7602012808783165,
+            "pr_auc": 0.05502070811581275,
+            "tpr_at_1pct_fpr": 0.04,
+            "calibrated_tpr_at_threshold": 0.04,
+            "flagged_traces": 3
+          },
+          "Web_Shell": {
+            "trace_count": 118,
+            "auroc": 0.8570118783630809,
+            "pr_auc": 0.11616838448909153,
+            "tpr_at_1pct_fpr": 0.00847457627118644,
+            "calibrated_tpr_at_threshold": 0.00847457627118644,
+            "flagged_traces": 1
+          }
+        }
+      }
+    ],
+    "summary": {
+      "best_epoch_mean": 143.75,
+      "best_epoch_std": 17.80975856096876,
+      "epochs_run_mean": 240.0,
+      "epochs_run_std": 0.0,
+      "best_benign_val_ce_mean": 1.2038947641849518,
+      "best_benign_val_ce_std": 0.009394171531057694,
+      "final_train_loss_mean": 0.847359148716485,
+      "final_train_loss_std": 0.02198510138080817,
+      "final_beta_mean": 0.5,
+      "final_beta_std": 0.0,
+      "threshold_mean": 3.757107374668121,
+      "threshold_std": 0.03835934310579141,
+      "benign_val_fpr_mean": 0.010121225983531565,
+      "benign_val_fpr_std": 9.904224654442361e-05,
+      "macro_auroc_mean": 0.8195085581565402,
+      "macro_auroc_std": 0.002490998300112678,
+      "macro_pr_auc_mean": 0.12712318352002178,
+      "macro_pr_auc_std": 0.007098457233757367,
+      "macro_tpr_at_1pct_fpr_mean": 0.1079066120791259,
+      "macro_tpr_at_1pct_fpr_std": 0.030130898213697986,
+      "macro_calibrated_tpr_mean": 0.10836448753700136,
+      "macro_calibrated_tpr_std": 0.029338925104521157,
+      "per_family_mean_auroc": {
+        "Adduser": 0.7844619355941405,
+        "Hydra_FTP": 0.8665850586786848,
+        "Hydra_SSH": 0.8557754538176827,
+        "Java_Meterpreter": 0.8059858557388662,
+        "Meterpreter": 0.7529139981701738,
+        "Web_Shell": 0.8513290469396932
+      },
+      "per_family_auroc": {
+        "Adduser": {
+          "auroc_mean": 0.7844619355941405,
+          "auroc_std": 0.004063550232265404
+        },
+        "Hydra_FTP": {
+          "auroc_mean": 0.8665850586786848,
+          "auroc_std": 0.0020664517072640307
+        },
+        "Hydra_SSH": {
+          "auroc_mean": 0.8557754538176827,
+          "auroc_std": 0.00278716217631489
+        },
+        "Java_Meterpreter": {
+          "auroc_mean": 0.8059858557388662,
+          "auroc_std": 0.003988256500456557
+        },
+        "Meterpreter": {
+          "auroc_mean": 0.7529139981701738,
+          "auroc_std": 0.005481707462530076
+        },
+        "Web_Shell": {
+          "auroc_mean": 0.8513290469396932,
+          "auroc_std": 0.004276854589573424
+        }
+      },
+      "n_seeds": 4
+    },
+    "budget": {
+      "max_epochs": 240,
+      "early_stopping": false,
+      "epochs_run": [
+        240,
+        240,
+        240,
+        240
+      ],
+      "best_epochs": [
+        156,
+        152,
+        154,
+        113
+      ],
+      "best_epoch_gaps_to_ceiling": [
+        83,
+        87,
+        85,
+        126
+      ],
+      "all_seeds_completed_fixed_budget": true,
+      "best_epoch_at_grid_edge_count": 0,
+      "plateau_window_epochs": 30,
+      "all_best_epochs_at_least_30_before_ceiling": true,
+      "plateau_verified": true,
+      "ce_checks_by_seed": {
+        "0": {
+          "0": 4.215301513671875,
+          "29": 1.415629506111145,
+          "59": 1.2773760557174683,
+          "89": 1.2422871589660645,
+          "119": 1.225341558456421,
+          "149": 1.2189465761184692,
+          "179": 1.2093716859817505,
+          "209": 1.2487151622772217,
+          "239": 1.2544283866882324
+        },
+        "1": {
+          "0": 4.026149749755859,
+          "29": 1.4619139432907104,
+          "59": 1.2811285257339478,
+          "89": 1.223995566368103,
+          "119": 1.205166220664978,
+          "149": 1.1935079097747803,
+          "179": 1.1971449851989746,
+          "209": 1.2060188055038452,
+          "239": 1.2008616924285889
+        },
+        "2": {
+          "0": 4.1015543937683105,
+          "29": 1.4194337129592896,
+          "59": 1.2734730243682861,
+          "89": 1.2287174463272095,
+          "119": 1.2119832038879395,
+          "149": 1.2134088277816772,
+          "179": 1.2175557613372803,
+          "209": 1.2131224870681763,
+          "239": 1.2292171716690063
+        },
+        "3": {
+          "0": 4.248687267303467,
+          "29": 1.44771409034729,
+          "59": 1.2830352783203125,
+          "89": 1.2234432697296143,
+          "119": 1.2214009761810303,
+          "149": 1.2280702590942383,
+          "179": 1.2404652833938599,
+          "209": 1.2331030368804932,
+          "239": 1.2562446594238281
+        }
+      },
+      "plateau_criterion": "Pre-registered benign-only criterion: all seeds complete the fixed 240-epoch budget AND every seed's best benign-val CE epoch is at least 30 epochs before the ceiling (best_epoch <= 209; no new benign-val CE minimum in epochs 210-239). Uses only benign val CE; no attack labels.",
+      "note": "Part of the E111 pre-registered gate (condition d). E107 remains NEGATIVE (gate_passed=False); this is a new clean-protocol test, not a retroactive change to E107."
+    }
+  },
+  "fusion_primary_rank_max": {
+    "description": "PRIMARY (decides the verdict): rank-max fusion max(u_log, u_vae) of benign-empirical-CDF midranks fitted on all 4372 benign val scores per arm, per seed; threshold = 99th percentile of fused benign val scores; flag uses >=. No attack labels used for fusion fitting or threshold.",
+    "per_seed": [
+      {
+        "seed": 0,
+        "threshold": 0.9950674748398902,
+        "benign_val_fpr": 0.010064043915827997,
+        "benign_val_flagged": 44,
+        "macro_auroc": 0.8658794243246551,
+        "macro_pr_auc": 0.11460537545421516,
+        "macro_tpr_at_1pct_fpr": 0.056610330508331835,
+        "macro_calibrated_tpr": 0.0653899503096089,
+        "by_family": {
+          "Adduser": {
+            "trace_count": 91,
+            "auroc": 0.8763258699214784,
+            "pr_auc": 0.09965112426094684,
+            "tpr_at_1pct_fpr": 0.054945054945054944,
+            "calibrated_tpr_at_threshold": 0.054945054945054944,
+            "flagged_traces": 5
+          },
+          "Hydra_FTP": {
+            "trace_count": 162,
+            "auroc": 0.8805981950233246,
+            "pr_auc": 0.17313869856279307,
+            "tpr_at_1pct_fpr": 0.13580246913580246,
+            "calibrated_tpr_at_threshold": 0.1419753086419753,
+            "flagged_traces": 23
+          },
+          "Hydra_SSH": {
+            "trace_count": 176,
+            "auroc": 0.8669620207103053,
+            "pr_auc": 0.14780196496131012,
+            "tpr_at_1pct_fpr": 0.06818181818181818,
+            "calibrated_tpr_at_threshold": 0.07954545454545454,
+            "flagged_traces": 14
+          },
+          "Java_Meterpreter": {
+            "trace_count": 124,
+            "auroc": 0.8511126523625417,
+            "pr_auc": 0.09712348861735375,
+            "tpr_at_1pct_fpr": 0.03225806451612903,
+            "calibrated_tpr_at_threshold": 0.03225806451612903,
+            "flagged_traces": 4
+          },
+          "Meterpreter": {
+            "trace_count": 75,
+            "auroc": 0.8332753888380604,
+            "pr_auc": 0.058355105986820026,
+            "tpr_at_1pct_fpr": 0.04,
+            "calibrated_tpr_at_threshold": 0.06666666666666667,
+            "flagged_traces": 5
+          },
+          "Web_Shell": {
+            "trace_count": 118,
+            "auroc": 0.8870024190922201,
+            "pr_auc": 0.11156187033606715,
+            "tpr_at_1pct_fpr": 0.00847457627118644,
+            "calibrated_tpr_at_threshold": 0.01694915254237288,
+            "flagged_traces": 2
+          }
+        }
+      },
+      {
+        "seed": 1,
+        "threshold": 0.9951486733760293,
+        "benign_val_fpr": 0.010064043915827997,
+        "benign_val_flagged": 44,
+        "macro_auroc": 0.8647753228734073,
+        "macro_pr_auc": 0.1234386209357569,
+        "macro_tpr_at_1pct_fpr": 0.08753788505626182,
+        "macro_calibrated_tpr": 0.08753788505626182,
+        "by_family": {
+          "Adduser": {
+            "trace_count": 91,
+            "auroc": 0.8738048319475584,
+            "pr_auc": 0.10777954164233951,
+            "tpr_at_1pct_fpr": 0.10989010989010989,
+            "calibrated_tpr_at_threshold": 0.10989010989010989,
+            "flagged_traces": 10
+          },
+          "Hydra_FTP": {
+            "trace_count": 162,
+            "auroc": 0.8787598974393729,
+            "pr_auc": 0.18381655386891502,
+            "tpr_at_1pct_fpr": 0.11728395061728394,
+            "calibrated_tpr_at_threshold": 0.11728395061728394,
+            "flagged_traces": 19
+          },
+          "Hydra_SSH": {
+            "trace_count": 176,
+            "auroc": 0.8698107273559011,
+            "pr_auc": 0.16460860078423317,
+            "tpr_at_1pct_fpr": 0.09090909090909091,
+            "calibrated_tpr_at_threshold": 0.09090909090909091,
+            "flagged_traces": 16
+          },
+          "Java_Meterpreter": {
+            "trace_count": 124,
+            "auroc": 0.8479694832216748,
+            "pr_auc": 0.09684201040988023,
+            "tpr_at_1pct_fpr": 0.04838709677419355,
+            "calibrated_tpr_at_threshold": 0.04838709677419355,
+            "flagged_traces": 6
+          },
+          "Meterpreter": {
+            "trace_count": 75,
+            "auroc": 0.8316437938395851,
+            "pr_auc": 0.07387379924050523,
+            "tpr_at_1pct_fpr": 0.13333333333333333,
+            "calibrated_tpr_at_threshold": 0.13333333333333333,
+            "flagged_traces": 10
+          },
+          "Web_Shell": {
+            "trace_count": 118,
+            "auroc": 0.8866632034363515,
+            "pr_auc": 0.11371121966866829,
+            "tpr_at_1pct_fpr": 0.025423728813559324,
+            "calibrated_tpr_at_threshold": 0.025423728813559324,
+            "flagged_traces": 3
+          }
+        }
+      },
+      {
+        "seed": 2,
+        "threshold": 0.994967978042086,
+        "benign_val_fpr": 0.010750228728270814,
+        "benign_val_flagged": 47,
+        "macro_auroc": 0.864801347121862,
+        "macro_pr_auc": 0.1149387029090308,
+        "macro_tpr_at_1pct_fpr": 0.07233712466717752,
+        "macro_calibrated_tpr": 0.07233712466717752,
+        "by_family": {
+          "Adduser": {
+            "trace_count": 91,
+            "auroc": 0.8716708725857858,
+            "pr_auc": 0.09733688263985392,
+            "tpr_at_1pct_fpr": 0.08791208791208792,
+            "calibrated_tpr_at_threshold": 0.08791208791208792,
+            "flagged_traces": 8
+          },
+          "Hydra_FTP": {
+            "trace_count": 162,
+            "auroc": 0.8770105497385156,
+            "pr_auc": 0.16557324850964544,
+            "tpr_at_1pct_fpr": 0.09259259259259259,
+            "calibrated_tpr_at_threshold": 0.09259259259259259,
+            "flagged_traces": 15
+          },
+          "Hydra_SSH": {
+            "trace_count": 176,
+            "auroc": 0.8669685186725443,
+            "pr_auc": 0.15017892740521843,
+            "tpr_at_1pct_fpr": 0.06818181818181818,
+            "calibrated_tpr_at_threshold": 0.06818181818181818,
+            "flagged_traces": 12
+          },
+          "Java_Meterpreter": {
+            "trace_count": 124,
+            "auroc": 0.8518062155063011,
+            "pr_auc": 0.09816365848565693,
+            "tpr_at_1pct_fpr": 0.04838709677419355,
+            "calibrated_tpr_at_threshold": 0.04838709677419355,
+            "flagged_traces": 6
+          },
+          "Meterpreter": {
+            "trace_count": 75,
+            "auroc": 0.8321164989326013,
+            "pr_auc": 0.06050908699004203,
+            "tpr_at_1pct_fpr": 0.12,
+            "calibrated_tpr_at_threshold": 0.12,
+            "flagged_traces": 9
+          },
+          "Web_Shell": {
+            "trace_count": 118,
+            "auroc": 0.8892354272954239,
+            "pr_auc": 0.11787041342376815,
+            "tpr_at_1pct_fpr": 0.01694915254237288,
+            "calibrated_tpr_at_threshold": 0.01694915254237288,
+            "flagged_traces": 2
+          }
+        }
+      },
+      {
+        "seed": 3,
+        "threshold": 0.9951818389752973,
+        "benign_val_fpr": 0.010064043915827997,
+        "benign_val_flagged": 44,
+        "macro_auroc": 0.8626834009610982,
+        "macro_pr_auc": 0.10800339485718286,
+        "macro_tpr_at_1pct_fpr": 0.029014465269097428,
+        "macro_calibrated_tpr": 0.030845967100599257,
+        "by_family": {
+          "Adduser": {
+            "trace_count": 91,
+            "auroc": 0.8728547298995606,
+            "pr_auc": 0.09191340438275826,
+            "tpr_at_1pct_fpr": 0.0,
+            "calibrated_tpr_at_threshold": 0.01098901098901099,
+            "flagged_traces": 1
+          },
+          "Hydra_FTP": {
+            "trace_count": 162,
+            "auroc": 0.8747105599042165,
+            "pr_auc": 0.16516595075506338,
+            "tpr_at_1pct_fpr": 0.12345679012345678,
+            "calibrated_tpr_at_threshold": 0.12345679012345678,
+            "flagged_traces": 20
+          },
+          "Hydra_SSH": {
+            "trace_count": 176,
+            "auroc": 0.8633023683772769,
+            "pr_auc": 0.13858872472174927,
+            "tpr_at_1pct_fpr": 0.03409090909090909,
+            "calibrated_tpr_at_threshold": 0.03409090909090909,
+            "flagged_traces": 6
+          },
+          "Java_Meterpreter": {
+            "trace_count": 124,
+            "auroc": 0.844343033379571,
+            "pr_auc": 0.08985574494779684,
+            "tpr_at_1pct_fpr": 0.008064516129032258,
+            "calibrated_tpr_at_threshold": 0.008064516129032258,
+            "flagged_traces": 1
+          },
+          "Meterpreter": {
+            "trace_count": 75,
+            "auroc": 0.8327630375114364,
+            "pr_auc": 0.05409170909862606,
+            "tpr_at_1pct_fpr": 0.0,
+            "calibrated_tpr_at_threshold": 0.0,
+            "flagged_traces": 0
+          },
+          "Web_Shell": {
+            "trace_count": 118,
+            "auroc": 0.8881266766945275,
+            "pr_auc": 0.10840483523710327,
+            "tpr_at_1pct_fpr": 0.00847457627118644,
+            "calibrated_tpr_at_threshold": 0.00847457627118644,
+            "flagged_traces": 1
+          }
+        }
+      }
+    ],
+    "summary": {
+      "threshold_mean": 0.9950914913083257,
+      "threshold_std": 8.25602923435036e-05,
+      "benign_val_fpr_mean": 0.010235590118938702,
+      "benign_val_fpr_std": 0.0002971267396332701,
+      "macro_auroc_mean": 0.8645348738202556,
+      "macro_auroc_std": 0.0011580793986929534,
+      "macro_pr_auc_mean": 0.11524652353904642,
+      "macro_pr_auc_std": 0.005479032698984632,
+      "macro_tpr_at_1pct_fpr_mean": 0.06137495137521715,
+      "macro_tpr_at_1pct_fpr_std": 0.02164815820751986,
+      "macro_calibrated_tpr_mean": 0.06402773178341188,
+      "macro_calibrated_tpr_std": 0.020764503749116772,
+      "per_family_mean_auroc": {
+        "Adduser": 0.8736640760885959,
+        "Hydra_FTP": 0.8777698005263574,
+        "Hydra_SSH": 0.8667609087790069,
+        "Java_Meterpreter": 0.8488078461175221,
+        "Meterpreter": 0.8324496797804208,
+        "Web_Shell": 0.8877569316296308
+      },
+      "per_family_auroc": {
+        "Adduser": {
+          "auroc_mean": 0.8736640760885959,
+          "auroc_std": 0.001712663136603649
+        },
+        "Hydra_FTP": {
+          "auroc_mean": 0.8777698005263574,
+          "auroc_std": 0.002174598944094772
+        },
+        "Hydra_SSH": {
+          "auroc_mean": 0.8667609087790069,
+          "auroc_std": 0.0023101105460114355
+        },
+        "Java_Meterpreter": {
+          "auroc_mean": 0.8488078461175221,
+          "auroc_std": 0.002955493019309673
+        },
+        "Meterpreter": {
+          "auroc_mean": 0.8324496797804208,
+          "auroc_std": 0.0006205743594537488
+        },
+        "Web_Shell": {
+          "auroc_mean": 0.8877569316296308,
+          "auroc_std": 0.0010109638194154638
+        }
+      },
+      "n_seeds": 4
+    },
+    "deltas": {
+      "vs_e110_rank_max": {
+        "per_seed": [
+          0.0015425569641231984,
+          0.00043845551287535756,
+          0.00046447976133001667,
+          -0.0016534663994337562
+        ],
+        "mean": 0.00019800645972370412,
+        "std_ddof0": 0.0011580793986929534
+      },
+      "vs_e109_logdensity": {
+        "per_seed": [
+          0.010950623059119868,
+          0.009846521607872027,
+          0.009872545856326687,
+          0.007754599695562914
+        ],
+        "mean": 0.009606072554720374,
+        "std_ddof0": 0.0011580793986929534
+      },
+      "vs_standalone_vae_same_seed": {
+        "per_seed": [
+          0.05033695870351518,
+          0.04371575276496109,
+          0.04545792032731388,
+          0.04059463085907156
+        ],
+        "mean": 0.04502631566371543,
+        "std_ddof0": 0.0035265640998398224
+      }
+    }
+  },
+  "secondary_fusions": {
+    "note": "SECONDARY exploratory only: reported but can NEVER decide the E111 verdict; each threshold = 99th percentile of fused benign val scores, flag uses >=.",
+    "rank_average": {
+      "description": "Exploratory: 0.5*u_log + 0.5*u_vae on benign-ECDF midranks.",
+      "per_seed": [
+        {
+          "seed": 0,
+          "threshold": 0.9638609332113449,
+          "benign_val_fpr": 0.01029277218664227,
+          "benign_val_flagged": 45,
+          "macro_auroc": 0.8554805380934081,
+          "macro_pr_auc": 0.13073446405458206,
+          "macro_tpr_at_1pct_fpr": 0.09544491350661997,
+          "macro_calibrated_tpr": 0.09544491350661997,
+          "by_family": {
+            "Adduser": {
+              "trace_count": 91,
+              "auroc": 0.8601540271256647,
+              "pr_auc": 0.11774065932703724,
+              "tpr_at_1pct_fpr": 0.0989010989010989,
+              "calibrated_tpr_at_threshold": 0.0989010989010989,
+              "flagged_traces": 9
+            },
+            "Hydra_FTP": {
+              "trace_count": 162,
+              "auroc": 0.8625131306970283,
+              "pr_auc": 0.1740051720887725,
+              "tpr_at_1pct_fpr": 0.06172839506172839,
+              "calibrated_tpr_at_threshold": 0.06172839506172839,
+              "flagged_traces": 10
+            },
+            "Hydra_SSH": {
+              "trace_count": 176,
+              "auroc": 0.8446207269400317,
+              "pr_auc": 0.1636287106912657,
+              "tpr_at_1pct_fpr": 0.14204545454545456,
+              "calibrated_tpr_at_threshold": 0.14204545454545456,
+              "flagged_traces": 25
+            },
+            "Java_Meterpreter": {
+              "trace_count": 124,
+              "auroc": 0.8578859605111708,
+              "pr_auc": 0.12737392437936662,
+              "tpr_at_1pct_fpr": 0.0967741935483871,
+              "calibrated_tpr_at_threshold": 0.0967741935483871,
+              "flagged_traces": 12
+            },
+            "Meterpreter": {
+              "trace_count": 75,
+              "auroc": 0.8218389752973467,
+              "pr_auc": 0.07192533349734775,
+              "tpr_at_1pct_fpr": 0.08,
+              "calibrated_tpr_at_threshold": 0.08,
+              "flagged_traces": 6
+            },
+            "Web_Shell": {
+              "trace_count": 118,
+              "auroc": 0.885870407989207,
+              "pr_auc": 0.12973298434370265,
+              "tpr_at_1pct_fpr": 0.09322033898305085,
+              "calibrated_tpr_at_threshold": 0.09322033898305085,
+              "flagged_traces": 11
+            }
+          }
+        },
+        {
+          "seed": 1,
+          "threshold": 0.96387923147301,
+          "benign_val_fpr": 0.010064043915827997,
+          "benign_val_flagged": 44,
+          "macro_auroc": 0.8595859830313902,
+          "macro_pr_auc": 0.13449670322785678,
+          "macro_tpr_at_1pct_fpr": 0.09819281536727319,
+          "macro_calibrated_tpr": 0.10105312378313715,
+          "by_family": {
+            "Adduser": {
+              "trace_count": 91,
+              "auroc": 0.8625242552506962,
+              "pr_auc": 0.11689210517184023,
+              "tpr_at_1pct_fpr": 0.07692307692307693,
+              "calibrated_tpr_at_threshold": 0.08791208791208792,
+              "flagged_traces": 8
+            },
+            "Hydra_FTP": {
+              "trace_count": 162,
+              "auroc": 0.8661304259428688,
+              "pr_auc": 0.17794263097570784,
+              "tpr_at_1pct_fpr": 0.07407407407407407,
+              "calibrated_tpr_at_threshold": 0.08024691358024691,
+              "flagged_traces": 13
+            },
+            "Hydra_SSH": {
+              "trace_count": 176,
+              "auroc": 0.8485792855360559,
+              "pr_auc": 0.1827170295432769,
+              "tpr_at_1pct_fpr": 0.1875,
+              "calibrated_tpr_at_threshold": 0.1875,
+              "flagged_traces": 33
+            },
+            "Java_Meterpreter": {
+              "trace_count": 124,
+              "auroc": 0.8599961632677153,
+              "pr_auc": 0.12247014559911826,
+              "tpr_at_1pct_fpr": 0.07258064516129033,
+              "calibrated_tpr_at_threshold": 0.07258064516129033,
+              "flagged_traces": 9
+            },
+            "Meterpreter": {
+              "trace_count": 75,
+              "auroc": 0.8293290637389448,
+              "pr_auc": 0.07515114443365815,
+              "tpr_at_1pct_fpr": 0.09333333333333334,
+              "calibrated_tpr_at_threshold": 0.09333333333333334,
+              "flagged_traces": 7
+            },
+            "Web_Shell": {
+              "trace_count": 118,
+              "auroc": 0.8909567044520601,
+              "pr_auc": 0.13180716364353945,
+              "tpr_at_1pct_fpr": 0.0847457627118644,
+              "calibrated_tpr_at_threshold": 0.0847457627118644,
+              "flagged_traces": 10
+            }
+          }
+        },
+        {
+          "seed": 2,
+          "threshold": 0.957932296431839,
+          "benign_val_fpr": 0.010064043915827997,
+          "benign_val_flagged": 44,
+          "macro_auroc": 0.8583037838821898,
+          "macro_pr_auc": 0.1475699052049322,
+          "macro_tpr_at_1pct_fpr": 0.14565970257908778,
+          "macro_calibrated_tpr": 0.14668850916344991,
+          "by_family": {
+            "Adduser": {
+              "trace_count": 91,
+              "auroc": 0.860900535877663,
+              "pr_auc": 0.12301836087131321,
+              "tpr_at_1pct_fpr": 0.15384615384615385,
+              "calibrated_tpr_at_threshold": 0.15384615384615385,
+              "flagged_traces": 14
+            },
+            "Hydra_FTP": {
+              "trace_count": 162,
+              "auroc": 0.865136446296861,
+              "pr_auc": 0.19931298561717536,
+              "tpr_at_1pct_fpr": 0.1419753086419753,
+              "calibrated_tpr_at_threshold": 0.14814814814814814,
+              "flagged_traces": 24
+            },
+            "Hydra_SSH": {
+              "trace_count": 176,
+              "auroc": 0.8466259980869999,
+              "pr_auc": 0.1977834803892892,
+              "tpr_at_1pct_fpr": 0.18181818181818182,
+              "calibrated_tpr_at_threshold": 0.18181818181818182,
+              "flagged_traces": 32
+            },
+            "Java_Meterpreter": {
+              "trace_count": 124,
+              "auroc": 0.8630784611752207,
+              "pr_auc": 0.1423892432766293,
+              "tpr_at_1pct_fpr": 0.16129032258064516,
+              "calibrated_tpr_at_threshold": 0.16129032258064516,
+              "flagged_traces": 20
+            },
+            "Meterpreter": {
+              "trace_count": 75,
+              "auroc": 0.825632814882586,
+              "pr_auc": 0.08234140988908964,
+              "tpr_at_1pct_fpr": 0.13333333333333333,
+              "calibrated_tpr_at_threshold": 0.13333333333333333,
+              "flagged_traces": 10
+            },
+            "Web_Shell": {
+              "trace_count": 118,
+              "auroc": 0.8884484469738088,
+              "pr_auc": 0.1405739511860965,
+              "tpr_at_1pct_fpr": 0.1016949152542373,
+              "calibrated_tpr_at_threshold": 0.1016949152542373,
+              "flagged_traces": 12
+            }
+          }
+        },
+        {
+          "seed": 3,
+          "threshold": 0.9654471637694418,
+          "benign_val_fpr": 0.010064043915827997,
+          "benign_val_flagged": 44,
+          "macro_auroc": 0.8619934276359703,
+          "macro_pr_auc": 0.13572030019069323,
+          "macro_tpr_at_1pct_fpr": 0.03679287671268717,
+          "macro_calibrated_tpr": 0.04170327097792015,
+          "by_family": {
+            "Adduser": {
+              "trace_count": 91,
+              "auroc": 0.8678076269567576,
+              "pr_auc": 0.11908147854942602,
+              "tpr_at_1pct_fpr": 0.01098901098901099,
+              "calibrated_tpr_at_threshold": 0.01098901098901099,
+              "flagged_traces": 1
+            },
+            "Hydra_FTP": {
+              "trace_count": 162,
+              "auroc": 0.8678825974495386,
+              "pr_auc": 0.1834041305624706,
+              "tpr_at_1pct_fpr": 0.018518518518518517,
+              "calibrated_tpr_at_threshold": 0.018518518518518517,
+              "flagged_traces": 3
+            },
+            "Hydra_SSH": {
+              "trace_count": 176,
+              "auroc": 0.84578386218082,
+              "pr_auc": 0.17068312399457947,
+              "tpr_at_1pct_fpr": 0.13636363636363635,
+              "calibrated_tpr_at_threshold": 0.13636363636363635,
+              "flagged_traces": 24
+            },
+            "Java_Meterpreter": {
+              "trace_count": 124,
+              "auroc": 0.8564379629902902,
+              "pr_auc": 0.12359040020635187,
+              "tpr_at_1pct_fpr": 0.016129032258064516,
+              "calibrated_tpr_at_threshold": 0.03225806451612903,
+              "flagged_traces": 4
+            },
+            "Meterpreter": {
+              "trace_count": 75,
+              "auroc": 0.8398566636169563,
+              "pr_auc": 0.07917012032556774,
+              "tpr_at_1pct_fpr": 0.013333333333333334,
+              "calibrated_tpr_at_threshold": 0.02666666666666667,
+              "flagged_traces": 2
+            },
+            "Web_Shell": {
+              "trace_count": 118,
+              "auroc": 0.8941918526214586,
+              "pr_auc": 0.1383925475057638,
+              "tpr_at_1pct_fpr": 0.025423728813559324,
+              "calibrated_tpr_at_threshold": 0.025423728813559324,
+              "flagged_traces": 3
+            }
+          }
+        }
+      ],
+      "summary": {
+        "threshold_mean": 0.962779906221409,
+        "threshold_std": 0.0028718773851459482,
+        "benign_val_fpr_mean": 0.010121225983531566,
+        "benign_val_fpr_std": 9.90422465444236e-05,
+        "macro_auroc_mean": 0.8588409331607395,
+        "macro_auroc_std": 0.002349154373498544,
+        "macro_pr_auc_mean": 0.13713034316951608,
+        "macro_pr_auc_std": 0.006301111125995594,
+        "macro_tpr_at_1pct_fpr_mean": 0.09402257704141703,
+        "macro_tpr_at_1pct_fpr_std": 0.03860390285393459,
+        "macro_calibrated_tpr_mean": 0.09622245435778179,
+        "macro_calibrated_tpr_std": 0.0372260123466373,
+        "per_family_mean_auroc": {
+          "Adduser": 0.8628466113026954,
+          "Hydra_FTP": 0.8654156500965742,
+          "Hydra_SSH": 0.8464024681859769,
+          "Java_Meterpreter": 0.8593496369860992,
+          "Meterpreter": 0.8291643793839585,
+          "Web_Shell": 0.8898668530091336
+        },
+        "per_family_auroc": {
+          "Adduser": {
+            "auroc_mean": 0.8628466113026954,
+            "auroc_std": 0.002989682627571946
+          },
+          "Hydra_FTP": {
+            "auroc_mean": 0.8654156500965742,
+            "auroc_std": 0.001942891362072173
+          },
+          "Hydra_SSH": {
+            "auroc_mean": 0.8464024681859769,
+            "auroc_std": 0.0014444527207021101
+          },
+          "Java_Meterpreter": {
+            "auroc_mean": 0.8593496369860992,
+            "auroc_std": 0.0024971143519734494
+          },
+          "Meterpreter": {
+            "auroc_mean": 0.8291643793839585,
+            "auroc_std": 0.006717245639313295
+          },
+          "Web_Shell": {
+            "auroc_mean": 0.8898668530091336,
+            "auroc_std": 0.0030772084058689623
+          }
+        },
+        "n_seeds": 4
+      }
+    },
+    "noisy_or": {
+      "description": "Exploratory: noisy-or a + b - a*b on benign-ECDF midranks.",
+      "per_seed": [
+        {
+          "seed": 0,
+          "threshold": 0.9996471353719796,
+          "benign_val_fpr": 0.010064043915827997,
+          "benign_val_flagged": 44,
+          "macro_auroc": 0.8625564416612278,
+          "macro_pr_auc": 0.12580335935639209,
+          "macro_tpr_at_1pct_fpr": 0.07096891075431262,
+          "macro_calibrated_tpr": 0.07485802575453873,
+          "by_family": {
+            "Adduser": {
+              "trace_count": 91,
+              "auroc": 0.8746795290711118,
+              "pr_auc": 0.1087643464850505,
+              "tpr_at_1pct_fpr": 0.04395604395604396,
+              "calibrated_tpr_at_threshold": 0.054945054945054944,
+              "flagged_traces": 5
+            },
+            "Hydra_FTP": {
+              "trace_count": 162,
+              "auroc": 0.871131386036845,
+              "pr_auc": 0.18382096427145456,
+              "tpr_at_1pct_fpr": 0.1111111111111111,
+              "calibrated_tpr_at_threshold": 0.12345679012345678,
+              "flagged_traces": 20
+            },
+            "Hydra_SSH": {
+              "trace_count": 176,
+              "auroc": 0.8538816227231141,
+              "pr_auc": 0.16195407812432996,
+              "tpr_at_1pct_fpr": 0.125,
+              "calibrated_tpr_at_threshold": 0.125,
+              "flagged_traces": 22
+            },
+            "Java_Meterpreter": {
+              "trace_count": 124,
+              "auroc": 0.8564158279963404,
+              "pr_auc": 0.1117896014833025,
+              "tpr_at_1pct_fpr": 0.04032258064516129,
+              "calibrated_tpr_at_threshold": 0.04032258064516129,
+              "flagged_traces": 5
+            },
+            "Meterpreter": {
+              "trace_count": 75,
+              "auroc": 0.8291826776456236,
+              "pr_auc": 0.0660534548421656,
+              "tpr_at_1pct_fpr": 0.08,
+              "calibrated_tpr_at_threshold": 0.08,
+              "flagged_traces": 6
+            },
+            "Web_Shell": {
+              "trace_count": 118,
+              "auroc": 0.8900476064943321,
+              "pr_auc": 0.12243771093204933,
+              "tpr_at_1pct_fpr": 0.025423728813559324,
+              "calibrated_tpr_at_threshold": 0.025423728813559324,
+              "flagged_traces": 3
+            }
+          }
+        },
+        {
+          "seed": 1,
+          "threshold": 0.9997007750812165,
+          "benign_val_fpr": 0.010750228728270814,
+          "benign_val_flagged": 47,
+          "macro_auroc": 0.8641220258279683,
+          "macro_pr_auc": 0.13803838987818332,
+          "macro_tpr_at_1pct_fpr": 0.09405529134054132,
+          "macro_calibrated_tpr": 0.09405529134054132,
+          "by_family": {
+            "Adduser": {
+              "trace_count": 91,
+              "auroc": 0.8758407649075536,
+              "pr_auc": 0.12804823509043825,
+              "tpr_at_1pct_fpr": 0.13186813186813187,
+              "calibrated_tpr_at_threshold": 0.13186813186813187,
+              "flagged_traces": 12
+            },
+            "Hydra_FTP": {
+              "trace_count": 162,
+              "auroc": 0.87064992714581,
+              "pr_auc": 0.1917436902330357,
+              "tpr_at_1pct_fpr": 0.12345679012345678,
+              "calibrated_tpr_at_threshold": 0.12345679012345678,
+              "flagged_traces": 20
+            },
+            "Hydra_SSH": {
+              "trace_count": 176,
+              "auroc": 0.8563534475588456,
+              "pr_auc": 0.18078109373938275,
+              "tpr_at_1pct_fpr": 0.10227272727272728,
+              "calibrated_tpr_at_threshold": 0.10227272727272728,
+              "flagged_traces": 18
+            },
+            "Java_Meterpreter": {
+              "trace_count": 124,
+              "auroc": 0.8565449487943807,
+              "pr_auc": 0.11357850830919794,
+              "tpr_at_1pct_fpr": 0.056451612903225805,
+              "calibrated_tpr_at_threshold": 0.056451612903225805,
+              "flagged_traces": 7
+            },
+            "Meterpreter": {
+              "trace_count": 75,
+              "auroc": 0.8325953034461726,
+              "pr_auc": 0.09002727394736407,
+              "tpr_at_1pct_fpr": 0.13333333333333333,
+              "calibrated_tpr_at_threshold": 0.13333333333333333,
+              "flagged_traces": 10
+            },
+            "Web_Shell": {
+              "trace_count": 118,
+              "auroc": 0.8927477631150464,
+              "pr_auc": 0.12405153794968118,
+              "tpr_at_1pct_fpr": 0.01694915254237288,
+              "calibrated_tpr_at_threshold": 0.01694915254237288,
+              "flagged_traces": 2
+            }
+          }
+        },
+        {
+          "seed": 2,
+          "threshold": 0.9993601135668301,
+          "benign_val_fpr": 0.010064043915827997,
+          "benign_val_flagged": 44,
+          "macro_auroc": 0.8631675341830468,
+          "macro_pr_auc": 0.13713338005596987,
+          "macro_tpr_at_1pct_fpr": 0.13679609671727402,
+          "macro_calibrated_tpr": 0.13679609671727402,
+          "by_family": {
+            "Adduser": {
+              "trace_count": 91,
+              "auroc": 0.8737520485004474,
+              "pr_auc": 0.11724937702077631,
+              "tpr_at_1pct_fpr": 0.13186813186813187,
+              "calibrated_tpr_at_threshold": 0.13186813186813187,
+              "flagged_traces": 12
+            },
+            "Hydra_FTP": {
+              "trace_count": 162,
+              "auroc": 0.8685588989416376,
+              "pr_auc": 0.19544158124064714,
+              "tpr_at_1pct_fpr": 0.18518518518518517,
+              "calibrated_tpr_at_threshold": 0.18518518518518517,
+              "flagged_traces": 30
+            },
+            "Hydra_SSH": {
+              "trace_count": 176,
+              "auroc": 0.8530303896697995,
+              "pr_auc": 0.17793826854158754,
+              "tpr_at_1pct_fpr": 0.14772727272727273,
+              "calibrated_tpr_at_threshold": 0.14772727272727273,
+              "flagged_traces": 26
+            },
+            "Java_Meterpreter": {
+              "trace_count": 124,
+              "auroc": 0.8599094678747455,
+              "pr_auc": 0.12017328959722766,
+              "tpr_at_1pct_fpr": 0.12096774193548387,
+              "calibrated_tpr_at_threshold": 0.12096774193548387,
+              "flagged_traces": 15
+            },
+            "Meterpreter": {
+              "trace_count": 75,
+              "auroc": 0.8309698078682525,
+              "pr_auc": 0.07888019676896622,
+              "tpr_at_1pct_fpr": 0.13333333333333333,
+              "calibrated_tpr_at_threshold": 0.13333333333333333,
+              "flagged_traces": 10
+            },
+            "Web_Shell": {
+              "trace_count": 118,
+              "auroc": 0.8927845922433979,
+              "pr_auc": 0.13311756716661435,
+              "tpr_at_1pct_fpr": 0.1016949152542373,
+              "calibrated_tpr_at_threshold": 0.1016949152542373,
+              "flagged_traces": 12
+            }
+          }
+        },
+        {
+          "seed": 3,
+          "threshold": 0.999537521062672,
+          "benign_val_fpr": 0.01029277218664227,
+          "benign_val_flagged": 45,
+          "macro_auroc": 0.8640767901619798,
+          "macro_pr_auc": 0.12519228563238324,
+          "macro_tpr_at_1pct_fpr": 0.04839567997752495,
+          "macro_calibrated_tpr": 0.04839567997752495,
+          "by_family": {
+            "Adduser": {
+              "trace_count": 91,
+              "auroc": 0.8786684495742135,
+              "pr_auc": 0.10553882386616557,
+              "tpr_at_1pct_fpr": 0.03296703296703297,
+              "calibrated_tpr_at_threshold": 0.03296703296703297,
+              "flagged_traces": 3
+            },
+            "Hydra_FTP": {
+              "trace_count": 162,
+              "auroc": 0.8711215027165011,
+              "pr_auc": 0.19271196805095553,
+              "tpr_at_1pct_fpr": 0.13580246913580246,
+              "calibrated_tpr_at_threshold": 0.13580246913580246,
+              "flagged_traces": 22
+            },
+            "Hydra_SSH": {
+              "trace_count": 176,
+              "auroc": 0.8523909901854778,
+              "pr_auc": 0.15905738248722773,
+              "tpr_at_1pct_fpr": 0.09659090909090909,
+              "calibrated_tpr_at_threshold": 0.09659090909090909,
+              "flagged_traces": 17
+            },
+            "Java_Meterpreter": {
+              "trace_count": 124,
+              "auroc": 0.8523927928459699,
+              "pr_auc": 0.10472820953696327,
+              "tpr_at_1pct_fpr": 0.008064516129032258,
+              "calibrated_tpr_at_threshold": 0.008064516129032258,
+              "flagged_traces": 1
+            },
+            "Meterpreter": {
+              "trace_count": 75,
+              "auroc": 0.8347453491918266,
+              "pr_auc": 0.0647911041219095,
+              "tpr_at_1pct_fpr": 0.0,
+              "calibrated_tpr_at_threshold": 0.0,
+              "flagged_traces": 0
+            },
+            "Web_Shell": {
+              "trace_count": 118,
+              "auroc": 0.8951416564578907,
+              "pr_auc": 0.12432622573107782,
+              "tpr_at_1pct_fpr": 0.01694915254237288,
+              "calibrated_tpr_at_threshold": 0.01694915254237288,
+              "flagged_traces": 2
+            }
+          }
+        }
+      ],
+      "summary": {
+        "threshold_mean": 0.9995613862706745,
+        "threshold_std": 0.0001302520617349093,
+        "benign_val_fpr_mean": 0.01029277218664227,
+        "benign_val_fpr_std": 0.00028013377662204663,
+        "macro_auroc_mean": 0.8634806979585556,
+        "macro_auroc_std": 0.0006555434014063289,
+        "macro_pr_auc_mean": 0.13154185373073213,
+        "macro_pr_auc_std": 0.00605634958702164,
+        "macro_tpr_at_1pct_fpr_mean": 0.08755399469741323,
+        "macro_tpr_at_1pct_fpr_std": 0.03269361593062872,
+        "macro_calibrated_tpr_mean": 0.08852627344746974,
+        "macro_calibrated_tpr_std": 0.03224062423637814,
+        "per_family_mean_auroc": {
+          "Adduser": 0.8757351980133316,
+          "Hydra_FTP": 0.8703654287101985,
+          "Hydra_SSH": 0.8539141125343093,
+          "Java_Meterpreter": 0.8563157593778591,
+          "Meterpreter": 0.8318732845379688,
+          "Web_Shell": 0.8926804045776668
+        },
+        "per_family_auroc": {
+          "Adduser": {
+            "auroc_mean": 0.8757351980133316,
+            "auroc_std": 0.0018481360876970228
+          },
+          "Hydra_FTP": {
+            "auroc_mean": 0.8703654287101985,
+            "auroc_std": 0.0010609933663567393
+          },
+          "Hydra_SSH": {
+            "auroc_mean": 0.8539141125343093,
+            "auroc_std": 0.001504350253475585
+          },
+          "Java_Meterpreter": {
+            "auroc_mean": 0.8563157593778591,
+            "auroc_std": 0.0026630315754777815
+          },
+          "Meterpreter": {
+            "auroc_mean": 0.8318732845379688,
+            "auroc_std": 0.002050957229051876
+          },
+          "Web_Shell": {
+            "auroc_mean": 0.8926804045776668,
+            "auroc_std": 0.001803106957987015
+          }
+        },
+        "n_seeds": 4
+      }
+    },
+    "weighted_tail_80_20": {
+      "description": "Exploratory: fixed 80%/20% benign-tail budget Bonferroni min-p fusion -min((1-u_vae)/0.80, (1-u_log)/0.20).",
+      "per_seed": [
+        {
+          "seed": 0,
+          "threshold": -0.010454311527904861,
+          "benign_val_fpr": 0.010064043915827997,
+          "benign_val_flagged": 44,
+          "macro_auroc": 0.8120903597514032,
+          "macro_pr_auc": 0.11192090039342967,
+          "macro_tpr_at_1pct_fpr": 0.09860624572200417,
+          "macro_calibrated_tpr": 0.10383944674373567,
+          "by_family": {
+            "Adduser": {
+              "trace_count": 91,
+              "auroc": 0.7987894996129214,
+              "pr_auc": 0.07400130810490531,
+              "tpr_at_1pct_fpr": 0.08791208791208792,
+              "calibrated_tpr_at_threshold": 0.0989010989010989,
+              "flagged_traces": 9
+            },
+            "Hydra_FTP": {
+              "trace_count": 162,
+              "auroc": 0.8565774908791073,
+              "pr_auc": 0.19680534502103908,
+              "tpr_at_1pct_fpr": 0.17901234567901234,
+              "calibrated_tpr_at_threshold": 0.19135802469135801,
+              "flagged_traces": 31
+            },
+            "Hydra_SSH": {
+              "trace_count": 176,
+              "auroc": 0.844753285369708,
+              "pr_auc": 0.16220178516062114,
+              "tpr_at_1pct_fpr": 0.10227272727272728,
+              "calibrated_tpr_at_threshold": 0.10227272727272728,
+              "flagged_traces": 18
+            },
+            "Java_Meterpreter": {
+              "trace_count": 124,
+              "auroc": 0.7942736770651949,
+              "pr_auc": 0.08055823552498094,
+              "tpr_at_1pct_fpr": 0.056451612903225805,
+              "calibrated_tpr_at_threshold": 0.06451612903225806,
+              "flagged_traces": 8
+            },
+            "Meterpreter": {
+              "trace_count": 75,
+              "auroc": 0.7352302531259529,
+              "pr_auc": 0.05199960024916027,
+              "tpr_at_1pct_fpr": 0.10666666666666667,
+              "calibrated_tpr_at_threshold": 0.10666666666666667,
+              "flagged_traces": 8
+            },
+            "Web_Shell": {
+              "trace_count": 118,
+              "auroc": 0.8429179524555337,
+              "pr_auc": 0.10595912829987121,
+              "tpr_at_1pct_fpr": 0.059322033898305086,
+              "calibrated_tpr_at_threshold": 0.059322033898305086,
+              "flagged_traces": 7
+            }
+          }
+        },
+        {
+          "seed": 1,
+          "threshold": -0.010454311527904861,
+          "benign_val_fpr": 0.010064043915827997,
+          "benign_val_flagged": 44,
+          "macro_auroc": 0.8156819522598372,
+          "macro_pr_auc": 0.12727432701686733,
+          "macro_tpr_at_1pct_fpr": 0.11717674688180733,
+          "macro_calibrated_tpr": 0.12141403501740056,
+          "by_family": {
+            "Adduser": {
+              "trace_count": 91,
+              "auroc": 0.8036430632496507,
+              "pr_auc": 0.09147430047018563,
+              "tpr_at_1pct_fpr": 0.12087912087912088,
+              "calibrated_tpr_at_threshold": 0.12087912087912088,
+              "flagged_traces": 11
+            },
+            "Hydra_FTP": {
+              "trace_count": 162,
+              "auroc": 0.8579569200185242,
+              "pr_auc": 0.21178726777132645,
+              "tpr_at_1pct_fpr": 0.19753086419753085,
+              "calibrated_tpr_at_threshold": 0.19753086419753085,
+              "flagged_traces": 32
+            },
+            "Hydra_SSH": {
+              "trace_count": 176,
+              "auroc": 0.8500933107377525,
+              "pr_auc": 0.18947698194316534,
+              "tpr_at_1pct_fpr": 0.13636363636363635,
+              "calibrated_tpr_at_threshold": 0.13636363636363635,
+              "flagged_traces": 24
+            },
+            "Java_Meterpreter": {
+              "trace_count": 124,
+              "auroc": 0.7954578992415076,
+              "pr_auc": 0.08442360200135895,
+              "tpr_at_1pct_fpr": 0.07258064516129033,
+              "calibrated_tpr_at_threshold": 0.07258064516129033,
+              "flagged_traces": 9
+            },
+            "Meterpreter": {
+              "trace_count": 75,
+              "auroc": 0.7408203720646538,
+              "pr_auc": 0.07694113125633494,
+              "tpr_at_1pct_fpr": 0.13333333333333333,
+              "calibrated_tpr_at_threshold": 0.13333333333333333,
+              "flagged_traces": 10
+            },
+            "Web_Shell": {
+              "trace_count": 118,
+              "auroc": 0.8461201482469335,
+              "pr_auc": 0.10954267865883267,
+              "tpr_at_1pct_fpr": 0.0423728813559322,
+              "calibrated_tpr_at_threshold": 0.06779661016949153,
+              "flagged_traces": 8
+            }
+          }
+        },
+        {
+          "seed": 2,
+          "threshold": -0.010352813357731049,
+          "benign_val_fpr": 0.010064043915827997,
+          "benign_val_flagged": 44,
+          "macro_auroc": 0.814418759118496,
+          "macro_pr_auc": 0.11418877702683843,
+          "macro_tpr_at_1pct_fpr": 0.12397477597495822,
+          "macro_calibrated_tpr": 0.12397477597495822,
+          "by_family": {
+            "Adduser": {
+              "trace_count": 91,
+              "auroc": 0.7990182278837357,
+              "pr_auc": 0.07421654057161181,
+              "tpr_at_1pct_fpr": 0.12087912087912088,
+              "calibrated_tpr_at_threshold": 0.12087912087912088,
+              "flagged_traces": 11
+            },
+            "Hydra_FTP": {
+              "trace_count": 162,
+              "auroc": 0.8555792755243807,
+              "pr_auc": 0.18761170164853558,
+              "tpr_at_1pct_fpr": 0.18518518518518517,
+              "calibrated_tpr_at_threshold": 0.18518518518518517,
+              "flagged_traces": 30
+            },
+            "Hydra_SSH": {
+              "trace_count": 176,
+              "auroc": 0.8462543146469266,
+              "pr_auc": 0.1681090023082052,
+              "tpr_at_1pct_fpr": 0.11363636363636363,
+              "calibrated_tpr_at_threshold": 0.11363636363636363,
+              "flagged_traces": 20
+            },
+            "Java_Meterpreter": {
+              "trace_count": 124,
+              "auroc": 0.8006153528318036,
+              "pr_auc": 0.08377947756511941,
+              "tpr_at_1pct_fpr": 0.08064516129032258,
+              "calibrated_tpr_at_threshold": 0.08064516129032258,
+              "flagged_traces": 10
+            },
+            "Meterpreter": {
+              "trace_count": 75,
+              "auroc": 0.7376517230863067,
+              "pr_auc": 0.055614336848433164,
+              "tpr_at_1pct_fpr": 0.13333333333333333,
+              "calibrated_tpr_at_threshold": 0.13333333333333333,
+              "flagged_traces": 10
+            },
+            "Web_Shell": {
+              "trace_count": 118,
+              "auroc": 0.8473936607378231,
+              "pr_auc": 0.11580160321912536,
+              "tpr_at_1pct_fpr": 0.11016949152542373,
+              "calibrated_tpr_at_threshold": 0.11016949152542373,
+              "flagged_traces": 13
+            }
+          }
+        },
+        {
+          "seed": 3,
+          "threshold": -0.010329940530649607,
+          "benign_val_fpr": 0.010064043915827997,
+          "benign_val_flagged": 44,
+          "macro_auroc": 0.8164474023906108,
+          "macro_pr_auc": 0.10648222125969563,
+          "macro_tpr_at_1pct_fpr": 0.04763981625555952,
+          "macro_calibrated_tpr": 0.048983902277064895,
+          "by_family": {
+            "Adduser": {
+              "trace_count": 91,
+              "auroc": 0.8102711561083016,
+              "pr_auc": 0.07021453056176442,
+              "tpr_at_1pct_fpr": 0.03296703296703297,
+              "calibrated_tpr_at_threshold": 0.03296703296703297,
+              "flagged_traces": 3
+            },
+            "Hydra_FTP": {
+              "trace_count": 162,
+              "auroc": 0.8567285644900771,
+              "pr_auc": 0.19022219110352626,
+              "tpr_at_1pct_fpr": 0.13580246913580246,
+              "calibrated_tpr_at_threshold": 0.13580246913580246,
+              "flagged_traces": 22
+            },
+            "Hydra_SSH": {
+              "trace_count": 176,
+              "auroc": 0.8455564335024535,
+              "pr_auc": 0.1520543132100818,
+              "tpr_at_1pct_fpr": 0.07386363636363637,
+              "calibrated_tpr_at_threshold": 0.07386363636363637,
+              "flagged_traces": 13
+            },
+            "Java_Meterpreter": {
+              "trace_count": 124,
+              "auroc": 0.789743381636809,
+              "pr_auc": 0.07262692480015451,
+              "tpr_at_1pct_fpr": 0.008064516129032258,
+              "calibrated_tpr_at_threshold": 0.016129032258064516,
+              "flagged_traces": 2
+            },
+            "Meterpreter": {
+              "trace_count": 75,
+              "auroc": 0.7456572125648062,
+              "pr_auc": 0.04800510277172928,
+              "tpr_at_1pct_fpr": 0.02666666666666667,
+              "calibrated_tpr_at_threshold": 0.02666666666666667,
+              "flagged_traces": 2
+            },
+            "Web_Shell": {
+              "trace_count": 118,
+              "auroc": 0.8507276660412175,
+              "pr_auc": 0.10577026511091732,
+              "tpr_at_1pct_fpr": 0.00847457627118644,
+              "calibrated_tpr_at_threshold": 0.00847457627118644,
+              "flagged_traces": 1
+            }
+          }
+        }
+      ],
+      "summary": {
+        "threshold_mean": -0.010397844236047595,
+        "threshold_std": 5.7043411775865415e-05,
+        "benign_val_fpr_mean": 0.010064043915827997,
+        "benign_val_fpr_std": 0.0,
+        "macro_auroc_mean": 0.8146596183800868,
+        "macro_auroc_std": 0.0016507908191931665,
+        "macro_pr_auc_mean": 0.11496655642420776,
+        "macro_pr_auc_std": 0.007637835452438408,
+        "macro_tpr_at_1pct_fpr_mean": 0.09684939620858231,
+        "macro_tpr_at_1pct_fpr_std": 0.029890034678083474,
+        "macro_calibrated_tpr_mean": 0.09955304000328984,
+        "macro_calibrated_tpr_std": 0.030207347053305182,
+        "per_family_mean_auroc": {
+          "Adduser": 0.8029304867136524,
+          "Hydra_FTP": 0.8567105627280223,
+          "Hydra_SSH": 0.8466643360642101,
+          "Java_Meterpreter": 0.7950225776938287,
+          "Meterpreter": 0.73983989021043,
+          "Web_Shell": 0.8467898568703769
+        },
+        "per_family_auroc": {
+          "Adduser": {
+            "auroc_mean": 0.8029304867136524,
+            "auroc_std": 0.0046595798040669975
+          },
+          "Hydra_FTP": {
+            "auroc_mean": 0.8567105627280223,
+            "auroc_std": 0.0008442821526482001
+          },
+          "Hydra_SSH": {
+            "auroc_mean": 0.8466643360642101,
+            "auroc_std": 0.002049728501395403
+          },
+          "Java_Meterpreter": {
+            "auroc_mean": 0.7950225776938287,
+            "auroc_std": 0.0038697351897075674
+          },
+          "Meterpreter": {
+            "auroc_mean": 0.73983989021043,
+            "auroc_std": 0.0038999812004312257
+          },
+          "Web_Shell": {
+            "auroc_mean": 0.8467898568703769,
+            "auroc_std": 0.0027978149337606418
+          }
+        },
+        "n_seeds": 4
+      }
+    },
+    "weighted_tail_95_05": {
+      "description": "Exploratory: fixed 95%/5% benign-tail budget Bonferroni min-p fusion -min((1-u_vae)/0.95, (1-u_log)/0.05).",
+      "per_seed": [
+        {
+          "seed": 0,
+          "threshold": -0.010729763567197957,
+          "benign_val_fpr": 0.010064043915827997,
+          "benign_val_flagged": 44,
+          "macro_auroc": 0.8132467182893343,
+          "macro_pr_auc": 0.12278611279764705,
+          "macro_tpr_at_1pct_fpr": 0.12327587374364606,
+          "macro_calibrated_tpr": 0.12327587374364606,
+          "by_family": {
+            "Adduser": {
+              "trace_count": 91,
+              "auroc": 0.7841684847631782,
+              "pr_auc": 0.07530590790193488,
+              "tpr_at_1pct_fpr": 0.12087912087912088,
+              "calibrated_tpr_at_threshold": 0.12087912087912088,
+              "flagged_traces": 11
+            },
+            "Hydra_FTP": {
+              "trace_count": 162,
+              "auroc": 0.8611054634994861,
+              "pr_auc": 0.2220847216930545,
+              "tpr_at_1pct_fpr": 0.19753086419753085,
+              "calibrated_tpr_at_threshold": 0.19753086419753085,
+              "flagged_traces": 32
+            },
+            "Hydra_SSH": {
+              "trace_count": 176,
+              "auroc": 0.8493941300008316,
+              "pr_auc": 0.18159554132036707,
+              "tpr_at_1pct_fpr": 0.11363636363636363,
+              "calibrated_tpr_at_threshold": 0.11363636363636363,
+              "flagged_traces": 20
+            },
+            "Java_Meterpreter": {
+              "trace_count": 124,
+              "auroc": 0.8011447481037688,
+              "pr_auc": 0.0872503020060011,
+              "tpr_at_1pct_fpr": 0.07258064516129033,
+              "calibrated_tpr_at_threshold": 0.07258064516129033,
+              "flagged_traces": 9
+            },
+            "Meterpreter": {
+              "trace_count": 75,
+              "auroc": 0.7413174748398901,
+              "pr_auc": 0.058658974182230664,
+              "tpr_at_1pct_fpr": 0.13333333333333333,
+              "calibrated_tpr_at_threshold": 0.13333333333333333,
+              "flagged_traces": 10
+            },
+            "Web_Shell": {
+              "trace_count": 118,
+              "auroc": 0.8423500085288508,
+              "pr_auc": 0.11182122968229405,
+              "tpr_at_1pct_fpr": 0.1016949152542373,
+              "calibrated_tpr_at_threshold": 0.1016949152542373,
+              "flagged_traces": 12
+            }
+          }
+        },
+        {
+          "seed": 1,
+          "threshold": -0.010644291423893693,
+          "benign_val_fpr": 0.010064043915827997,
+          "benign_val_flagged": 44,
+          "macro_auroc": 0.8188850330306735,
+          "macro_pr_auc": 0.13468962126313413,
+          "macro_tpr_at_1pct_fpr": 0.12764059296469235,
+          "macro_calibrated_tpr": 0.12764059296469235,
+          "by_family": {
+            "Adduser": {
+              "trace_count": 91,
+              "auroc": 0.7869081970179865,
+              "pr_auc": 0.08871486666394698,
+              "tpr_at_1pct_fpr": 0.12087912087912088,
+              "calibrated_tpr_at_threshold": 0.12087912087912088,
+              "flagged_traces": 11
+            },
+            "Hydra_FTP": {
+              "trace_count": 162,
+              "auroc": 0.8649246608609219,
+              "pr_auc": 0.22828896115848477,
+              "tpr_at_1pct_fpr": 0.20987654320987653,
+              "calibrated_tpr_at_threshold": 0.20987654320987653,
+              "flagged_traces": 34
+            },
+            "Hydra_SSH": {
+              "trace_count": 176,
+              "auroc": 0.8567862118439656,
+              "pr_auc": 0.20582940218756926,
+              "tpr_at_1pct_fpr": 0.13636363636363635,
+              "calibrated_tpr_at_threshold": 0.13636363636363635,
+              "flagged_traces": 24
+            },
+            "Java_Meterpreter": {
+              "trace_count": 124,
+              "auroc": 0.803199613375439,
+              "pr_auc": 0.08865633300832233,
+              "tpr_at_1pct_fpr": 0.08064516129032258,
+              "calibrated_tpr_at_threshold": 0.08064516129032258,
+              "flagged_traces": 10
+            },
+            "Meterpreter": {
+              "trace_count": 75,
+              "auroc": 0.7512503812137846,
+              "pr_auc": 0.08003428565392591,
+              "tpr_at_1pct_fpr": 0.13333333333333333,
+              "calibrated_tpr_at_threshold": 0.13333333333333333,
+              "flagged_traces": 10
+            },
+            "Web_Shell": {
+              "trace_count": 118,
+              "auroc": 0.8502411338719431,
+              "pr_auc": 0.11661387890655552,
+              "tpr_at_1pct_fpr": 0.0847457627118644,
+              "calibrated_tpr_at_threshold": 0.0847457627118644,
+              "flagged_traces": 10
+            }
+          }
+        },
+        {
+          "seed": 2,
+          "threshold": -0.010593730437713734,
+          "benign_val_fpr": 0.01029277218664227,
+          "benign_val_flagged": 45,
+          "macro_auroc": 0.8170124269382972,
+          "macro_pr_auc": 0.12631434184108212,
+          "macro_tpr_at_1pct_fpr": 0.12492174567192793,
+          "macro_calibrated_tpr": 0.12492174567192793,
+          "by_family": {
+            "Adduser": {
+              "trace_count": 91,
+              "auroc": 0.7835501643827353,
+              "pr_auc": 0.07535278261787894,
+              "tpr_at_1pct_fpr": 0.12087912087912088,
+              "calibrated_tpr_at_threshold": 0.12087912087912088,
+              "flagged_traces": 11
+            },
+            "Hydra_FTP": {
+              "trace_count": 162,
+              "auroc": 0.8625088949883095,
+              "pr_auc": 0.21336996950214732,
+              "tpr_at_1pct_fpr": 0.18518518518518517,
+              "calibrated_tpr_at_threshold": 0.18518518518518517,
+              "flagged_traces": 30
+            },
+            "Hydra_SSH": {
+              "trace_count": 176,
+              "auroc": 0.8537685581801546,
+              "pr_auc": 0.19014353416287236,
+              "tpr_at_1pct_fpr": 0.11931818181818182,
+              "calibrated_tpr_at_threshold": 0.11931818181818182,
+              "flagged_traces": 21
+            },
+            "Java_Meterpreter": {
+              "trace_count": 124,
+              "auroc": 0.8081726086828203,
+              "pr_auc": 0.0910605915444247,
+              "tpr_at_1pct_fpr": 0.08064516129032258,
+              "calibrated_tpr_at_threshold": 0.08064516129032258,
+              "flagged_traces": 10
+            },
+            "Meterpreter": {
+              "trace_count": 75,
+              "auroc": 0.7468008539188775,
+              "pr_auc": 0.06479118467092998,
+              "tpr_at_1pct_fpr": 0.13333333333333333,
+              "calibrated_tpr_at_threshold": 0.13333333333333333,
+              "flagged_traces": 10
+            },
+            "Web_Shell": {
+              "trace_count": 118,
+              "auroc": 0.8472734814768867,
+              "pr_auc": 0.12316798854823925,
+              "tpr_at_1pct_fpr": 0.11016949152542373,
+              "calibrated_tpr_at_threshold": 0.11016949152542373,
+              "flagged_traces": 13
+            }
+          }
+        },
+        {
+          "seed": 3,
+          "threshold": -0.010644291423893693,
+          "benign_val_fpr": 0.010064043915827997,
+          "benign_val_flagged": 44,
+          "macro_auroc": 0.8196113744523021,
+          "macro_pr_auc": 0.11419830121848128,
+          "macro_tpr_at_1pct_fpr": 0.05578823593623727,
+          "macro_calibrated_tpr": 0.05761973776773909,
+          "by_family": {
+            "Adduser": {
+              "trace_count": 91,
+              "auroc": 0.7935413168716005,
+              "pr_auc": 0.06718845337465262,
+              "tpr_at_1pct_fpr": 0.03296703296703297,
+              "calibrated_tpr_at_threshold": 0.04395604395604396,
+              "flagged_traces": 4
+            },
+            "Hydra_FTP": {
+              "trace_count": 162,
+              "auroc": 0.8662094925056194,
+              "pr_auc": 0.2061385891248627,
+              "tpr_at_1pct_fpr": 0.13580246913580246,
+              "calibrated_tpr_at_threshold": 0.13580246913580246,
+              "flagged_traces": 22
+            },
+            "Hydra_SSH": {
+              "trace_count": 176,
+              "auroc": 0.8507807951426432,
+              "pr_auc": 0.168897247315415,
+              "tpr_at_1pct_fpr": 0.08522727272727272,
+              "calibrated_tpr_at_threshold": 0.08522727272727272,
+              "flagged_traces": 15
+            },
+            "Java_Meterpreter": {
+              "trace_count": 124,
+              "auroc": 0.7970553079715492,
+              "pr_auc": 0.07640185237322931,
+              "tpr_at_1pct_fpr": 0.03225806451612903,
+              "calibrated_tpr_at_threshold": 0.03225806451612903,
+              "flagged_traces": 4
+            },
+            "Meterpreter": {
+              "trace_count": 75,
+              "auroc": 0.7560933211344922,
+              "pr_auc": 0.0538459798703177,
+              "tpr_at_1pct_fpr": 0.04,
+              "calibrated_tpr_at_threshold": 0.04,
+              "flagged_traces": 3
+            },
+            "Web_Shell": {
+              "trace_count": 118,
+              "auroc": 0.8539880130879092,
+              "pr_auc": 0.11271768525241034,
+              "tpr_at_1pct_fpr": 0.00847457627118644,
+              "calibrated_tpr_at_threshold": 0.00847457627118644,
+              "flagged_traces": 1
+            }
+          }
+        }
+      ],
+      "summary": {
+        "threshold_mean": -0.01065301921317477,
+        "threshold_std": 4.888047509378137e-05,
+        "benign_val_fpr_mean": 0.010121225983531565,
+        "benign_val_fpr_std": 9.904224654442361e-05,
+        "macro_auroc_mean": 0.8171888881776518,
+        "macro_auroc_std": 0.002465623101299822,
+        "macro_pr_auc_mean": 0.12449709428008615,
+        "macro_pr_auc_std": 0.007351574510897602,
+        "macro_tpr_at_1pct_fpr_mean": 0.1079066120791259,
+        "macro_tpr_at_1pct_fpr_std": 0.030130898213697986,
+        "macro_calibrated_tpr_mean": 0.10836448753700136,
+        "macro_calibrated_tpr_std": 0.029338925104521157,
+        "per_family_mean_auroc": {
+          "Adduser": 0.7870420407588751,
+          "Hydra_FTP": 0.8636871279635842,
+          "Hydra_SSH": 0.8526824237918987,
+          "Java_Meterpreter": 0.8023930695333943,
+          "Meterpreter": 0.7488655077767612,
+          "Web_Shell": 0.8484631592413975
+        },
+        "per_family_auroc": {
+          "Adduser": {
+            "auroc_mean": 0.7870420407588751,
+            "auroc_std": 0.003959451629426294
+          },
+          "Hydra_FTP": {
+            "auroc_mean": 0.8636871279635842,
+            "auroc_std": 0.0019966869374116276
+          },
+          "Hydra_SSH": {
+            "auroc_mean": 0.8526824237918987,
+            "auroc_std": 0.002848237694684167
+          },
+          "Java_Meterpreter": {
+            "auroc_mean": 0.8023930695333943,
+            "auroc_std": 0.004003235898359621
+          },
+          "Meterpreter": {
+            "auroc_mean": 0.7488655077767612,
+            "auroc_std": 0.005458124769867861
+          },
+          "Web_Shell": {
+            "auroc_mean": 0.8484631592413975,
+            "auroc_std": 0.004256499401793109
+          }
+        },
+        "n_seeds": 4
+      }
+    },
+    "raw_standardized_sum": {
+      "description": "Exploratory: sum of per-arm raw anomaly z-scores using benign-val mean/std (ddof=0) per seed.",
+      "per_seed": [
+        {
+          "seed": 0,
+          "threshold": 6.645970246552343,
+          "benign_val_fpr": 0.010064043915827997,
+          "benign_val_flagged": 44,
+          "macro_auroc": 0.8307441844184158,
+          "macro_pr_auc": 0.10253033234863645,
+          "macro_tpr_at_1pct_fpr": 0.012079381116423217,
+          "macro_calibrated_tpr": 0.014767553159433967,
+          "by_family": {
+            "Adduser": {
+              "trace_count": 91,
+              "auroc": 0.8331791721544695,
+              "pr_auc": 0.08746109498587416,
+              "tpr_at_1pct_fpr": 0.01098901098901099,
+              "calibrated_tpr_at_threshold": 0.01098901098901099,
+              "flagged_traces": 1
+            },
+            "Hydra_FTP": {
+              "trace_count": 162,
+              "auroc": 0.8586699309861859,
+              "pr_auc": 0.14455692932943925,
+              "tpr_at_1pct_fpr": 0.0,
+              "calibrated_tpr_at_threshold": 0.0,
+              "flagged_traces": 0
+            },
+            "Hydra_SSH": {
+              "trace_count": 176,
+              "auroc": 0.8443491121184397,
+              "pr_auc": 0.13415759026030807,
+              "tpr_at_1pct_fpr": 0.028409090909090908,
+              "calibrated_tpr_at_threshold": 0.028409090909090908,
+              "flagged_traces": 5
+            },
+            "Java_Meterpreter": {
+              "trace_count": 124,
+              "auroc": 0.822925582150341,
+              "pr_auc": 0.09349518842555544,
+              "tpr_at_1pct_fpr": 0.016129032258064516,
+              "calibrated_tpr_at_threshold": 0.03225806451612903,
+              "flagged_traces": 4
+            },
+            "Meterpreter": {
+              "trace_count": 75,
+              "auroc": 0.7633943275388837,
+              "pr_auc": 0.04876486320084247,
+              "tpr_at_1pct_fpr": 0.0,
+              "calibrated_tpr_at_threshold": 0.0,
+              "flagged_traces": 0
+            },
+            "Web_Shell": {
+              "trace_count": 118,
+              "auroc": 0.8619469815621752,
+              "pr_auc": 0.1067463278897993,
+              "tpr_at_1pct_fpr": 0.01694915254237288,
+              "calibrated_tpr_at_threshold": 0.01694915254237288,
+              "flagged_traces": 2
+            }
+          }
+        },
+        {
+          "seed": 1,
+          "threshold": 7.032757369248919,
+          "benign_val_fpr": 0.010064043915827997,
+          "benign_val_flagged": 44,
+          "macro_auroc": 0.8357365954840162,
+          "macro_pr_auc": 0.10506555453566126,
+          "macro_tpr_at_1pct_fpr": 0.0111543675478886,
+          "macro_calibrated_tpr": 0.0111543675478886,
+          "by_family": {
+            "Adduser": {
+              "trace_count": 91,
+              "auroc": 0.837700954123644,
+              "pr_auc": 0.0885829702798163,
+              "tpr_at_1pct_fpr": 0.02197802197802198,
+              "calibrated_tpr_at_threshold": 0.02197802197802198,
+              "flagged_traces": 2
+            },
+            "Hydra_FTP": {
+              "trace_count": 162,
+              "auroc": 0.8619158957676798,
+              "pr_auc": 0.1467018110110778,
+              "tpr_at_1pct_fpr": 0.0,
+              "calibrated_tpr_at_threshold": 0.0,
+              "flagged_traces": 0
+            },
+            "Hydra_SSH": {
+              "trace_count": 176,
+              "auroc": 0.8508691674290942,
+              "pr_auc": 0.14019443053089398,
+              "tpr_at_1pct_fpr": 0.028409090909090908,
+              "calibrated_tpr_at_threshold": 0.028409090909090908,
+              "flagged_traces": 5
+            },
+            "Java_Meterpreter": {
+              "trace_count": 124,
+              "auroc": 0.8251169465513679,
+              "pr_auc": 0.09232593494425556,
+              "tpr_at_1pct_fpr": 0.008064516129032258,
+              "calibrated_tpr_at_threshold": 0.008064516129032258,
+              "flagged_traces": 1
+            },
+            "Meterpreter": {
+              "trace_count": 75,
+              "auroc": 0.7713937175968282,
+              "pr_auc": 0.05159624156154864,
+              "tpr_at_1pct_fpr": 0.0,
+              "calibrated_tpr_at_threshold": 0.0,
+              "flagged_traces": 0
+            },
+            "Web_Shell": {
+              "trace_count": 118,
+              "auroc": 0.8674228914354831,
+              "pr_auc": 0.11099193888637525,
+              "tpr_at_1pct_fpr": 0.00847457627118644,
+              "calibrated_tpr_at_threshold": 0.00847457627118644,
+              "flagged_traces": 1
+            }
+          }
+        },
+        {
+          "seed": 2,
+          "threshold": 6.40817380865418,
+          "benign_val_fpr": 0.010064043915827997,
+          "benign_val_flagged": 44,
+          "macro_auroc": 0.8358206506766228,
+          "macro_pr_auc": 0.10513687684317058,
+          "macro_tpr_at_1pct_fpr": 0.023491621471315904,
+          "macro_calibrated_tpr": 0.023491621471315904,
+          "by_family": {
+            "Adduser": {
+              "trace_count": 91,
+              "auroc": 0.8348632154670581,
+              "pr_auc": 0.08757887035717864,
+              "tpr_at_1pct_fpr": 0.03296703296703297,
+              "calibrated_tpr_at_threshold": 0.03296703296703297,
+              "flagged_traces": 3
+            },
+            "Hydra_FTP": {
+              "trace_count": 162,
+              "auroc": 0.8602780883964172,
+              "pr_auc": 0.14476886572831285,
+              "tpr_at_1pct_fpr": 0.006172839506172839,
+              "calibrated_tpr_at_threshold": 0.006172839506172839,
+              "flagged_traces": 1
+            },
+            "Hydra_SSH": {
+              "trace_count": 176,
+              "auroc": 0.8496917366713799,
+              "pr_auc": 0.138599977468239,
+              "tpr_at_1pct_fpr": 0.028409090909090908,
+              "calibrated_tpr_at_threshold": 0.028409090909090908,
+              "flagged_traces": 5
+            },
+            "Java_Meterpreter": {
+              "trace_count": 124,
+              "auroc": 0.8317888026443939,
+              "pr_auc": 0.097274054610246,
+              "tpr_at_1pct_fpr": 0.056451612903225805,
+              "calibrated_tpr_at_threshold": 0.056451612903225805,
+              "flagged_traces": 7
+            },
+            "Meterpreter": {
+              "trace_count": 75,
+              "auroc": 0.7713540713632205,
+              "pr_auc": 0.05085279019070722,
+              "tpr_at_1pct_fpr": 0.0,
+              "calibrated_tpr_at_threshold": 0.0,
+              "flagged_traces": 0
+            },
+            "Web_Shell": {
+              "trace_count": 118,
+              "auroc": 0.8669479895172669,
+              "pr_auc": 0.11174670270433974,
+              "tpr_at_1pct_fpr": 0.01694915254237288,
+              "calibrated_tpr_at_threshold": 0.01694915254237288,
+              "flagged_traces": 2
+            }
+          }
+        },
+        {
+          "seed": 3,
+          "threshold": 6.233282848837669,
+          "benign_val_fpr": 0.010064043915827997,
+          "benign_val_flagged": 44,
+          "macro_auroc": 0.8375955697832697,
+          "macro_pr_auc": 0.10303901551927437,
+          "macro_tpr_at_1pct_fpr": 0.023875244265484836,
+          "macro_calibrated_tpr": 0.023875244265484836,
+          "by_family": {
+            "Adduser": {
+              "trace_count": 91,
+              "auroc": 0.8436629701497039,
+              "pr_auc": 0.09043839979543274,
+              "tpr_at_1pct_fpr": 0.03296703296703297,
+              "calibrated_tpr_at_threshold": 0.03296703296703297,
+              "flagged_traces": 3
+            },
+            "Hydra_FTP": {
+              "trace_count": 162,
+              "auroc": 0.8629508205979691,
+              "pr_auc": 0.14201294188325814,
+              "tpr_at_1pct_fpr": 0.0,
+              "calibrated_tpr_at_threshold": 0.0,
+              "flagged_traces": 0
+            },
+            "Hydra_SSH": {
+              "trace_count": 176,
+              "auroc": 0.8462023309490143,
+              "pr_auc": 0.13099199016652388,
+              "tpr_at_1pct_fpr": 0.028409090909090908,
+              "calibrated_tpr_at_threshold": 0.028409090909090908,
+              "flagged_traces": 5
+            },
+            "Java_Meterpreter": {
+              "trace_count": 124,
+              "auroc": 0.8225013280996369,
+              "pr_auc": 0.09086760668175359,
+              "tpr_at_1pct_fpr": 0.056451612903225805,
+              "calibrated_tpr_at_threshold": 0.056451612903225805,
+              "flagged_traces": 7
+            },
+            "Meterpreter": {
+              "trace_count": 75,
+              "auroc": 0.7786306800853918,
+              "pr_auc": 0.05130798995368247,
+              "tpr_at_1pct_fpr": 0.0,
+              "calibrated_tpr_at_threshold": 0.0,
+              "flagged_traces": 0
+            },
+            "Web_Shell": {
+              "trace_count": 118,
+              "auroc": 0.8716252888179012,
+              "pr_auc": 0.11261516463499545,
+              "tpr_at_1pct_fpr": 0.025423728813559324,
+              "calibrated_tpr_at_threshold": 0.025423728813559324,
+              "flagged_traces": 3
+            }
+          }
+        }
+      ],
+      "summary": {
+        "threshold_mean": 6.580046068323277,
+        "threshold_std": 0.29961572192257807,
+        "benign_val_fpr_mean": 0.010064043915827997,
+        "benign_val_fpr_std": 0.0,
+        "macro_auroc_mean": 0.8349742500905811,
+        "macro_auroc_std": 0.002552564248606274,
+        "macro_pr_auc_mean": 0.10394294481168566,
+        "macro_pr_auc_std": 0.001172421471209414,
+        "macro_tpr_at_1pct_fpr_mean": 0.017650153600278138,
+        "macro_tpr_at_1pct_fpr_std": 0.0060436587259644235,
+        "macro_calibrated_tpr_mean": 0.018322196611030826,
+        "macro_calibrated_tpr_std": 0.005512997260682644,
+        "per_family_mean_auroc": {
+          "Adduser": 0.8373515779737188,
+          "Hydra_FTP": 0.860953683937063,
+          "Hydra_SSH": 0.8477780867919821,
+          "Java_Meterpreter": 0.8255831648614349,
+          "Meterpreter": 0.7711931991460811,
+          "Web_Shell": 0.8669857878332066
+        },
+        "per_family_auroc": {
+          "Adduser": {
+            "auroc_mean": 0.8373515779737188,
+            "auroc_std": 0.003986121334652374
+          },
+          "Hydra_FTP": {
+            "auroc_mean": 0.860953683937063,
+            "auroc_std": 0.0016268346047228048
+          },
+          "Hydra_SSH": {
+            "auroc_mean": 0.8477780867919821,
+            "auroc_std": 0.0026200052077472724
+          },
+          "Java_Meterpreter": {
+            "auroc_mean": 0.8255831648614349,
+            "auroc_std": 0.00371778709377652
+          },
+          "Meterpreter": {
+            "auroc_mean": 0.7711931991460811,
+            "auroc_std": 0.005389912072276724
+          },
+          "Web_Shell": {
+            "auroc_mean": 0.8669857878332066,
+            "auroc_std": 0.0034317279283102766
+          }
+        },
+        "n_seeds": 4
+      }
+    }
+  },
+  "gate": {
+    "rule": "PASS iff ALL FOUR conditions hold: (a) fusion PRIMARY 4-seed mean macro AUROC > E110 committed rank-max fusion 0.864336867360532; (b) fusion PRIMARY mean > E109 committed logdensity subspace macro AUROC 0.8549288012655353; (c) fusion PRIMARY mean > same-run standalone 240-epoch LSTM-VAE 4-seed mean macro AUROC; (d) plateau_verified: all seeds complete 240/240 fixed epochs AND every seed's best benign-val CE epoch is at least 30 epochs before the ceiling (best_epoch <= 209; no new benign-val CE minimum in epochs 210-239). SECONDARY fusions are exploratory and cannot decide the verdict.",
+    "fusion_primary_macro_auroc_mean": 0.8645348738202556,
+    "fusion_primary_macro_auroc_std": 0.0011580793986929534,
+    "fusion_passed_abc": true,
+    "condition_a_beats_e110_rank_max": true,
+    "condition_b_beats_e109_logdensity": true,
+    "condition_c_beats_standalone_vae": true,
+    "condition_d_plateau_verified": true,
+    "e110_rank_max_fusion_macro_auroc_mean": 0.864336867360532,
+    "e109_logdensity_macro_auroc_mean": 0.8549288012655353,
+    "same_run_standalone_vae_macro_auroc_mean": 0.8195085581565402,
+    "same_run_standalone_vae_macro_auroc_std": 0.002490998300112678,
+    "plateau_verified": true,
+    "all_seeds_completed_fixed_budget": true,
+    "best_epochs": [
+      156,
+      152,
+      154,
+      113
+    ],
+    "best_epoch_gaps_to_ceiling": [
+      83,
+      87,
+      85,
+      126
+    ],
+    "plateau_window_epochs": 30,
+    "gate_passed": true,
+    "note": "E111 is a NEW clean-protocol 240-epoch fixed-budget LSTM-VAE plateau and benign-calibrated rank-max fusion test under the exact E104/E105/E106/E107/E108/E109/E110 held-out-family protocol; it leaves E104-E110 untouched (E104 gate=False, E105 gate=True, E106 gate=False, E107 gate=False, E108 gate=True, E109 gate=True, E110 gate=True) and no production promotion follows. PRIMARY rank-max fusion of the E109 log1p-density subspace and the fixed 240-epoch E108/E110-recipe LSTM-VAE 4-seed mean macro AUROC 0.864535 +/- 0.001158. Condition (a): > E110 rank-max fusion 0.8643368674 -> True; (b): > E109 standalone 0.8549288013 -> True; (c): > same-run 240-epoch standalone VAE 0.819509 -> True; (d): plateau_verified=True (all 240/240=True; best epochs [156, 152, 154, 113]; gaps [83, 87, 85, 126]; all >= 30 epochs before ceiling=True) -> True. gate_passed = a AND b AND c AND d -> True (PASSES). Even a PASS is a fusion/plateau test, not a production promotion; SECONDARY fusions are exploratory and never decide the verdict."
+  },
+  "reproducibility": {
+    "fresh_unigram_macro_auroc": 0.7948576439762051,
+    "e104_unigram_macro_auroc": 0.7948576439762051,
+    "unigram_abs_diff": 0.0,
+    "unigram_tolerance": 1e-05,
+    "unigram_matched": true,
+    "logdensity_macro_auroc": 0.8549288012655353,
+    "e109_logdensity_macro_auroc": 0.8549288012655353,
+    "logdensity_abs_diff": 0.0,
+    "logdensity_tolerance": 1e-06,
+    "logdensity_matched": true,
+    "determinism_note": "CUDA LSTM training is not bit-reproducible even with the fixed seed recipe (see E105/E108); exact per-seed values may vary run to run. The two subspace arms are deterministic."
+  }
+}
