@@ -6,7 +6,7 @@ Full model-evaluation handoff: [`docs/report/Chapter_Model_Evaluation.md`](repor
 ## 1. Current state (measured, honest — supersedes the 2026-11-27/12-11 notes)
 
 The branch host numbers were rebuilt from scratch under the frozen 128-D feature
-contract and are now recorded in numbered experiments **E96–E111**:
+contract and are now recorded in numbered experiments **E96–E112**:
 
 - **128-D SAE rebuilt (E96, 4 seeds, bottleneck 4/8):** val AUROC
   `0.7262 ± 0.0061`, test AUROC `0.7448 ± 0.0062` at threshold `0.2423 ± 0.0017`
@@ -155,6 +155,23 @@ contract and are now recorded in numbered experiments **E96–E111**:
   `0.864–0.865` band is a same-split **ranking plateau/ceiling** for this
   arm/fusion family; further epoch or fusion-rule tuning on this split is not
   justified, no host model promoted, E107 remains NEGATIVE.
+- **Benign-training-size learning curve (E112, 2026-12-18, PARTIAL — mixed;
+  diminishing returns, no promotion):** same E104–E111 clean protocol with
+  nested benign-train subsets `n=104/208/417/625/833`, vocabulary pinned once
+  from all 833 benign train traces (`V=150` + UNK = 151, held fixed per size),
+  and E111's fixed-240-epoch LSTM-VAE (no early stopping; all seeds 240/240 at
+  every size). Primary contrast `417 -> 833` macro AUROC: deterministic E109
+  subspace **`+0.005470`**, standalone VAE **`+0.006008 ± 0.008184`** (both
+  below the pre-registered `0.01` material threshold); benign-ECDF rank-max
+  fusion **`+0.010016 ± 0.001703`** — only `0.000016` over the cutoff, driven
+  by a dip at `n=417` (`0.853803` below `n=208`'s `0.854802`) and reversing on
+  the last step (`n=625` `0.864817` -> `n=833` `0.863819`, `-0.000998 ±
+  0.003628`). One material-gain arm maps to **PARTIAL** (`gate_passed=false`),
+  not a clean all-arm saturation PASS or all-arm NEGATIVE; subspace 8-draw
+  sensitivity mean delta `+0.002306 ± 0.002994` (`6/8` positive). Curve rises
+  mainly `104 -> 208` then flattens/noise-dominates; more benign ADFA-LD traces
+  of the same kind are not supported as the main lever, E111's plateau stands,
+  no host model promoted.
 - **153-D count-vector AE path (E23, Week 5):** `0.7768 ± 0.0050` vs HMM
   `0.7217` on its own feature path; reference only. No 128-D evasion harness
   coverage.
@@ -197,7 +214,12 @@ contract and are now recorded in numbered experiments **E96–E111**:
    `0.8549` (above unigram on all six families) but calibrated TPR is only
    `0.75%`; E110/E111 benign-calibrated rank-max fusions plateau around
    `0.8643-0.8645` with calibrated TPR `6.4%`, still below the standalone VAE
-   (`10.8%`).
+   (`10.8%`). E112's nested benign-train size curve (`104-833` traces) gives a
+   mixed `PARTIAL` verdict: `417 -> 833` gains are `+0.0055` (subspace) and
+   `+0.0060` (standalone VAE), both below the pre-registered `0.01` material
+   cutoff, while fusion's `+0.010016` barely crosses via a dip at `417` and is
+   negative on the last step (`625 -> 833 -0.0010`). More same-kind benign data
+   is not supported as the main bottleneck; richer telemetry remains the fix.
 2. **Complete information:** using return values, process names and thread IDs,
    not just syscall names, dramatically improves detection (96.8% vs ~70%).
    ADFA-LD lacks these fields.
@@ -230,7 +252,15 @@ contract and are now recorded in numbered experiments **E96–E111**:
   fusion `0.8645 ± 0.0012` moves only `+0.0002` over E110 (within seed spread),
   and standalone VAE is flat (`0.8195`). That is a same-split ranking plateau,
   not operational tail dominance or production promotion; no further
-  epoch/fusion-rule tuning on this split is justified.
+  epoch/fusion-rule tuning on this split is justified. E112 holds that fixed
+  240-epoch budget across benign train subsets `n=104-833`: primary `417 -> 833`
+  deltas are `+0.005470` deterministic subspace, `+0.006008 ± 0.008184`
+  standalone VAE and `+0.010016 ± 0.001703` rank-max fusion, so only fusion
+  barely clears the pre-registered `0.01` material threshold; verdict is
+  **PARTIAL** (mixed), with the fusion curve non-monotonic and last step
+  negative (`625 -> 833 -0.000998`). The curve rises mostly `104 -> 208` and
+  then flattens/noise-dominates: more same-kind benign traces are not supported
+  as the main lever (`docs/HOST_PILLAR_RESEARCH.md` section 4l).
 
 ### 3b. Improve 128-D features (frozen contract)
 - The derived context/timing/ret defaults were reverted to frozen constants.
@@ -262,10 +292,18 @@ contract and are now recorded in numbered experiments **E96–E111**:
    epoch-resolution arm also failed their pre-registered gates, so E104 stays
    the authoritative standalone-neural gate. E109 passes its own deterministic
    standalone subspace gate on ranking (`0.8549`) but has weak tail recall
-   (`0.75%`) and is not promoted.
-2. **Richer data first** — the remaining gap is features. eBPF/Linux traces with
-   return values, process names, thread IDs and timing are the main fix.
-3. **Fusion operating point is plateaued on this split (E108-E111 done):**
+   (`0.75%`) and is not promoted. E112 is a separate benign-training-size
+   diagnostic (`PARTIAL`), not a standalone gate pass or promotion.
+2. **Richer data first** — the remaining gap is features. E112 tested benign
+   example quantity directly with nested subsets `n=104-833` and found a
+   mixed `PARTIAL` curve: `417 -> 833` deltas are `+0.0055` (subspace) and
+   `+0.0060` (standalone VAE), below the pre-registered `0.01` material
+   threshold, while fusion's `+0.010016` barely crosses due to a dip at `417`
+   and reverses on the last step (`625 -> 833 -0.0010`). More benign traces of
+   the same ADFA-LD syscall-name kind are not supported as the main lever;
+   eBPF/Linux traces with return values, process names, thread IDs and timing
+   are the main fix.
+3. **Fusion operating point is plateaued on this split (E108-E112 done):**
    E108 opened rank-max fusion (`0.8599`), E109 raised the subspace arm
    (`0.8549`), E110 fused it with the fixed-120-epoch VAE (`0.8643`), and E111
    confirmed a plateau at `0.8645 ± 0.0012` when doubling the VAE budget to 240
@@ -274,8 +312,10 @@ contract and are now recorded in numbered experiments **E96–E111**:
    standalone VAE (`10.84%`, `0.1271`). Do not hide the tail trade-off behind
    the AUROC plateau, and do not keep tuning fusion rules/thresholds/epochs on
    this same split; a fixed-FPR gain would need a new independent protocol or
-   richer telemetry.
-4. **Longer-budget VAEs and convergence (E107/E110/E111 done):** E107 gave the
+   richer telemetry. E112 corroborates that adding more benign traces of the
+   same kind does not yield a clean monotone gain (`PARTIAL`, fusion last step
+   negative).
+4. **Longer-budget VAEs and convergence (E107/E110/E111/E112 done):** E107 gave the
    same LSTM-VAE `MAX_EPOCHS=120` with benign-only early stopping; its 4-seed
    mean macro AUROC `0.819835 ± 0.004947` beats unigram `0.794858`, but only
    2/4 seeds early-stopped before 120, so `converged_budget=false`,
@@ -631,6 +671,80 @@ plateau verified.
   independent generalization; E107 remains NEGATIVE (`gate_passed=false`), E111
   is a new pre-registered experiment, no host model is promoted. CUDA torch
   `2.11.0+cu128`, wall `497.0 s`; no production code/checkpoints changed.
+
+## 4l. Benign-training-size learning curve (E112, 2026-12-18) — PARTIAL (mixed; diminishing returns, no promotion)
+
+Separate pre-registered diagnostic under the exact E104–E111 clean protocol,
+testing whether benign-training-example quantity is the bottleneck for the
+current host ranking arms. Nested benign-only prefixes of
+`np.random.default_rng(0).permutation(833)` at `n = 104, 208, 417, 625, 833`
+(12.5%, 25%, 50%, 75%, 100% of the 833 benign training traces); vocabulary
+pinned once from all 833 benign train traces (`V=150` + UNK = 151) and held
+fixed across sizes so only example count varies; all 4,372 `val_benign` for
+benign-only state selection/thresholds/calibration/evaluation; all 746 attacks
+across six families evaluation only; no attack labels for training, subset
+selection, state selection, fusion fitting or thresholds. Arms: deterministic
+E109 `log1p`-density subspace; E111-recipe LSTM-VAE at fixed
+`MAX_EPOCHS=240` with no early stopping (all seeds 240/240 at every size); and
+PRIMARY benign-ECDF rank-max fusion of same-size subspace and same-size,
+same-seed VAE. Pre-registered material threshold: `417 -> 833` macro-AUROC
+delta `>= 0.01` marks an arm as data-limited. PASS iff all three arms `< 0.01`;
+PARTIAL iff 1–2 arms `>= 0.01`; NEGATIVE iff all three arms `>= 0.01`.
+Secondary diagnostics (all doubling steps, last step, log2 slopes, 8-draw
+subspace sensitivity) cannot decide the verdict.
+
+| n (% of 833) | E109 subspace AUROC / PR / cal-TPR | Standalone 240-ep VAE AUROC | VAE PR / cal-TPR | PRIMARY rank-max fusion AUROC | Fusion PR / cal-TPR |
+|---|---|---|---|---|---|
+| 104 (12.5%) | 0.841087 / 0.097420 / 4.22% | 0.788288 ± 0.010658 | 0.093137 / 5.72% | 0.844227 ± 0.002490 | 0.093097 / 1.32% |
+| 208 (25.0%) | 0.849640 / 0.100618 / 0.47% | 0.815543 ± 0.008718 | 0.123131 / 5.37% | 0.854802 ± 0.002517 | 0.116827 / 4.36% |
+| 417 (50.1%) | 0.849459 / 0.100833 / 3.34% | 0.815521 ± 0.005833 | 0.123247 / 6.72% | 0.853803 ± 0.001302 | 0.112240 / 4.51% |
+| 625 (75.0%) | 0.852528 / 0.101223 / 1.12% | 0.820555 ± 0.001705 | 0.132300 / 13.44% | 0.864817 ± 0.002895 | 0.119475 / 6.56% |
+| 833 (100.0%) | 0.854929 / 0.102038 / 0.75% | 0.821528 ± 0.003213 | 0.136341 / 13.18% | 0.863819 ± 0.001157 | 0.121277 / 7.62% |
+
+- **Primary `417 -> 833` contrast:** subspace **`+0.005470`** (below `0.01`);
+  standalone VAE **`+0.006008 ± 0.008184`** (per-seed `+0.011182 / +0.003600 /
+  -0.006135 / +0.015383`, below `0.01`); rank-max fusion **`+0.010016 ±
+  0.001703`** (per-seed `+0.007386 / +0.010411 / +0.010124 / +0.012142`) — only
+  `0.000016` above the `0.01` cutoff. One material-gain arm maps to **PARTIAL**
+  (`gate_passed=false`): not an all-arm saturation PASS, not an all-arm
+  data-limited NEGATIVE.
+- **Fusion curve is non-monotonic:** `n=417` fusion (`0.853803`) dips below
+  `n=208` (`0.854802`) and creates the `417 -> 833` trip; `n=625` fusion is
+  already `0.864817`, above `n=833` (`0.863819`), so the last step is
+  **`-0.000998 ± 0.003628`** (2/4 seeds negative). Other doubling steps:
+  `104 -> 208` subspace `+0.008553`, VAE `+0.027255 ± 0.016362`, fusion
+  `+0.010575 ± 0.002116`; `208 -> 417` subspace `-0.000181`, VAE `-0.000022 ±
+  0.013715`, fusion `-0.000998 ± 0.002123`. Curve rises mostly `104 -> 208`,
+  then flattens/noise-dominates.
+- **Subspace multi-draw sensitivity (secondary):** 8 independent permutation
+  draws per size give means `0.848880` (104), `0.852762` (208), `0.852620`
+  (417), `0.853705` (625), `0.854926` (833); mean `417 -> 833` delta
+  `+0.002306 ± 0.002994` (per-draw `+0.005470 / +0.003780 / +0.007031 /
+  +0.000646 / +0.001028 / -0.001987 / +0.003702 / -0.001220`; 6/8 positive).
+  VAE/fusion used one pre-registered subset draw because full training across
+  draws is infeasible; their subset-sampling variance is not estimated here.
+- **Standalone 240-epoch VAE best epochs:** `207/233/198/214` (104),
+  `177/171/191/206` (208), `145/221/180/138` (417), `126/102/185/110` (625),
+  `200/153/93/206` (833); all seeds ran `240/240` at every size. Best-state CE
+  selection uses the first 2,186 benign val traces and no attack labels.
+- **Reproducibility checks:** fresh unigram matched E104 exactly
+  (`0.7948576439762051`, `|diff|=0`); full-size subspace matched E109 exactly
+  (`0.8549288012655353`, `|diff|=0`). Full-size VAE `0.821528` vs E111
+  committed `0.819509` (`+0.002020`) and fusion `0.863819` vs E111 `0.864535`
+  (`-0.000716`, inside seed spread) reflect CUDA run-to-run non-determinism;
+  E111's same-split plateau reading stands.
+- **Honest reading and caveats:** practical curve shows diminishing returns
+  and no monotone evidence that `417 -> 833` benign traces unlock a new tier;
+  tail recall remains weak (full-size fusion cal-TPR `7.62%`/PR `0.121277`;
+  subspace `0.75%`/`0.102038`; standalone VAE `13.18%`/`0.136341`). The `0.01`
+  cutoff is a pre-registered materiality choice, not a significance test; one
+  primary subset draw leaves VAE/fusion subset variance unestimated; vocab
+  pinning is by design to isolate example count; fixed 240 epochs avoids
+  budget confounding but does not claim per-size convergence. E112 is a
+  same-split diagnostic, not independent validation; E104/E106/E107 remain
+  failed gates, E111 remains plateau/fusion PASS, no host model is promoted.
+  Wall `1196.8 s` on CUDA torch `2.11.0+cu128`; no production code/checkpoints
+  changed.
 
 ## 5. Constraints
 
