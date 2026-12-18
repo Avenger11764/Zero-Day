@@ -6,7 +6,7 @@ Full model-evaluation handoff: [`docs/report/Chapter_Model_Evaluation.md`](repor
 ## 1. Current state (measured, honest — supersedes the 2026-11-27/12-11 notes)
 
 The branch host numbers were rebuilt from scratch under the frozen 128-D feature
-contract and are now recorded in numbered experiments **E96–E112**:
+contract and are now recorded in numbered experiments **E96–E113**:
 
 - **128-D SAE rebuilt (E96, 4 seeds, bottleneck 4/8):** val AUROC
   `0.7262 ± 0.0061`, test AUROC `0.7448 ± 0.0062` at threshold `0.2423 ± 0.0017`
@@ -172,6 +172,33 @@ contract and are now recorded in numbered experiments **E96–E112**:
   mainly `104 -> 208` then flattens/noise-dominates; more benign ADFA-LD traces
   of the same kind are not supported as the main lever, E111's plateau stands,
   no host model promoted.
+- **Position-specific scoring / CoAD (E113, 2026-12-18, NEGATIVE — clean-protocol
+  method test, no promotion):** separate pre-registered test of Shamim et al.
+  (2025), *Integrating system calls and position-specific scoring for enhanced
+  anomaly detection in Internet of Things environments* (Computers & Security
+  158, 104613; https://doi.org/10.1016/j.cose.2025.104613), under the exact
+  E104–E112 clean protocol. Fixed 350-symbol host syscall ID space `0..349`;
+  content vectors are sorted distinct IDs; PFM/PPM/PWM `= log10(PPM/row_count)`
+  as in the paper's Fig. 2; structure PWM uses start-aligned positions on the
+  max benign-train width `2948` (single-pass path); length thresholds are the
+  minimum training PSS per exact length group, linearly interpolated and
+  endpoint-clamped; zero-probability cells use a benign-train-only finite floor
+  (`-inf` would make AUROC ties degenerate); continuous margins `T - PSS` feed
+  `CAD`, `SAD` and `CoAD = max(CAD, SAD)`. No attack labels anywhere in fitting,
+  floors, thresholds or selection; deterministic seed repeats 0–3 are
+  bit-identical; fresh unigram matched E104 exactly (`0.7948576439762051`,
+  `|diff|=0`). PRIMARY **CoAD macro AUROC `0.599174 ± 0.000000`** (CAD
+  `0.644082`, SAD `0.593626`), below fresh unigram `0.794858` by `-0.195684` ->
+  `gate_passed=false`; macro PR-AUC `0.035445`, calibrated TPR `0.00%` (0/746
+  attacks at the 99th-percentile benign threshold), benign val FPR `1.0064%`.
+  Paper-style training-min thresholds give CoAD `89.32%` macro attack detection
+  at `77.45%` benign val FPR (CAD `45.50%`/`17.29%`, SAD `87.21%`/`75.87%`).
+  Floor sensitivity shifts CoAD to `0.594646`/`0.612213` at `-1`/`+1` log10
+  units, still below unigram. Scope caveat: a disclosed clean-protocol
+  adaptation, not an exact author-code replication (the paper's ten-fold-CV
+  split and optional average-length segmentation differ), same-split only, no
+  promotion; E104/E106/E107 remain failed gates, E109/E111 keep their scopes,
+  E112 remains PARTIAL.
 - **153-D count-vector AE path (E23, Week 5):** `0.7768 ± 0.0050` vs HMM
   `0.7217` on its own feature path; reference only. No 128-D evasion harness
   coverage.
@@ -195,7 +222,7 @@ contract and are now recorded in numbered experiments **E96–E112**:
 |---|---|---|---|
 | VLRAE4ID (2024) | ADFA-LD | LSTM VAE (dynamic) + static frequency features | AUC 0.93, TPR 90%, FPR 13% |
 | Complete syscall info (2024) | LID-DS | Process name + thread ID + return value + directed graph features + AE | 96.8% acc, 97.7% F1 |
-| Position-specific scoring (2025) | ADFA-LD, UNM | Position-aware content+structure scoring | DR 1.0, FPR 0.017 |
+| Position-specific scoring (2025) | ADFA-LD, UNM | Position-aware content+structure scoring | Published DR 1.0, FPR 0.017 (10-fold CV); E113 clean-protocol CoAD 0.5992 vs unigram 0.7949 (NEGATIVE) |
 | Semantic feature fusion (2024) | ADFA-LD | Semantic abstraction + attention (TextCNN) | F1 0.980, FPR < 2.2% |
 | U-SCAD (2025) | Containers | eBPF + VAE-LSTM, unsupervised | acc > 92.85% |
 | In-kernel IDS (2025) | Packets | eBPF + QAT autoencoder | 224K pkt/s |
@@ -220,6 +247,10 @@ contract and are now recorded in numbered experiments **E96–E112**:
    cutoff, while fusion's `+0.010016` barely crosses via a dip at `417` and is
    negative on the last step (`625 -> 833 -0.0010`). More same-kind benign data
    is not supported as the main bottleneck; richer telemetry remains the fix.
+   E113's clean-protocol test of published position-specific scoring / CoAD is
+   also NEGATIVE (`0.5992` vs unigram `0.7949`; paper-style thresholds flag
+   `77.45%` of benign validation traces), so that published method family does
+   not close the gap on the clean split either.
 2. **Complete information:** using return values, process names and thread IDs,
    not just syscall names, dramatically improves detection (96.8% vs ~70%).
    ADFA-LD lacks these fields.
@@ -261,6 +292,12 @@ contract and are now recorded in numbered experiments **E96–E112**:
   negative (`625 -> 833 -0.000998`). The curve rises mostly `104 -> 208` and
   then flattens/noise-dominates: more same-kind benign traces are not supported
   as the main lever (`docs/HOST_PILLAR_RESEARCH.md` section 4l).
+- E113 tests Shamim et al. (2025) position-specific scoring / CoAD under the
+  same clean protocol: CoAD macro AUROC `0.5992` (CAD `0.6441`, SAD `0.5936`)
+  vs unigram `0.7949` -> NEGATIVE, calibrated TPR `0.00%`; paper-style
+  thresholds flag `77.45%` of benign validation traces at `89.32%` macro attack
+  detection. Clean-protocol method test only (disclosed adaptation, not author
+  code), no promotion (`docs/HOST_PILLAR_RESEARCH.md` section 4m).
 
 ### 3b. Improve 128-D features (frozen contract)
 - The derived context/timing/ret defaults were reverted to frozen constants.
@@ -293,7 +330,10 @@ contract and are now recorded in numbered experiments **E96–E112**:
    the authoritative standalone-neural gate. E109 passes its own deterministic
    standalone subspace gate on ranking (`0.8549`) but has weak tail recall
    (`0.75%`) and is not promoted. E112 is a separate benign-training-size
-   diagnostic (`PARTIAL`), not a standalone gate pass or promotion.
+   diagnostic (`PARTIAL`), not a standalone gate pass or promotion. E113 is a
+   separate clean-protocol method test of published position-specific scoring /
+   CoAD and is `NEGATIVE` (`0.5992` vs unigram `0.7949`); it likewise changes no
+   gate and promotes nothing.
 2. **Richer data first** — the remaining gap is features. E112 tested benign
    example quantity directly with nested subsets `n=104-833` and found a
    mixed `PARTIAL` curve: `417 -> 833` deltas are `+0.0055` (subspace) and
@@ -314,7 +354,10 @@ contract and are now recorded in numbered experiments **E96–E112**:
    this same split; a fixed-FPR gain would need a new independent protocol or
    richer telemetry. E112 corroborates that adding more benign traces of the
    same kind does not yield a clean monotone gain (`PARTIAL`, fusion last step
-   negative).
+   negative). E113's clean-protocol test of the published position-specific
+   scoring / CoAD method is also `NEGATIVE` (`0.5992` vs unigram `0.7949`), so
+   neither more same-kind data nor that published scoring family is the fix on
+   this split; richer telemetry or a new independent protocol remains the path.
 4. **Longer-budget VAEs and convergence (E107/E110/E111/E112 done):** E107 gave the
    same LSTM-VAE `MAX_EPOCHS=120` with benign-only early stopping; its 4-seed
    mean macro AUROC `0.819835 ± 0.004947` beats unigram `0.794858`, but only
@@ -328,8 +371,18 @@ contract and are now recorded in numbered experiments **E96–E112**:
    fusion gain over E110 is within noise and standalone VAE is flat, so E111 is
    a ceiling/plateau result only. E107 remains NEGATIVE; further budget
    extension on this split is not justified.
-5. **Position-specific scoring (2025 paper)** — DR 1.0 / FPR 0.017 on ADFA-LD is
-   the strongest published ADFA-LD method and has not been implemented here.
+5. **Published-method follow-up (E113 done, NEGATIVE; author-code replication
+   open):** Shamim et al. (2025) position-specific scoring / CoAD (the strongest
+   published ADFA-LD method in the literature table) was pre-registered and
+   tested under the clean E104 protocol in E113: CoAD macro AUROC `0.599174`
+   (CAD `0.644082`, SAD `0.593626`) vs fresh unigram `0.794858`, calibrated TPR
+   `0.00%`; paper-style training-min thresholds give `89.32%` attack detection
+   at `77.45%` benign validation FPR. This is a clean-protocol adaptation with a
+   disclosed finite floor and max-length single-pass structure PWM, not an exact
+   author-code replication; the paper's ten-fold-CV split and optional
+   average-length segmentation remain untested. Replicating those details is
+   possible but lower priority than richer telemetry/a new independent protocol
+   given the size of the gap (`-0.1957` vs unigram).
 6. **Host drift calibration** — E103 is a wiring/saturation gauge only; calibrate
    a relative threshold on deployment host traffic before operational use.
 
@@ -745,6 +798,84 @@ subspace sensitivity) cannot decide the verdict.
   failed gates, E111 remains plateau/fusion PASS, no host model is promoted.
   Wall `1196.8 s` on CUDA torch `2.11.0+cu128`; no production code/checkpoints
   changed.
+
+## 4m. Position-specific scoring / CoAD (E113, 2026-12-18) — NEGATIVE (clean-protocol method test, no promotion)
+
+- **Question:** E109–E112 plateaued around `0.864–0.865` macro AUROC on the
+  clean split and showed more same-kind benign training traces are not the main
+  lever. Does a genuinely different published scoring method — Shamim et al.
+  (2025), position-specific scoring / CoAD, the strongest published ADFA-LD
+  method in section 2 — transfer to the exact E104–E112 clean held-out-family
+  protocol?
+- **Method and pre-registration:** fixed 350-symbol host syscall ID space
+  `0..349`; content vectors are sorted distinct syscall IDs; PFM/PPM/PWM
+  `= log10(PPM / row_count)` with training row-count background as in the
+  paper's Fig. 2 example; structure PWM uses start-aligned positions up to max
+  benign-train width `2948` (the unambiguous single-pass path); length
+  thresholds `T(l)` are the minimum training PSS in each exact length group,
+  linearly interpolated between groups and endpoint-clamped; continuous margins
+  `CAD = T_v(l_v) - PSS_v` (content), `SAD = T_s(l_s) - PSS_s` (structure) and
+  `CoAD = max(CAD, SAD)`; clean threshold is the 99th percentile of benign
+  validation margins (`>=`). `T(PSS) < 0` / paper-style rule flags a trace when
+  `PSS < T(l)` (margin `> 0`; ties normal). All fitting, row backgrounds, length
+  thresholds and floors use benign train only; no attack label touches scoring
+  or selection. The paper's `-inf` for zero-count cells is replaced by a
+  benign-train-only finite floor (zero cells = minimum finite PWM; unseen
+  symbol rows = minimum finite PWM − 1.0 log10 unit); this is the one disclosed
+  numerical deviation.
+- **Primary gate (same standalone rule as E104/E109):** PASS iff CoAD macro
+  AUROC > fresh unigram `0.7948576439762051`.
+- **Result — NEGATIVE, `gate_passed = false`:** CoAD macro AUROC **`0.599174
+  ± 0.000000`** vs fresh unigram `0.794858` (`-0.195684`); CAD `0.644082`
+  (`-0.150776`), SAD `0.593626` (`-0.201232`). CoAD PR-AUC `0.035445`,
+  calibrated TPR `0.00%` (0/746 attacks flagged at the clean threshold),
+  benign val FPR `1.0064%`. Deterministic seed repeats 0–3 are bit-identical;
+  fresh unigram matches E104 exactly (`|diff| = 0`). The reproduction is fast
+  and CPU/NumPy-only: wall `8.0 s`.
+
+| Arm | Macro AUROC | Delta vs unigram | Macro PR-AUC | Calibrated TPR | Benign val FPR |
+|---|---:|---:|---:|---:|---:|
+| Fresh unigram (reference) | 0.794858 | — | 0.081137 | 1.28% | 1.0064% |
+| CAD (content) | 0.644082 | -0.150776 | 0.042428 | 0.00% | 1.6240% |
+| SAD (structure) | 0.593626 | -0.201232 | 0.035290 | 0.00% | 1.0064% |
+| **CoAD (primary)** | **0.599174** | **-0.195684** | **0.035445** | **0.00%** | **1.0064%** |
+
+- **Per-family CoAD AUROC:** Adduser `0.652343`, Hydra_FTP `0.552999`,
+  Hydra_SSH `0.516896`, Java_Meterpreter `0.649640`, Meterpreter `0.590384`,
+  Web_Shell `0.632781`. Every component/CoAD arm flags `0/746` attacks at the
+  clean threshold (all 746 are in the 99th-percentile benign tail).
+- **Paper-style threshold diagnostic (not 1%-FPR evidence):** the paper's
+  training-min `T(l)` rule (`PSS < T(l)`, ties normal) gives CoAD `89.32%` macro
+  attack detection but flags `3386/4372 = 77.45%` of benign validation traces;
+  CAD `45.50%` detection at `17.29%` benign FPR; SAD `87.21%` at `75.87%`.
+  Per-family CoAD detection: Adduser `92.31%`, Hydra_FTP `88.89%`, Hydra_SSH
+  `85.80%`, Java_Meterpreter `89.52%`, Meterpreter `85.33%`, Web_Shell `94.07%`.
+  This confirms the paper's threshold rule is not transferable to this
+  validation protocol at a low false-alarm rate; it is not evidence for the
+  published result under the paper's own ten-fold-CV setup.
+- **Finite-floor sensitivity (non-deciding):** shifting the zero-cell floor by
+  `-1`/`+1` log10 unit moves CoAD macro AUROC to `0.594646`/`0.612213` (CAD
+  `0.681871`/`0.579781`, SAD `0.588893`/`0.607081`), all still far below
+  unigram. Model facts: content PWM `350 × 350`, 150 seen symbols, 1,567
+  positive cells, min finite PWM `-5.710226`; structure PWM `350 × 2948`, 150
+  seen symbols, 45,674 positive cells, min finite PWM `-7.666219`; 46 content
+  length groups and 431 raw-trace length groups in benign train.
+- **Scope and caveats:** this is a pre-registered clean-protocol adaptation of
+  the paper's equations, not an exact author-code replication. The paper's
+  optional average-length segmented structure path is underspecified and was
+  not used; its ten-fold-CV protocol over benign traces differs from E113's
+  separate `4,372`-trace benign validation pool; the finite-floor replacement
+  for `-inf` is disclosed. Raw `-PSS` ranking diagnostics are also below chance
+  for CAD (`0.188316`) and near chance for SAD/OR (`0.501918`). E113 is a
+  same-split method test only; it changes no earlier gate, promotes no model,
+  leaves E104/E106/E107 failed gates and E109/E111 scopes unchanged, and E112
+  remains `PARTIAL`. Full reproduction command and raw JSON:
+  `experiments/E113_host_position_specific_scoring/README.md` and
+  `exp_e113_host_position_specific_scoring.json`.
+- **Reference:** M. Shamim et al., “Integrating system calls and position-
+  specific scoring for enhanced anomaly detection in Internet of Things
+  environments,” *Computers & Security* **158** (2025) 104613,
+  https://doi.org/10.1016/j.cose.2025.104613.
 
 ## 5. Constraints
 
