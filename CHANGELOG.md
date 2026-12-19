@@ -2,6 +2,19 @@
 
 Append-only log of what changed and why. **Pull, then read the top of this file.**
 
+## 2026-12-19 — Folder label files + host pillar improvement review (docs only)
+
+**Author:** Avinash (Person D), at Deep's request.
+
+### What changed
+* **Label files:** a short `README.md` was added to the 26 tracked folders that had none (UEBA/*, capture, data/replay, data/splits, detection, docs/guides, docs/paper, docs/presentations, docs/report/*, docs/templates, harness/results/*, legacy, plan, roleA_week6, roleA_week7, schemas, tests, week4_deep). Each says what the folder holds, its owner, its status and its main files. No existing file was edited.
+* **`docs/HOST_PILLAR_IMPROVEMENT_REVIEW.md`:** a read-only review of host-pillar ideas not yet tried. It ranks them (STIDE/n-gram baselines, windowed max/top-k scoring, benign-only calibration split, per-scenario LID-DS scoring, an evasion-test rebuild, per-block ablation) and gives a suggested E118–E121 plan with a stop rule. It produces no new results. The ideas are for B to accept or reject.
+
+### Caveats
+* The README "Status" values are judgement calls based on file dates and contents. The UEBA chart descriptions come from file names only.
+* The review notes that the LSTM AE/VAE already flag the mock kill-chain in 4/4 seeds (E98/E101). Only the SAE misses it.
+* The tests were not run: `pytest` is not installed in this machine's venv. No test lists these folders.
+
 ## 2026-12-18 — E114 LID-DS 2021 rich host telemetry: pre-registered macro-gate PASS (0.6795 vs unigram 0.6622) but one-scenario-driven, no promotion
 
 **Author:** Deep (Person B — Detection Modeling), integrated on `main` (main-agent implementation/verification run; no MiMo coding-subagent authorship claimed)
