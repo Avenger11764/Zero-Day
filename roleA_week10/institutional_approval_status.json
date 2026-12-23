@@ -1,0 +1,21 @@
+{
+  "week": 10,
+  "author": "Person A (Saharsh - Data & Capture)",
+  "active_source": "recorded_replay_only",
+  "live_capture_permitted": false,
+  "gated_items": {
+    "ebpf_live_testbed": {
+      "description": "Live Linux kernel eBPF tracepoint capture via capture/ebpf_syscall_watcher.py",
+      "approved": false,
+      "approval_ref": null,
+      "fallback_source": "data/replay/host_attack_replay.jsonl"
+    },
+    "friends_devices_network_capture": {
+      "description": "Live network capture with friends' devices from handover",
+      "approved": false,
+      "approval_ref": null,
+      "fallback_source": "Recorded CICIDS2017 / CTU-13 / replay artifacts"
+    }
+  },
+  "policy": "Neither gated item may run without explicit institutional approval. Recorded replay is the sole active source until approval is granted and recorded here."
+}

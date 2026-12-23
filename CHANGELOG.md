@@ -2,6 +2,16 @@
 
 Append-only log of what changed and why. **Pull, then read the top of this file.**
 
+## 2026-12-17 — Week 10: Institutional Approval Gate & Replay-Only Source Enforcement
+**Author:** Saharsh (Person A — Data & Capture / Host Telemetry)
+
+### What changed
+* **Institutional Approval Status & Gate (`capture/institutional_approval_status.json`, `capture/live_capture_gate.py`):**
+  - Explicitly gated `ebpf_live_testbed` and `friends_devices_network_capture` (`approved: false` by default).
+  - Enforced `recorded_replay_only` (`data/replay/host_attack_replay.jsonl`) as the sole permitted source until institutional approval is recorded; `resolve_capture_source("live")` raises `PermissionError`.
+* **Tests & Docs:**
+  - Added `docs/WEEK10_INSTITUTIONAL_APPROVAL_AND_REPLAY_GATE.md`, `tests/test_week10_person_a.py` (3/3 passing), and `roleA_week10/`.
+
 ## 2026-12-10 — Week 9: `ptrace` + `process_vm_readv` Hook Confirmation & Replay Conformance
 **Author:** Saharsh (Person A — Data & Capture / Host Telemetry)
 
