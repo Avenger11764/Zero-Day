@@ -2,11 +2,15 @@
 # This script uses eBPF/BCC to watch 12 specific syscalls and output SyscallRecord JSONs.
 # Requirements: bcc (python3-bpfcc on Debian/Ubuntu), root privileges.
 #
-# Tracepoints hooked (12):
-#   1. open          5. connect        9.  ptrace
+# Tracepoints hooked (13):
+#   1. open          5. connect        9.  ptrace            13. process_vm_readv
 #   2. openat        6. setuid        10.  clone
 #   3. execve        7. setgid        11.  init_module
 #   4. execveat      8. setresuid     12.  mount
+#
+# Week 9 update: Added process_vm_readv (ID 13) alongside ptrace (ID 9) so
+# Person C's T1055.008 mapping has both required remote-memory signals while
+# keeping schemas/syscall_record.json frozen at v2.0-frozen.
 #
 # Week 4 expansion: ptrace/clone/init_module/mount added per
 # docs/SYSCALLRECORD_RECONCILIATION.md (Option a) to capture
@@ -189,6 +193,12 @@ TRACEPOINT_PROBE(syscalls, sys_enter_mount) {
     submit_event((struct pt_regs *)args, 12, args->flags, 0, 0, 0, args->dev_name);
     return 0;
 }
+
+// 13. process_vm_readv (Week 9: paired with ptrace for T1055.008 kill-chain signal)
+TRACEPOINT_PROBE(syscalls, sys_enter_process_vm_readv) {
+    submit_event((struct pt_regs *)args, 13, args->pid, args->liovcnt, args->riovcnt, args->flags, NULL);
+    return 0;
+}
 """
 
 SYSCALL_MAP = {
@@ -203,7 +213,8 @@ SYSCALL_MAP = {
     9: "ptrace",
     10: "clone",
     11: "init_module",
-    12: "mount"
+    12: "mount",
+    13: "process_vm_readv"
 }
 
 def print_event(cpu, data, size):
@@ -264,6 +275,8 @@ def print_event(cpu, data, size):
         args_dict = {"len": event.arg1, "umod": event.str_arg.decode('utf-8', 'replace')}
     elif syscall_name == "mount":
         args_dict = {"flags": event.arg1, "dev_name": event.str_arg.decode('utf-8', 'replace')}
+    elif syscall_name == "process_vm_readv":
+        args_dict = {"pid": event.arg1, "liovcnt": event.arg2, "riovcnt": event.arg3, "flags": event.arg4}
     
     record = {
         "timestamp": event.ts / 1e9,  # seconds
@@ -288,7 +301,7 @@ if __name__ == '__main__':
         
     b["events"].open_perf_buffer(print_event)
     
-    print("Successfully attached 12 tracepoints. Listening for events... (Press Ctrl+C to stop)", flush=True)
+    print("Successfully attached 13 tracepoints (including ptrace + process_vm_readv). Listening for events... (Press Ctrl+C to stop)", flush=True)
     
     try:
         while True:

@@ -2,6 +2,18 @@
 
 Append-only log of what changed and why. **Pull, then read the top of this file.**
 
+## 2026-12-10 — Week 9: `ptrace` + `process_vm_readv` Hook Confirmation & Replay Conformance
+**Author:** Saharsh (Person A — Data & Capture / Host Telemetry)
+
+### What changed
+* **eBPF Collector (`capture/ebpf_syscall_watcher.py`):**
+  - Confirmed `sys_enter_ptrace` (ID 9) and added `TRACEPOINT_PROBE(syscalls, sys_enter_process_vm_readv)` (ID 13) so Person C's `T1055.008` mapping receives both required remote-memory signals.
+  - Preserved `schemas/syscall_record.json` at `v2.0-frozen` (no schema contract changes).
+* **Replay Conformance Validator (`capture/validate_replay_conformance.py`):**
+  - Verified `SyscallRecord` `v2.0-frozen` conformance across `data/replay/host_attack_replay.jsonl` (167 records), `harness/results/host_attack_story_trace.jsonl` (167 records), and Person D's `variant_padding.jsonl` (337 records) & `variant_timing.jsonl` (167 records).
+* **Tests & Docs:**
+  - Added `docs/WEEK9_HOOK_AND_REPLAY_CONFORMANCE.md`, `tests/test_week9_person_a.py` (2/2 passing), and `roleA_week9/`.
+
 ## 2026-12-03 — Week 8: Decision D1 Comparison Harness & Published Split Manifest
 **Author:** Saharsh (Person A — Data & Capture / Host Telemetry)
 
