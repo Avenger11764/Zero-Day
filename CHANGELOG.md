@@ -2,6 +2,14 @@
 
 Append-only log of what changed and why. **Pull, then read the top of this file.**
 
+## 2026-12-23d — Week 12: red-team chapter and viva answers (Person D)
+**Author:** Avinash (Person D — Adversarial Eval & Delivery)
+
+* **Chapter (`docs/report/Chapter_Red_Team_Evaluation.md`):** evasion rules, network and host results, gap per pillar, hardening test, demo system, limitations, 13 viva answers and a demo running order. No new experiments; every number comes from the frozen Week 7-11 results.
+* **Two sets of network limits explained:** 5 minutes / 4 machines is the Week 7 model trained for that test; 50 minutes / 16 machines is the shipped checkpoint. Quote the second for the system.
+* **For Person B:** `ZeroDay_FYP_Report.tex` line 254 and `Chapter_Model_Evaluation.md` line 53 still quote only the Week 7 limits. The model chapter's "mock 4/4" for the LSTM models needs the attack-removed control beside it. Neither file was edited.
+* **Not done:** the chapter is not yet merged into the `.tex` report or PDF.
+
 ## 2026-12-23c — Week 11: code freeze and replay demo (Person D)
 **Author:** Avinash (Person D — Adversarial Eval & Delivery)
 
