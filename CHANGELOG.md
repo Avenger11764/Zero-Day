@@ -2,6 +2,16 @@
 
 Append-only log of what changed and why. **Pull, then read the top of this file.**
 
+## 2026-12-23 — Week 12: Data & Methodology Appendix (Person A Final)
+**Author:** Saharsh (Person A — Data & Capture / Host Telemetry)
+
+### What changed
+* **Data & Methodology Appendix (`docs/report/Appendix_Data_and_Methodology.md`):**
+  - Documented all dataset provenance (CICIDS2017, CSE-CIC-IDS2018, CTU-13, synthetic UEBA, ADFA-LD, and replay), frozen schemas (`v2.0-frozen`, `v1.0-frozen`, `v3.0-multimodal`), and team decisions (D1–D4).
+  - Explicitly disclosed **What Was NOT Tested**: live eBPF testbed capture (unapproved), friends' devices network capture (unapproved), paired `process_vm_readv` in static Week 6 replay, cross-pillar learned calibration, RL attacker, and optional `NF-UNSW-NB15-v2` / `ToN-IoT` schema mappings.
+* **Tests & Packaging:**
+  - Added `tests/test_week12_person_a.py` (2/2 passing; verifies Week 11 freeze remains intact) and `roleA_week12/`.
+
 ## 2026-12-20 — Week 11: Data, Splits & Collector Freeze
 **Author:** Saharsh (Person A — Data & Capture / Host Telemetry)
 
