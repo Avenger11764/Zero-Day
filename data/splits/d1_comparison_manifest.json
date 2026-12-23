@@ -1,0 +1,59 @@
+{
+  "title": "Decision D1 Controlled Comparison & Split Manifest",
+  "week": 8,
+  "author": "Person A (Saharsh - Data & Capture)",
+  "feeds_gate": "Person B Week 8 Host Gate (beat unigram at 0.787 macro AUROC)",
+  "seeds": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "gate_threshold_macro_auroc": 0.787,
+  "split_contract": {
+    "train_benign_count": 833,
+    "val_benign_count": 2186,
+    "test_total_count": 2932,
+    "test_benign_count": 2186,
+    "test_attack_count": 746,
+    "attack_families": {
+      "Adduser": 91,
+      "Hydra_FTP": 162,
+      "Hydra_SSH": 176,
+      "Java_Meterpreter": 124,
+      "Meterpreter": 75,
+      "Web_Shell": 118
+    },
+    "labels_sha256": "a4ff84e0cfff99c46546f614aa993b61bbacaf740de5188fcf69d6281a9d2651",
+    "manifest_sha256": "3f432055d3756b499e31e149d3477d3b9c00640c111e4acc1bf5d0174a723893"
+  },
+  "npy_artifacts_present_in_checkout": {
+    "host_train_features_128d.npy": false,
+    "host_val_features_128d.npy": false,
+    "host_test_features_128d.npy": false,
+    "host_benign_background_matrix.npy": false
+  },
+  "options": {
+    "option_a_128d_block": {
+      "input_contract": "schemas/host_feature_vector.json (v1.0-frozen, 128-D)",
+      "schema_impact": "Preserves frozen host producer contract",
+      "unit": "Feature-Space Reconstruction MSE in [0, 1]",
+      "baseline_reference": {
+        "source": "detection/held_out_host_results.json",
+        "rich_context_128d_macro_auroc": 0.712815888568579,
+        "unigram_baseline_macro_auroc": 0.7948627603399672
+      }
+    },
+    "option_b_syscall_token_stream": {
+      "input_contract": "schemas/syscall_record.json (v2.0-frozen) token stream",
+      "schema_impact": "Changes host consumer contract from 128-D block to token stream",
+      "prior_non_comparable_reference": {
+        "source": "experiments/E01_host_seqae/ablation_host_seqae_torch.json",
+        "e01_mean_auc": 0.8340102426232074,
+        "comparable_to_held_out_protocol": false,
+        "reason": "E01 used a different split protocol; must be re-run on A's held-out split and 4-seed band [0, 1, 2, 3]."
+      }
+    }
+  },
+  "execution_status": "manifest_verified_awaiting_gitignored_npy_and_torch_runtime"
+}

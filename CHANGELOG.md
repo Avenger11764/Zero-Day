@@ -2,6 +2,18 @@
 
 Append-only log of what changed and why. **Pull, then read the top of this file.**
 
+## 2026-12-03 — Week 8: Decision D1 Comparison Harness & Published Split Manifest
+**Author:** Saharsh (Person A — Data & Capture / Host Telemetry)
+
+### What changed
+* **Controlled D1 Comparison Harness (`detection/d1_comparison_protocol.py`):**
+  - Enforces identical held-out ADFA-LD split (`833` train benign, `2,186` val benign, `2,932` test = `2,186` benign + `746` attack across 6 held-out families) and 4-seed band `[0, 1, 2, 3]` for Option A (frozen 128-D `HostFeatureVector`) and Option B (`SyscallRecord` token stream Sequence AE).
+  - Feeds Person B's Week 8 gate (`evaluate_week8_gate`, threshold `0.787` unigram macro AUROC) and marks `experiments/E01_host_seqae` (`0.8340`) as non-comparable until re-run on A's held-out protocol.
+* **Published Split Manifest (`data/splits/d1_comparison_manifest.json`):**
+  - Verifies SHA-256 hashes of `host_splits_manifest.json` and `host_test_labels.json`, family counts, and checkout status of gitignored `.npy` matrices (`manifest_verified_awaiting_gitignored_npy_and_torch_runtime`).
+* **Tests & Docs:**
+  - Added `docs/WEEK8_D1_COMPARISON_AND_SPLIT_MANIFEST.md`, `tests/test_week8_person_a.py` (4/4 passing), and `roleA_week8/` deliverables.
+
 ## 2026-12-19 — Folder label files + host pillar improvement review (docs only)
 
 **Author:** Avinash (Person D), at Deep's request.
