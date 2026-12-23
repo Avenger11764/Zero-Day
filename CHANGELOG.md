@@ -2,6 +2,16 @@
 
 Append-only log of what changed and why. **Pull, then read the top of this file.**
 
+## 2026-12-20 — Week 11: Data, Splits & Collector Freeze
+**Author:** Saharsh (Person A — Data & Capture / Host Telemetry)
+
+### What changed
+* **Freeze Verifier & Manifest (`data/freeze_data_and_splits.py`, `data/splits/FREEZE_MANIFEST.json`):**
+  - Pinned SHA-256 checksums for 18 frozen artifacts across `schemas/`, `data/splits/`, `data/replay/`, and `capture/`.
+  - Enforced `No new collectors` via `check_no_new_collectors()` against the exact 7-script `capture/` allowlist.
+* **Tests & Docs:**
+  - Added `docs/WEEK11_DATA_AND_SPLITS_FREEZE.md`, `tests/test_week11_person_a.py` (3/3 passing), and `roleA_week11/`.
+
 ## 2026-12-17 — Week 10: Institutional Approval Gate & Replay-Only Source Enforcement
 **Author:** Saharsh (Person A — Data & Capture / Host Telemetry)
 

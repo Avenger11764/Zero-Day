@@ -1,0 +1,37 @@
+{
+  "title": "Week 11 Data, Splits & Collector Freeze Manifest",
+  "week": 11,
+  "status": "frozen",
+  "author": "Person A (Saharsh - Data & Capture)",
+  "policy": "No new collectors. Data, splits, replay traces, and schemas are frozen for evaluation.",
+  "frozen_collectors": [
+    "benchmark_collector.py",
+    "ebpf_syscall_watcher.py",
+    "host_feature_extractor.py",
+    "live_capture_gate.py",
+    "pcap_to_flows.py",
+    "schema_mapper.py",
+    "validate_replay_conformance.py"
+  ],
+  "artifact_count": 18,
+  "sha256_checksums": {
+    "schemas/syscall_record.json": "5d640b4ffc686fbf7a6370b2018691733f749d45a16c37a95e669ca927a7959c",
+    "schemas/host_feature_vector.json": "ac6c5b397504502daeebd0db8060f03cc26f24ec50131cf6c7ac4fd054da9626",
+    "schemas/feature_vector.json": "cf762bf1c0696c093cc46b516ebe3c8da8dbd5e2f138044fbcfaa21412427148",
+    "schemas/scored_alert.json": "b86bf74f141116b8a2b96248401da2eff9743633d0fb79b77eec60859d04d346",
+    "data/splits/host_splits_manifest.json": "3f432055d3756b499e31e149d3477d3b9c00640c111e4acc1bf5d0174a723893",
+    "data/splits/host_feature_names.json": "17a175474f9b59386e22c3fc1961aded5a704c7a4b0c16018b43ad717c2554d7",
+    "data/splits/host_test_labels.json": "a4ff84e0cfff99c46546f614aa993b61bbacaf740de5188fcf69d6281a9d2651",
+    "data/splits/d1_comparison_manifest.json": "ceae905e7cf1e296d0267e1203f3e812fe2674e2db46a45cb88ceae7d2a7c3a8",
+    "data/replay/host_attack_replay.jsonl": "0328ab3890445294f51207f1d5d10f6583ed2f9ca3ed8f5bdfdb0b316cf33ecb",
+    "data/replay/replay_manifest.json": "0404741f44c577546b705011567cb0b55903dd9c3eb07e1ed1b3fe25b1522856",
+    "capture/institutional_approval_status.json": "11cd047e7ce2c01226baa3e9e52aeb440f27a3f38c34b75ce26d61a9992875e2",
+    "capture/benchmark_collector.py": "d23eaed7d349b22c1c94f89fcc4fdd0df1bcd076060c75f409b4a27c4468a214",
+    "capture/ebpf_syscall_watcher.py": "bbf6b1356e66ca709e2650cf48dc83fcfae99359fdaf6afa341f04ae8768ca94",
+    "capture/host_feature_extractor.py": "362651a62192ddf64fa3ddfdd98991f45e1701f1749b144342cccec0e8888d26",
+    "capture/live_capture_gate.py": "b69549c6099c58799ff8770b62bafbaaec76209da03e1b923f194d8c8a39150b",
+    "capture/pcap_to_flows.py": "6e14daa65bba56f39fbe70a4bc7a57d8233d885794279c91b3e5dcb3fa423c85",
+    "capture/schema_mapper.py": "d34bb5997980b73a41522e05d99ac0fbe613237322e70e9378682f83f6e2c0fc",
+    "capture/validate_replay_conformance.py": "83105d50c3bc3f9195724de63784b5f86e511a8ca9bf74206a3c850f1c935d11"
+  }
+}
