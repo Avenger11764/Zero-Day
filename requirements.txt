@@ -37,3 +37,7 @@ shap==0.52.0
 # PyTorch Geometric is the toolkit locked in the reference PDF §10.
 # Pinned 2026-09-20 (audit).
 torch-geometric==2.8.0.post1
+
+# ── Week 10: live alert API (dashboard/alert_api.py) ─────────────────
+fastapi==0.168.4
+uvicorn==0.58.0

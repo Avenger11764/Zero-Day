@@ -8,7 +8,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
     <link rel="stylesheet" href="style.css">
-    <script src="sampleData.js"></script>
     <script id="tailwind-config">
         tailwind.config = {
             darkMode: "class",
@@ -128,21 +127,7 @@
                 <span class="material-symbols-outlined text-[20px]" data-icon="query_stats">query_stats</span>
                 <span class="text-label-caps font-label-caps">Model Health</span>
             </a>
-            <a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-all cursor-pointer nav-link" data-target="view-reports">
-                <span class="material-symbols-outlined text-[20px]" data-icon="description">description</span>
-                <span class="text-label-caps font-label-caps">Reports</span>
-            </a>
-            <a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-all cursor-pointer nav-link" data-target="view-settings">
-                <span class="material-symbols-outlined text-[20px]" data-icon="settings">settings</span>
-                <span class="text-label-caps font-label-caps">Settings</span>
-            </a>
         </nav>
-        <div class="px-lg mb-md">
-            <button class="w-full bg-primary-container text-on-primary-container font-bold py-sm px-md flex items-center justify-center gap-sm hover:brightness-110 active:scale-95 transition-all" onclick="triggerScan()">
-                <span class="material-symbols-outlined text-[18px]">bolt</span>
-                <span class="text-label-caps font-label-caps">Run Scan</span>
-            </button>
-        </div>
         <div class="border-t border-outline-variant pt-md px-sm space-y-xs">
             <a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-all cursor-pointer" onclick="toggleSupportModal(true)">
                 <span class="material-symbols-outlined text-[20px]" data-icon="help">help</span>
@@ -161,8 +146,8 @@
             <div class="flex items-center gap-xl">
                 <h1 class="text-headline-md font-headline-md font-bold text-primary tracking-tight">ZeroWatch</h1>
                 <nav class="flex gap-lg">
-                    <a class="text-primary font-bold border-b-2 border-primary pb-1 text-label-caps font-label-caps" href="#" onclick="showSection('view-dashboard')">Live</a>
-                    <a class="text-on-surface-variant font-medium hover:bg-surface-container-high transition-colors px-sm py-1 text-label-caps font-label-caps" href="#" onclick="showSection('view-health')">Model: GNN + Drift Monitor</a>
+                    <a class="text-primary font-bold border-b-2 border-primary pb-1 text-label-caps font-label-caps" href="#" onclick="showSection('view-dashboard')">Replay</a>
+                    <a class="text-on-surface-variant font-medium hover:bg-surface-container-high transition-colors px-sm py-1 text-label-caps font-label-caps" href="#" onclick="showSection('view-health')">Model Health</a>
                 </nav>
             </div>
             <div class="flex items-center gap-md relative">
@@ -188,7 +173,7 @@
 
                     <div class="system-status ml-2">
                         <span class="status-indicator online bg-tertiary-fixed-dim" style="box-shadow: 0 0 8px var(--tertiary-fixed-dim);"></span>
-                        <span class="status-label" style="color: var(--tertiary-fixed-dim);">PREVIEW MODE</span>
+                        <span class="status-label whitespace-nowrap" id="api-status" style="color: var(--tertiary-fixed-dim);">CONNECTING</span>
                     </div>
                 </div>
             </div>
@@ -203,26 +188,16 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-gutter">
                     <!-- KPI 1 -->
                     <div class="bg-surface-container border border-outline-variant p-lg flex flex-col gap-sm">
-                        <span class="text-label-caps font-label-caps text-on-surface-variant">Packets / Sec</span>
+                        <span class="text-label-caps font-label-caps text-on-surface-variant">Recorded Window</span>
                         <div class="flex items-end justify-between">
-                            <span class="text-headline-md font-data-mono text-primary" id="packets-sec">12,480</span>
-                            <div class="h-8 w-24">
-                                <svg class="w-full h-full" viewbox="0 0 100 20">
-                                    <path d="M0,15 L10,12 L20,17 L30,10 L40,14 L50,8 L60,11 L70,5 L80,9 L90,4 L100,6" fill="none" stroke="#00e5ff" stroke-width="2"></path>
-                                </svg>
-                            </div>
+                            <span class="text-headline-md font-data-mono text-primary" id="kpi-window">-</span>
                         </div>
                     </div>
                     <!-- KPI 2 -->
                     <div class="bg-surface-container border border-outline-variant p-lg flex flex-col gap-sm">
-                        <span class="text-label-caps font-label-caps text-on-surface-variant">Active Flows / Sec</span>
+                        <span class="text-label-caps font-label-caps text-on-surface-variant">Flows in Window</span>
                         <div class="flex items-end justify-between">
-                            <span class="text-headline-md font-data-mono text-primary" id="flows-sec">1,452</span>
-                            <div class="h-8 w-24">
-                                <svg class="w-full h-full" viewbox="0 0 100 20">
-                                    <path d="M0,5 L10,10 L20,6 L30,12 L40,8 L50,14 L60,9 L70,11 L80,7 L90,13 L100,10" fill="none" stroke="#c3f5ff" stroke-width="2"></path>
-                                </svg>
-                            </div>
+                            <span class="text-headline-md font-data-mono text-primary" id="kpi-flows">-</span>
                         </div>
                     </div>
                     <!-- KPI 3 -->
@@ -230,15 +205,13 @@
                         <span class="text-label-caps font-label-caps text-on-surface-variant">Active Alerts</span>
                         <div class="flex items-center gap-md">
                             <span class="text-headline-md font-data-mono text-error" id="active-alerts-count">0</span>
-                            <span class="px-2 py-0.5 bg-error-container text-on-error-container text-label-caps font-label-caps rounded-sm pulse-red hidden" id="critical-alert-badge">CRITICAL</span>
                         </div>
                     </div>
                     <!-- KPI 4 -->
                     <div class="bg-surface-container border border-outline-variant p-lg flex flex-col gap-sm">
-                        <span class="text-label-caps font-label-caps text-on-surface-variant">Detection Rate</span>
+                        <span class="text-label-caps font-label-caps text-on-surface-variant">Hosts in Window</span>
                         <div class="flex items-baseline gap-sm">
-                            <span class="text-headline-md font-data-mono text-primary-container">98.8%</span>
-                            <span class="text-on-surface-variant font-data-mono text-[11px]">+0.4% vs prev</span>
+                            <span class="text-headline-md font-data-mono text-primary" id="kpi-hosts">-</span>
                         </div>
                     </div>
                 </div>
@@ -248,10 +221,9 @@
                     <!-- Anomaly Chart Panel -->
                     <div class="lg:col-span-12 bg-surface-container border border-outline-variant p-lg flex flex-col">
                         <div class="flex justify-between items-center mb-lg">
-                            <h3 class="text-label-caps font-label-caps font-bold">AI Anomaly Score Timeline</h3>
+                            <h3 class="text-label-caps font-label-caps font-bold">Confirmed Attacks Among Each Window's Top 5 Alerts</h3>
                             <div class="flex items-center gap-md text-label-caps font-data-mono text-[10px]">
-                                <div class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-error"></span> ANOMALY SCORE</div>
-                                <div class="flex items-center gap-1 border-b border-dashed border-error">THRESHOLD 0.70</div>
+                                <div class="flex items-center gap-1 border-b border-dashed border-error">CHECKED AGAINST THE RECORDING'S LABELS</div>
                             </div>
                         </div>
                         <div class="h-64 w-full relative">
@@ -264,39 +236,22 @@
             <!-- Threat Feed View (Standalone table wrapper) -->
             <div id="view-threats" class="space-y-lg view-section hidden">
                 <div class="p-lg bg-surface-container-high border border-outline-variant">
-                    <h2 class="text-headline-sm text-primary mb-md font-bold">Archived Threat Feed Logs</h2>
-                    <p class="text-body-sm text-on-surface-variant">Filterable historical repository of all anomalies flagged by model triggers.</p>
+                    <h2 class="text-headline-sm text-primary mb-md font-bold">Threat Feed</h2>
+                    <p class="text-body-sm text-on-surface-variant">Alerts raised so far in this replay, newest first.</p>
                 </div>
             </div>
 
             <!-- Red Team View -->
             <div id="view-redteam" class="space-y-lg view-section hidden">
                 <div class="bg-surface-container border border-outline-variant p-lg space-y-md">
-                    <h3 class="text-headline-sm font-bold text-primary">Red-Team Simulations & Adversarial Evaluations</h3>
-                    <p class="text-body-sm text-on-surface-variant">Configure and launch adversarial tests to measure model robustness against MIMICRY, SLOW-DRIP, and FEATURE PADDING attack designs.</p>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-md pt-md">
-                        <div class="p-md bg-surface-container-high border border-outline-variant flex flex-col justify-between">
-                            <div>
-                                <h4 class="text-body-lg font-bold text-primary">Mimicry Evaluation</h4>
-                                <p class="text-xs text-on-surface-variant mt-sm">Inject traffic crafted to match typical packet length distribution.</p>
-                            </div>
-                            <button class="mt-lg w-full bg-primary-container text-on-primary-container font-bold py-sm px-sm text-label-caps text-xs hover:brightness-110 active:scale-95" onclick="deployHarnessSimulation('mimicry_attack')">Deploy Simulation</button>
-                        </div>
-                        <div class="p-md bg-surface-container-high border border-outline-variant flex flex-col justify-between">
-                            <div>
-                                <h4 class="text-body-lg font-bold text-primary">Slow-Drip Portscan</h4>
-                                <p class="text-xs text-on-surface-variant mt-sm">Generate low frequency connections designed to slip past drift sensors.</p>
-                            </div>
-                            <button class="mt-lg w-full bg-primary-container text-on-primary-container font-bold py-sm px-sm text-label-caps text-xs hover:brightness-110 active:scale-95" onclick="deployHarnessSimulation('slow_drip_attack')">Deploy Simulation</button>
-                        </div>
-                        <div class="p-md bg-surface-container-high border border-outline-variant flex flex-col justify-between">
-                            <div>
-                                <h4 class="text-body-lg font-bold text-primary">Feature Padding</h4>
-                                <p class="text-xs text-on-surface-variant mt-sm">Append junk bytes to request packets to evade threshold indicators.</p>
-                            </div>
-                            <button class="mt-lg w-full bg-primary-container text-on-primary-container font-bold py-sm px-sm text-label-caps text-xs hover:brightness-110 active:scale-95" onclick="deployHarnessSimulation('feature_padding_attack')">Deploy Simulation</button>
-                        </div>
-                    </div>
+                    <h3 class="text-headline-sm font-bold text-primary">Red-Team Results</h3>
+                    <p class="text-body-sm text-on-surface-variant">MEASURED: four evasion techniques against the production network model, four samples of benign traffic each. <span id="redteam-source"></span></p>
+                    <table class="w-full text-left text-body-sm">
+                        <thead><tr class="text-label-caps font-label-caps text-on-surface-variant border-b border-outline-variant">
+                            <th class="py-sm">Technique</th><th>Setting</th><th>Caught</th><th>Attacker rank</th>
+                        </tr></thead>
+                        <tbody id="redteam-body"><tr><td class="py-sm" colspan="4">No measured results available.</td></tr></tbody>
+                    </table>
                 </div>
             </div>
 
@@ -306,59 +261,13 @@
                     <div class="bg-surface-container border border-outline-variant p-lg space-y-sm">
                         <h4 class="text-label-caps text-on-surface-variant font-bold">Classifier Drift Index</h4>
                         <div class="h-48 flex items-center justify-center border border-outline-variant/30 bg-[#0d1c2d]">
-                            <span class="text-headline-md text-primary font-data-mono font-bold">0.024 (Within bounds)</span>
+                            <span class="text-headline-md text-primary font-data-mono font-bold">Not measured live</span>
                         </div>
                     </div>
                     <div class="bg-surface-container border border-outline-variant p-lg space-y-sm">
                         <h4 class="text-label-caps text-on-surface-variant font-bold">False Positive Ratio</h4>
                         <div class="h-48 flex items-center justify-center border border-outline-variant/30 bg-[#0d1c2d]">
-                            <span class="text-headline-md text-primary-container font-data-mono font-bold">0.08%</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Reports View -->
-            <div id="view-reports" class="space-y-lg view-section hidden">
-                <div class="bg-surface-container border border-outline-variant p-lg">
-                    <h3 class="text-headline-sm font-bold text-primary mb-md">Vulnerability & Compliance Reports</h3>
-                    <div class="space-y-sm">
-                        <div class="flex justify-between items-center p-md bg-surface-container-high border border-outline-variant">
-                            <div>
-                                <span class="font-bold block text-body-sm">Monthly Adversarial Robustness Report - June 2026</span>
-                                <span class="text-xs text-on-surface-variant">Model sensitivity audit against T1059.001</span>
-                            </div>
-                            <button class="px-md py-sm bg-primary text-background font-bold text-xs" onclick="triggerNotification('PDF report generation triggered!', 'success')">DOWNLOAD PDF</button>
-                        </div>
-                        <div class="flex justify-between items-center p-md bg-surface-container-high border border-outline-variant">
-                            <div>
-                                <span class="font-bold block text-body-sm">MITRE ATT&CK Mapping Blueprint</span>
-                                <span class="text-xs text-on-surface-variant">Alignment score across modern network signatures</span>
-                            </div>
-                            <button class="px-md py-sm bg-primary text-background font-bold text-xs" onclick="triggerNotification('CSV compilation generated.', 'success')">DOWNLOAD CSV</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Settings View -->
-            <div id="view-settings" class="space-y-lg view-section hidden">
-                <div class="bg-surface-container border border-outline-variant p-lg space-y-md">
-                    <h3 class="text-headline-sm font-bold text-primary">System Configurations</h3>
-                    <div class="space-y-md">
-                        <div class="flex justify-between items-center">
-                            <div>
-                                <span class="font-bold block text-body-sm">Alert Score Threshold</span>
-                                <span class="text-xs text-on-surface-variant">Default score required to trigger notifications dashboard details</span>
-                            </div>
-                            <input type="number" step="0.05" class="bg-surface-container-low border border-outline text-on-surface text-center p-sm w-24 font-data-mono" value="0.70"/>
-                        </div>
-                        <div class="flex justify-between items-center">
-                            <div>
-                                <span class="font-bold block text-body-sm">Dark Mode Sync</span>
-                                <span class="text-xs text-on-surface-variant">Synchronize design settings across preview monitors</span>
-                            </div>
-                            <input type="checkbox" checked class="rounded-sm bg-surface-container-low border-outline text-primary"/>
+                            <span class="text-headline-md text-primary-container font-data-mono font-bold">Not measured live</span>
                         </div>
                     </div>
                 </div>
@@ -369,7 +278,7 @@
                 <div class="px-lg py-md border-b border-outline-variant flex justify-between items-center bg-surface-container-high/50">
                     <div class="flex items-center gap-sm">
                         <span class="w-2 h-2 bg-primary-container rounded-full pulse-red"></span>
-                        <h3 class="text-label-caps font-label-caps font-bold">Threat Logs</h3>
+                        <h3 class="text-label-caps font-label-caps font-bold">Threat Logs - top 5 ranked per window, not all are attacks</h3>
                     </div>
                     <div class="flex gap-sm">
                         <div class="filters flex gap-sm">
@@ -386,15 +295,16 @@
                                 <th class="px-lg py-md font-bold">Source IP</th>
                                 <th class="px-lg py-md font-bold">Dest IP</th>
                                 <th class="px-lg py-md font-bold">Attack Type</th>
-                                <th class="px-lg py-md font-bold">Anomaly</th>
+                                <th class="px-lg py-md font-bold">Rank score</th>
                                 <th class="px-lg py-md font-bold">Risk</th>
                                 <th class="px-lg py-md font-bold">MITRE</th>
+                                <th class="px-lg py-md font-bold">Recording says</th>
                                 <th class="px-lg py-md font-bold">Tags</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-white/5" id="threat-feed-body">
                             <tr class="empty-state">
-                                <td class="px-lg py-md text-center text-on-surface-variant font-body-sm" colspan="8">Waiting for incoming threat feed data...</td>
+                                <td class="px-lg py-md text-center text-on-surface-variant font-body-sm" colspan="9">Waiting for incoming threat feed data...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -407,7 +317,7 @@
             <div class="p-lg border-b border-outline-variant flex justify-between items-center">
                 <div>
                     <span class="text-label-caps font-label-caps text-error block mb-xs">ALERT DETAILS</span>
-                    <h2 class="text-headline-sm font-headline-sm text-on-surface" id="drawer-title">Mimicry Attack</h2>
+                    <h2 class="text-headline-sm font-headline-sm text-on-surface" id="drawer-title">-</h2>
                 </div>
                 <button class="p-2 hover:bg-surface-container-highest rounded-full transition-all" onclick="closeDrawer()">
                     <span class="material-symbols-outlined" data-icon="close">close</span>
@@ -418,11 +328,11 @@
                 <div class="grid grid-cols-2 gap-md">
                     <div class="bg-surface-container-low p-md border border-outline-variant">
                         <span class="text-label-caps font-label-caps text-on-surface-variant text-[10px] block">ANOMALY SCORE</span>
-                        <span class="text-headline-sm font-data-mono text-error" id="drawer-anomaly">0.924</span>
+                        <span class="text-headline-sm font-data-mono text-error" id="drawer-anomaly">-</span>
                     </div>
                     <div class="bg-surface-container-low p-md border border-outline-variant">
-                        <span class="text-label-caps font-label-caps text-on-surface-variant text-[10px] block">CONFIDENCE</span>
-                        <span class="text-headline-sm font-data-mono text-primary-container" id="drawer-confidence">98%</span>
+                        <span class="text-label-caps font-label-caps text-on-surface-variant text-[10px] block">RISK PROBABILITY</span>
+                        <span class="text-headline-sm font-data-mono text-primary-container" id="drawer-confidence">-</span>
                     </div>
                 </div>
 
@@ -443,7 +353,7 @@
                             <span class="font-data-mono text-body-sm" id="fusion-host">0.00</span>
                         </div>
                         <div class="pt-2 mt-2 border-t border-outline-variant flex justify-between items-center">
-                            <span class="text-label-caps font-label-caps">FUSION CONFIDENCE</span>
+                            <span class="text-label-caps font-label-caps">RISK PROBABILITY</span>
                             <span class="font-data-mono text-primary font-bold" id="fusion-combined">0.00</span>
                         </div>
                     </div>
@@ -456,8 +366,8 @@
                         <li class="flex gap-md">
                             <span class="material-symbols-outlined text-error text-[20px]" data-icon="analytics">analytics</span>
                             <div>
-                                <span class="text-body-sm font-bold block" id="drawer-explanation-title">Unusual DNS request rate</span>
-                                <span class="text-body-sm text-on-surface-variant" id="drawer-explanation-desc">Source exhibited a 400% increase in sub-domain querying over the last 300 seconds, bypassing standard ratelimiting patterns.</span>
+                                <span class="text-body-sm font-bold block" id="drawer-explanation-title">-</span>
+                                <span class="text-body-sm text-on-surface-variant" id="drawer-explanation-desc">-</span>
                             </div>
                         </li>
                     </ul>
@@ -480,37 +390,14 @@
                 <div class="space-y-sm">
                     <h4 class="text-label-caps font-label-caps font-bold text-on-surface-variant">Flow Details</h4>
                     <div class="bg-surface-container-highest/30 p-md border border-outline-variant space-y-2 text-body-sm font-data-mono">
-                        <div><span class="text-on-surface-variant">SRC:</span> <span id="drawer-src">192.168.1.1</span></div>
-                        <div><span class="text-on-surface-variant">DST:</span> <span id="drawer-dst">10.0.0.1</span></div>
-                        <div><span class="text-on-surface-variant">MITRE:</span> <span class="text-primary" id="drawer-mitre">T1059.001</span></div>
+                        <div><span class="text-on-surface-variant">SRC:</span> <span id="drawer-src">-</span></div>
+                        <div><span class="text-on-surface-variant">DST:</span> <span id="drawer-dst">-</span></div>
+                        <div><span class="text-on-surface-variant">MITRE:</span> <span class="text-primary" id="drawer-mitre">-</span></div>
                     </div>
-                </div>
-                <!-- Action Buttons -->
-                <div class="pt-lg space-y-md">
-                    <button class="w-full bg-error text-on-error font-bold py-md flex items-center justify-center gap-sm hover:brightness-110 active:scale-95 transition-all" onclick="isolateSelectedHost()">
-                        <span class="material-symbols-outlined">block</span>
-                        <span class="text-label-caps font-label-caps">ISOLATE HOST</span>
-                    </button>
-                    <button class="w-full border border-primary text-primary font-bold py-md flex items-center justify-center gap-sm hover:bg-primary/10 active:scale-95 transition-all" onclick="assignCase()">
-                        <span class="material-symbols-outlined">assignment_turned_in</span>
-                        <span class="text-label-caps font-label-caps">ASSIGN TO CASE</span>
-                    </button>
                 </div>
             </div>
         </div>
     </main>
-
-    <!-- Scan Progress Modal Overlay -->
-    <div id="scan-modal" class="hidden fixed inset-0 bg-background/80 backdrop-filter backdrop-blur-md z-50 flex items-center justify-center">
-        <div class="w-96 glass-panel border border-outline-variant p-lg text-center space-y-md">
-            <span class="material-symbols-outlined text-[48px] text-primary animate-spin">sync</span>
-            <h3 class="text-headline-sm font-bold text-primary">Vigilance Scan Running</h3>
-            <p class="text-body-sm text-on-surface-variant" id="scan-step">Analyzing process headers...</p>
-            <div class="w-full bg-surface-container-highest h-2">
-                <div id="scan-progress-bar" class="bg-primary-container h-full w-0 transition-all duration-300"></div>
-            </div>
-        </div>
-    </div>
 
     <!-- Sign Out Modal -->
     <div id="signout-modal" class="hidden fixed inset-0 bg-background/80 backdrop-filter backdrop-blur-md z-50 flex items-center justify-center">

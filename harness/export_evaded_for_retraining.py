@@ -53,18 +53,26 @@ def check_host_evaded_samples() -> list[dict[str, Any]]:
     if not HOST_RESULTS_CSV.exists():
         return []
 
-    evaded_host = []
     with open(HOST_RESULTS_CSV, "r", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            flagged = row.get("flagged", "").strip().lower() in ("true", "1", "yes")
-            if not flagged:
-                variant_name = row.get("variant")
-                evaded_host.append({
-                    "variant": variant_name,
-                    "anomaly_score": float(row.get("anomaly_score", 0.0)),
-                    "threshold": float(row.get("threshold", 0.0)),
-                })
+        rows = {row.get("variant"): row for row in csv.DictReader(f)}
+
+    def flagged(row: dict[str, Any]) -> bool:
+        return row.get("flagged", "").strip().lower() in ("true", "1", "yes")
+
+    # A variant only evades if the undisguised attack was caught. If the model
+    # misses the original, every "not flagged" row is a miss, not an evasion.
+    original = rows.pop("original_kill_chain", None)
+    if original is None or not flagged(original):
+        return []
+
+    evaded_host = []
+    for variant_name, row in rows.items():
+        if not flagged(row):
+            evaded_host.append({
+                "variant": variant_name,
+                "anomaly_score": float(row.get("anomaly_score", 0.0)),
+                "threshold": float(row.get("threshold", 0.0)),
+            })
     return evaded_host
 
 
@@ -238,7 +246,7 @@ def main():
         return
 
     # 2. Host scoring blocked / no host evasion -> Fall back to Network Evaded Samples
-    print("[!] Host scoring blocked or no host evasion data yet. Checking network-side results...")
+    print("[!] Original host attack not detected, or no host evasion. Checking network-side results...")
     n_net = export_network_samples()
     if n_net > 0:
         print(f"[OK] Successfully exported {n_net} network-side evaded adversarial configurations.")

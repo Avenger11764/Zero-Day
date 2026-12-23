@@ -8,8 +8,11 @@ This framework implements and evaluates adversarial evasion techniques and multi
 - [`host_attack_scenario.py`](host_attack_scenario.py): Implements "Operation SilentWhisper", a replayable 5-stage stealth attack scenario (`phishing email → dropper execve → process injection via ptrace → credential dumping → HTTPS C2 exfiltration`). Conforms strictly to Person A's updated 12-tracepoint eBPF collector (verified per [`docs/HOST_ATTACK_SCENARIO.md`](../docs/HOST_ATTACK_SCENARIO.md)).
 - Complete design doc and blind-spot rationale: [`docs/HOST_ATTACK_SCENARIO.md`](../docs/HOST_ATTACK_SCENARIO.md).
 
+- [`run_host_evasion_lstm.py`](run_host_evasion_lstm.py): Padding and timing against the LSTM host models, with an attack-removed control (Week 8).
+
 ### 2. Relational GNN Evasion Harness (M5b)
 - [`run_graph_harness.py`](run_graph_harness.py): Evaluates evasion resistance of the Graph Autoencoder (M5b) against `slow_scan`, `distributed_scan`, `cover_traffic`, and `port_narrowing`.
+- [`run_week9_network.py`](run_week9_network.py): Same techniques against the shipped M5b checkpoint, plus the hardening test (Week 9).
 - [`graph_techniques.py`](graph_techniques.py): Implementation of graph-level adversarial techniques.
 
 ### 3. Baseline Flow Autoencoder Evasion Harness (M5a — Checkpoint-1)
@@ -20,6 +23,9 @@ This framework implements and evaluates adversarial evasion techniques and multi
   - **Slow-Drip**: Simulates flow partitioning over smaller splits.
 - [`utils.py`](utils.py): Normalizes normal flows using CICIDS2017 features and generates synthetic malicious samples.
 - [`diagnose_features.py`](diagnose_features.py): Diagnoses individual feature contribution to reconstruction error.
+
+### 4. Code Freeze (Week 11)
+- [`freeze_code.py`](freeze_code.py): Verifies the harness, alert API and dashboard against [`CODE_FREEZE_MANIFEST.json`](CODE_FREEZE_MANIFEST.json).
 
 ## Running Evaluations
 

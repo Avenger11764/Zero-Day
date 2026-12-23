@@ -1,5 +1,7 @@
 // Initial state settings
-let activeAlerts = [...sampleAlerts];
+let allAlerts = [];
+let activeAlerts = [];
+let lastStatus = null;
 let currentFilter = 'all';
 let selectedAlert = null;
 let notifications = [];
@@ -7,38 +9,71 @@ let notifications = [];
 // DOM Elements
 const threatBody = document.getElementById('threat-feed-body');
 const activeAlertsCount = document.getElementById('active-alerts-count');
-const criticalAlertBadge = document.getElementById('critical-alert-badge');
 const alertDrawer = document.getElementById('alertDrawer');
-const packetsSecEl = document.getElementById('packets-sec');
-const flowsSecEl = document.getElementById('flows-sec');
 const notifPopover = document.getElementById('notif-popover');
 const notifBadge = document.getElementById('notif-badge');
 const notifList = document.getElementById('notif-list');
 
-// Metric fluctuations
-setInterval(() => {
-    if (packetsSecEl) {
-        let currentPackets = parseInt(packetsSecEl.innerText.replace(/,/g, ''));
-        let delta = Math.floor(Math.random() * 200) - 100;
-        packetsSecEl.innerText = (currentPackets + delta).toLocaleString();
+// Live data: everything on this page comes from alert_api.py
+const POLL_MS = 2000;
+
+async function getJson(path) {
+    const res = await fetch(path);
+    if (!res.ok) throw new Error(`${path}: ${res.status}`);
+    return res.json();
+}
+
+async function refresh() {
+    const label = document.getElementById('api-status');
+    try {
+        const [status, alerts] = await Promise.all([getJson('/api/status'), getJson('/api/alerts')]);
+        label.textContent = {
+            loading: 'LOADING RECORDING', replaying: 'RECORDED REPLAY',
+            finished: 'REPLAY FINISHED', error: 'ERROR',
+        }[status.status];
+        document.getElementById('kpi-window').textContent = status.window_start
+            ? status.window_start.slice(11, 16) : '-';
+        document.getElementById('kpi-flows').textContent = status.flows.toLocaleString();
+        document.getElementById('kpi-hosts').textContent = status.hosts.toLocaleString();
+        if (status.status !== lastStatus) {
+            addNotification(status.error ?? `Replay ${status.status}: ${status.source}`,
+                status.error ? 'error' : 'info');
+            lastStatus = status.status;
+        }
+        allAlerts = alerts;
+        handleSearch();
+        updateChart();
+    } catch (err) {
+        label.textContent = 'API OFFLINE';
     }
-    if (flowsSecEl) {
-        let currentFlows = parseInt(flowsSecEl.innerText.replace(/,/g, ''));
-        let delta = Math.floor(Math.random() * 20) - 10;
-        flowsSecEl.innerText = (currentFlows + delta).toLocaleString();
-    }
-}, 3000);
+}
+
+async function loadRedTeam() {
+    const data = await getJson('/api/redteam');
+    if (!data.settings.length) return;
+    document.getElementById('redteam-source').textContent = `Model: ${data.checkpoint}`;
+    const body = document.getElementById('redteam-body');
+    body.replaceChildren(...data.settings.map(s => {
+        const tr = document.createElement('tr');
+        tr.className = 'border-b border-outline-variant/30';
+        for (const text of [s.technique.replace(/_/g, ' '), s.param, `${s.detected}/${s.of}`,
+            `${s.rank_min}-${s.rank_max} of ${s.hosts}`]) {
+            const td = document.createElement('td');
+            td.className = 'py-sm';
+            td.textContent = text;
+            tr.appendChild(td);
+        }
+        return tr;
+    }));
+}
 
 // On startup
 window.addEventListener('DOMContentLoaded', () => {
-    updateAlertMetrics();
-    renderThreatFeed();
     initializeChart();
     initializeFilterButtons();
-    
-    // Add default notifications
-    addNotification('System started in preview mode.', 'info');
-    addNotification('Loaded static sample dataset.', 'success');
+    refresh();
+    setInterval(refresh, POLL_MS);
+    loadRedTeam().catch(() => {});
 });
 
 // Navigation Handling
@@ -72,7 +107,7 @@ function showSection(sectionId) {
     // Bottom threat table shows on dashboard view, hide or display correctly
     const tableSection = document.getElementById('threat-table-section');
     if (tableSection) {
-        if (sectionId === 'view-dashboard') {
+        if (sectionId === 'view-dashboard' || sectionId === 'view-threats') {
             tableSection.classList.remove('hidden');
         } else {
             tableSection.classList.add('hidden');
@@ -94,7 +129,7 @@ function renderThreatFeed() {
     if (filtered.length === 0) {
         threatBody.innerHTML = `
             <tr>
-                <td class="px-lg py-md text-center text-on-surface-variant font-body-sm" colspan="8">
+                <td class="px-lg py-md text-center text-on-surface-variant font-body-sm" colspan="9">
                     No active threat alerts matching current filters.
                 </td>
             </tr>
@@ -107,8 +142,7 @@ function renderThreatFeed() {
         tr.className = 'hover:bg-surface-container-high/50 cursor-pointer border-b border-outline-variant/30 text-body-sm transition-all';
         tr.onclick = () => openDrawer(alert);
         
-        const dateObj = new Date(alert.timestamp);
-        const timestampFormatted = dateObj.toLocaleTimeString('en-US', { timeZone: 'UTC' });
+        const timestampFormatted = alert.replay_window_start.slice(11, 16);
         const scoreClass = alert.anomaly_score >= 0.7 ? 'text-error font-bold' : 'text-on-surface-variant';
         const riskClass = alert.risk_score >= 70 ? 'bg-error-container text-on-error-container font-bold' : 'bg-surface-container-high text-on-surface';
         
@@ -122,6 +156,7 @@ function renderThreatFeed() {
                 <span class="px-2 py-0.5 rounded-sm text-xs ${riskClass}">${alert.risk_score}</span>
             </td>
             <td class="px-lg py-md text-primary font-data-mono">${alert.mitre_technique}</td>
+            <td class="px-lg py-md">${alert.dataset_label}</td>
             <td class="px-lg py-md">
                 ${alert.badge_text ? 
                     `<span class="bg-surface-container-highest text-on-surface px-1.5 py-0.5 rounded-sm text-[10px] font-bold border border-outline-variant">${alert.badge_text}</span>` :
@@ -140,14 +175,6 @@ function updateAlertMetrics() {
     if (activeAlertsCount) {
         activeAlertsCount.innerText = activeAlerts.length;
     }
-    const hasHighRisk = activeAlerts.some(a => a.risk_score >= 80);
-    if (criticalAlertBadge) {
-        if (hasHighRisk) {
-            criticalAlertBadge.classList.remove('hidden');
-        } else {
-            criticalAlertBadge.classList.add('hidden');
-        }
-    }
 }
 
 // Drawer Controls
@@ -156,8 +183,9 @@ function openDrawer(alert) {
     
     document.getElementById('drawer-title').textContent = alert.attack_type_guess;
     document.getElementById('drawer-anomaly').textContent = Number(alert.anomaly_score).toFixed(3);
-    const riskProbability = alert.risk_probability ?? alert.confidence;
-    document.getElementById('drawer-confidence').textContent = `${Math.round(riskProbability * 100)}%`;
+    const riskText = alert.risk_probability === undefined
+        ? 'N/A' : `${Math.round(alert.risk_probability * 100)}%`;
+    document.getElementById('drawer-confidence').textContent = riskText;
     document.getElementById('drawer-src').textContent = alert.src_ip ?? 'N/A';
     document.getElementById('drawer-dst').textContent = alert.dst_ip ?? 'N/A';
     document.getElementById('drawer-mitre').textContent = alert.mitre_technique ?? 'N/A';
@@ -170,7 +198,7 @@ function openDrawer(alert) {
     document.getElementById('fusion-network').textContent = formatPillarScore(networkScore);
     document.getElementById('fusion-identity').textContent = formatPillarScore(identityScore);
     document.getElementById('fusion-host').textContent = formatPillarScore(hostScore);
-    document.getElementById('fusion-combined').textContent = `${Math.round(riskProbability * 100)}%`;
+    document.getElementById('fusion-combined').textContent = riskText;
 
     // Set explanations
     const explanationTitle = document.getElementById('drawer-explanation-title');
@@ -295,9 +323,9 @@ function initializeFilterButtons() {
 function handleSearch() {
     const query = document.getElementById('global-search').value.toLowerCase().trim();
     if (query === '') {
-        activeAlerts = [...sampleAlerts];
+        activeAlerts = [...allAlerts];
     } else {
-        activeAlerts = sampleAlerts.filter(a => 
+        activeAlerts = allAlerts.filter(a => 
             a.src_ip.includes(query) || 
             a.dst_ip.includes(query) || 
             a.attack_type_guess.toLowerCase().includes(query) || 
@@ -306,40 +334,6 @@ function handleSearch() {
     }
     renderThreatFeed();
     updateAlertMetrics();
-}
-
-// Trigger Simulated Scan
-function triggerScan() {
-    const modal = document.getElementById('scan-modal');
-    const bar = document.getElementById('scan-progress-bar');
-    const label = document.getElementById('scan-step');
-    
-    if (!modal || !bar || !label) return;
-    
-    modal.classList.remove('hidden');
-    bar.style.width = '0%';
-    
-    const steps = [
-        { progress: 20, text: 'Mapping ingress packet signatures...' },
-        { progress: 50, text: 'Querying GNN temporal tree edges...' },
-        { progress: 85, text: 'Running drift classification matrix...' },
-        { progress: 100, text: 'Scan complete!' }
-    ];
-    
-    let currentStep = 0;
-    const interval = setInterval(() => {
-        if (currentStep < steps.length) {
-            bar.style.width = `${steps[currentStep].progress}%`;
-            label.innerText = steps[currentStep].text;
-            currentStep++;
-        } else {
-            clearInterval(interval);
-            setTimeout(() => {
-                modal.classList.add('hidden');
-                triggerNotification('Threat vigilance scan completed. No new anomalies found.', 'success');
-            }, 600);
-        }
-    }, 700);
 }
 
 // Notifications popover
@@ -424,21 +418,6 @@ function submitSupportTicket() {
     triggerNotification(`Support ticket submitted on: ${topic}`, 'success');
 }
 
-// Drawer Actions
-function isolateSelectedHost() {
-    if (!selectedAlert) return;
-    const host = selectedAlert.src_ip;
-    closeDrawer();
-    triggerNotification(`Host isolation sequence triggered for: ${host}`, 'error');
-    addNotification(`ISOLATED IP: ${host}`, 'error');
-}
-
-function assignCase() {
-    if (!selectedAlert) return;
-    closeDrawer();
-    triggerNotification(`Alert ${selectedAlert.alert_id.substring(0,8)} assigned to current case file.`, 'success');
-}
-
 // Toast System
 function triggerNotification(msg, type = 'success') {
     const toast = document.getElementById('toast-alert');
@@ -473,23 +452,17 @@ function initializeChart() {
     const ctx = document.getElementById('anomalyChart');
     if (!ctx) return;
     
-    // Sort sample alerts chronologically
-    const sorted = [...sampleAlerts].sort((a,b) => new Date(a.timestamp) - new Date(b.timestamp));
-    const labels = sorted.map(a => new Date(a.timestamp).toLocaleTimeString());
-    const dataPoints = sorted.map(a => a.anomaly_score);
-    const backgroundColors = sorted.map(a => a.anomaly_score >= 0.70 ? 'rgba(239, 68, 68, 0.8)' : 'rgba(2, 132, 199, 0.8)');
-    
     threatTimelineChart = new Chart(ctx, {
         type: 'bar',
         data: {
-            labels: labels,
+            labels: [],
             datasets: [{
-                label: 'Anomaly Score',
-                data: dataPoints,
-                backgroundColor: backgroundColors,
+                label: 'Confirmed attacks',
+                data: [],
+                backgroundColor: 'rgba(2, 132, 199, 0.8)',
                 borderColor: 'rgba(15, 23, 42, 0.08)',
                 borderWidth: 1,
-                barThickness: 32
+                maxBarThickness: 32
             }]
         },
         options: {
@@ -503,11 +476,8 @@ function initializeChart() {
                     callbacks: {
                         afterBody: function(items) {
                             const index = items[0].dataIndex;
-                            const alertItem = sorted[index];
                             return [
-                                `Classification: ${alertItem.attack_type_guess}`,
-                                `Confidence: ${Math.round(alertItem.confidence * 100)}%`,
-                                `Risk Level: ${alertItem.risk_score}`
+                                `Recording says: ${charted[index].labels.join(', ') || 'BENIGN'}`
                             ];
                         }
                     }
@@ -516,11 +486,12 @@ function initializeChart() {
             scales: {
                 y: {
                     min: 0.0,
-                    max: 1.0,
+                    max: 5,
                     grid: {
                         color: 'rgba(15, 23, 42, 0.05)'
                     },
                     ticks: {
+                        stepSize: 1,
                         color: '#475569',
                         font: {
                             family: 'JetBrains Mono',
@@ -545,67 +516,19 @@ function initializeChart() {
     });
 }
 
-function deployHarnessSimulation(techniqueName) {
-    const displayName = techniqueName.replace(/_/g, ' ').toUpperCase();
-    triggerNotification(`Simulating adversarial run for ${displayName}...`, 'info');
-    
-    // Simulate loading the evaluation series data dynamically
-    setTimeout(() => {
-        // Formulate intermediate steps anomaly scores based on real harness evaluations
-        let anomalyScores = [];
-        let labels = [];
-        let count = 0;
-        
-        if (techniqueName === 'mimicry_attack' || techniqueName === 'feature_padding_attack') {
-            count = 21;
-            // High initial score declining toward benign target
-            for (let i = 0; i < count; i++) {
-                let score = 0.85 - (i * 0.032);
-                anomalyScores.push(score);
-                labels.push(`Step ${i}`);
-            }
-        } else {
-            count = 10;
-            // Low distributed drip scores below detection threshold
-            for (let i = 0; i < count; i++) {
-                anomalyScores.push(0.167);
-                labels.push(`Split ${i}`);
-            }
-        }
-        
-        // Update Chart data series
-        if (threatTimelineChart) {
-            threatTimelineChart.data.labels = labels;
-            threatTimelineChart.data.datasets[0].data = anomalyScores;
-            threatTimelineChart.data.datasets[0].backgroundColor = anomalyScores.map(val => val >= 0.50 ? 'rgba(239, 68, 68, 0.8)' : 'rgba(2, 132, 199, 0.8)');
-            threatTimelineChart.update();
-        }
-        
-        // Append a simulated adversarial alert to the active alert feed logs
-        const mockAdversarialAlert = {
-            "alert_id": "9fa" + Math.random().toString(36).substring(2, 11),
-            "timestamp": new Date().toISOString(),
-            "src_ip": "192.168.1.105",
-            "dst_ip": "10.0.0.42",
-            "anomaly_score": anomalyScores[0],
-            "confidence": 1.0 - anomalyScores[0],
-            "risk_score": Math.round(anomalyScores[0] * 100),
-            "attack_type_guess": displayName,
-            "mitre_technique": techniqueName === 'slow_drip_attack' ? 'T1046' : 'T1059.001',
-            "explanation": [
-                `Evasion verification: Score calculated dynamically using evaluation steps against Autoencoder baseline.`
-            ],
-            "model_source": "autoencoder-v2-256",
-            "is_adversarial_test": true
-        };
-        
-        activeAlerts.unshift(mockAdversarialAlert);
-        updateAlertMetrics();
-        renderThreatFeed();
-        
-        // Navigate user back to the live dashboard view to show the threat timeline update
-        showSection('view-dashboard');
-        
-        triggerNotification(`${displayName} simulation complete! Results loaded into Live Timeline chart.`, 'success');
-    }, 1200);
+// One bar per window: how many of its alerts the recording marks as attacks
+let charted = [];
+
+function updateChart() {
+    if (!threatTimelineChart) return;
+    const windows = new Map();
+    for (const a of [...allAlerts].reverse()) {
+        const w = windows.get(a.replay_window_start) ?? { time: a.replay_window_start, labels: [] };
+        if (a.dataset_label !== 'BENIGN') w.labels.push(a.dataset_label);
+        windows.set(a.replay_window_start, w);
+    }
+    charted = [...windows.values()];
+    threatTimelineChart.data.labels = charted.map(w => w.time.slice(11, 16));
+    threatTimelineChart.data.datasets[0].data = charted.map(w => w.labels.length);
+    threatTimelineChart.update('none');
 }

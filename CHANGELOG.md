@@ -2,6 +2,30 @@
 
 Append-only log of what changed and why. **Pull, then read the top of this file.**
 
+## 2026-12-23c — Week 11: code freeze and replay demo (Person D)
+**Author:** Avinash (Person D — Adversarial Eval & Delivery)
+
+* **Code freeze (`harness/freeze_code.py`, `harness/CODE_FREEZE_MANIFEST.json`):** SHA-256 for every harness script, dashboard file and the results the report quotes. Run `python harness/freeze_code.py` to verify. Line endings are normalised, so it gives the same answer on Windows and Linux.
+* **Demo:** recorded from the real dashboard replaying the CICIDS2017 PortScan afternoon, labelled as recorded replay throughout because live capture is not approved. The video is kept out of git.
+* **Dashboard:** header now reads "RECORDED REPLAY"; the "Live" tab is renamed "Replay".
+* **Caveat:** Person C's identity, host and risk fields were not in the payload at freeze time. The page already accepts them, so adding them should need changes only in `alert_api.py`, followed by a re-freeze.
+
+## 2026-12-23b — Weeks 8-10: host evasion control, network evasion gap, live alert API (Person D)
+**Author:** Avinash (Person D — Adversarial Eval & Delivery)
+
+Full write-up: `docs/WEEK8_10_RED_TEAM_AND_ALERT_API.md`. All numbers CPU, 4 seeds.
+
+### What changed
+* **Week 8 (`harness/run_host_evasion_lstm.py`):** padding/timing on the LSTM AE and LSTM-VAE, with a new control. Both flag the mock trace 4/4 **even with the attack records removed**, so the alarm is not evidence of detection. Host evasion is not measurable with any current host model. This qualifies the earlier "LSTM catches the mock attack 4/4".
+* **Week 9 (`harness/run_week9_network.py`):** four techniques on the shipped v2 M5b. Only spreading works: slow scan at 50 windows (3/4 caught), distributed scan at 16 machines (2/4) and 32 (1/4). Hardening a copy catches 100% of those settings vs 58% shipped and 25% control, but shows no gain over the control on the real PortScan (0.9308 vs 0.9380). Not promoted; no checkpoint changed.
+* **Week 10 (`dashboard/alert_api.py`):** FastAPI replay API in the frozen `ScoredAlert` shape; dashboard reads from it and no longer shows any invented value. Adds `fastapi` and `uvicorn` to `requirements.txt`.
+* **Fix (`harness/export_evaded_for_retraining.py`):** host variants no longer count as evaded when the original attack was missed.
+
+### Caveats
+* Hardening was trained and tested on the same attack generator. M5b alone, not the fused score.
+* Alerts are the top 5 ranks per window, so quiet windows raise alerts too.
+* Identity, host and risk probability show N/A until Person C's payload lands.
+
 ## 2026-12-23 — Week 12: Data & Methodology Appendix (Person A Final)
 **Author:** Saharsh (Person A — Data & Capture / Host Telemetry)
 

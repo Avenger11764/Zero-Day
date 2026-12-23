@@ -1,26 +1,41 @@
-# ZeroWatch SOC Dashboard Preview
+# ZeroWatch SOC Dashboard
 
-This dashboard project provides a premium security operation center (SOC) user interface, styled after the ZeroWatch design.
+Shows alerts from the live alert API. Everything on the page is measured by the
+production network detector on recorded traffic; there is no sample data.
 
-## Preview Setup
-The dashboard is currently running entirely in static design preview mode. It loads real static snapshot alerts derived from actual adversarial harness evaluation runs (`harness/results/autoencoder_v2_baseline_v2.csv`) mapped to [sampleData.js](sampleData.js). It displays them inside the interactive timeline chart, metric summary counts, and the real-time threat feed table.
+## Run it
 
-## Wire up Real API / WebSocket
-To connect this user interface to a live threat alert stream:
-1. Whoever develops the alerts API should substitute the reference to `sampleData.js` in [index.html](index.html) with a live connection.
-2. Ensure payloads sent over fetch/WebSocket adhere to the standard payload shape outlined in [schemas/scored_alert.json](../schemas/scored_alert.json).
-3. If payload attributes align with `ScoredAlert` properties, no other changes will be required to feed charts, metrics, and details drawer elements.
+```powershell
+python dashboard/alert_api.py
+```
 
-## Week 6 alert detail fields
+Then open http://127.0.0.1:8000. Needs the CICIDS2017 `TrafficLabelling` CSVs in
+`data/GeneratedLabelledFlows/`. Loading the day takes about a minute. Options:
+`--day`, `--interval`, `--start-window`, `--port`.
 
-The alert drawer accepts the grouped `pillar_scores` object (`network`,
-`identity`, `host`) and the legacy top-level `network_score`, `identity_score`,
-and `host_score` fields. The top-level values take precedence when both forms
-are present. It also displays optional `host_attack_mappings`,
-`host_mapping_status`, `host_explanation`, and privacy-minimized
-`host_shap_features`. The drawer uses text nodes for these dynamic details; do
-not put raw host identifiers, command lines, or sensitive paths in the payload.
+## How to read it
 
-The dashboard remains in static preview mode and does not load a real API or
-WebSocket yet. Its rendering of these fields is not a substitute for validating
-the live API pipeline.
+- **The source is a recording.** Live capture needs institutional approval
+  (`capture/live_capture_gate.py`), so the API only replays.
+- **Scores are ranks.** Each one-minute window raises its 5 highest-ranked
+  conversations, so quiet windows raise alerts too. The "Recording says" column
+  shows the dataset's own label. The detector never sees it.
+- **Identity and host scores show N/A.** No identity source is connected, and no
+  host model has passed its gate.
+- **Risk probability shows N/A** until the risk model's output is in the payload.
+- `feature_vector` is all zeros: `alert_pipeline.score_window` does not fill it yet.
+- CICIDS2017 clock times have no AM/PM, so 02:51 is 14:51.
+
+## API
+
+| Path | Returns |
+|---|---|
+| `/api/status` | Replay progress and the current window |
+| `/api/alerts` | Newest first, in the `schemas/scored_alert.json` shape plus `badge_text`, `data_source_status`, `replay_window_start`, `dataset_label` |
+| `/api/redteam` | Week 9 evasion results from `harness/results/week9_network.json` |
+
+The alert drawer also accepts the optional identity, host and risk fields in the
+schema. Do not put raw host identifiers, command lines or sensitive paths in them.
+
+`sampleData.js` is the old static snapshot written by
+`harness/build_dashboard_snapshot.py`. The page no longer loads it.

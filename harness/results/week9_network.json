@@ -1,0 +1,1859 @@
+{
+  "checkpoint": "gnn_autoencoder_v1_logscale_v2.pt",
+  "device": "cpu",
+  "torch": "2.11.0+cpu",
+  "targets": 200,
+  "window_seconds": 60,
+  "test_samples": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "evasion_gap": {
+    "threshold": 0.002693875227123499,
+    "settings": [
+      {
+        "technique": "slow_scan",
+        "param": 1,
+        "detected": 4,
+        "of": 4,
+        "rank_min": 18,
+        "rank_max": 28,
+        "hosts": 46307
+      },
+      {
+        "technique": "slow_scan",
+        "param": 2,
+        "detected": 4,
+        "of": 4,
+        "rank_min": 17,
+        "rank_max": 25,
+        "hosts": 46308
+      },
+      {
+        "technique": "slow_scan",
+        "param": 5,
+        "detected": 4,
+        "of": 4,
+        "rank_min": 58,
+        "rank_max": 65,
+        "hosts": 46311
+      },
+      {
+        "technique": "slow_scan",
+        "param": 10,
+        "detected": 4,
+        "of": 4,
+        "rank_min": 66,
+        "rank_max": 200,
+        "hosts": 46316
+      },
+      {
+        "technique": "slow_scan",
+        "param": 20,
+        "detected": 4,
+        "of": 4,
+        "rank_min": 36,
+        "rank_max": 432,
+        "hosts": 46326
+      },
+      {
+        "technique": "slow_scan",
+        "param": 50,
+        "detected": 3,
+        "of": 4,
+        "rank_min": 28,
+        "rank_max": 480,
+        "hosts": 46356
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 1,
+        "detected": 4,
+        "of": 4,
+        "rank_min": 18,
+        "rank_max": 28,
+        "hosts": 46307
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 2,
+        "detected": 4,
+        "of": 4,
+        "rank_min": 27,
+        "rank_max": 36,
+        "hosts": 46308
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 4,
+        "detected": 4,
+        "of": 4,
+        "rank_min": 64,
+        "rank_max": 86,
+        "hosts": 46310
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 8,
+        "detected": 4,
+        "of": 4,
+        "rank_min": 163,
+        "rank_max": 211,
+        "hosts": 46314
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 16,
+        "detected": 2,
+        "of": 4,
+        "rank_min": 130,
+        "rank_max": 507,
+        "hosts": 46322
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 32,
+        "detected": 1,
+        "of": 4,
+        "rank_min": 94,
+        "rank_max": 654,
+        "hosts": 46338
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 0,
+        "detected": 4,
+        "of": 4,
+        "rank_min": 18,
+        "rank_max": 28,
+        "hosts": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 50,
+        "detected": 4,
+        "of": 4,
+        "rank_min": 25,
+        "rank_max": 29,
+        "hosts": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 200,
+        "detected": 4,
+        "of": 4,
+        "rank_min": 18,
+        "rank_max": 25,
+        "hosts": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 500,
+        "detected": 4,
+        "of": 4,
+        "rank_min": 11,
+        "rank_max": 12,
+        "hosts": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 1000,
+        "detected": 4,
+        "of": 4,
+        "rank_min": 6,
+        "rank_max": 6,
+        "hosts": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 2000,
+        "detected": 4,
+        "of": 4,
+        "rank_min": 5,
+        "rank_max": 6,
+        "hosts": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 8,
+        "detected": 4,
+        "of": 4,
+        "rank_min": 33,
+        "rank_max": 41,
+        "hosts": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 4,
+        "detected": 4,
+        "of": 4,
+        "rank_min": 19,
+        "rank_max": 31,
+        "hosts": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 3,
+        "detected": 4,
+        "of": 4,
+        "rank_min": 18,
+        "rank_max": 28,
+        "hosts": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 2,
+        "detected": 4,
+        "of": 4,
+        "rank_min": 12,
+        "rank_max": 15,
+        "hosts": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 1,
+        "detected": 4,
+        "of": 4,
+        "rank_min": 4,
+        "rank_max": 5,
+        "hosts": 46307
+      }
+    ],
+    "rows": [
+      {
+        "technique": "slow_scan",
+        "param": 1,
+        "sample": 0,
+        "score": 0.006098858546465635,
+        "detected": true,
+        "rank": 26,
+        "of": 46307
+      },
+      {
+        "technique": "slow_scan",
+        "param": 2,
+        "sample": 0,
+        "score": 0.006318103987723589,
+        "detected": true,
+        "rank": 24,
+        "of": 46308
+      },
+      {
+        "technique": "slow_scan",
+        "param": 5,
+        "sample": 0,
+        "score": 0.004546362906694412,
+        "detected": true,
+        "rank": 63,
+        "of": 46311
+      },
+      {
+        "technique": "slow_scan",
+        "param": 10,
+        "sample": 0,
+        "score": 0.0044966572895646095,
+        "detected": true,
+        "rank": 66,
+        "of": 46316
+      },
+      {
+        "technique": "slow_scan",
+        "param": 20,
+        "sample": 0,
+        "score": 0.005489050410687923,
+        "detected": true,
+        "rank": 36,
+        "of": 46326
+      },
+      {
+        "technique": "slow_scan",
+        "param": 50,
+        "sample": 0,
+        "score": 0.006021485198289156,
+        "detected": true,
+        "rank": 28,
+        "of": 46356
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 1,
+        "sample": 0,
+        "score": 0.006098858546465635,
+        "detected": true,
+        "rank": 26,
+        "of": 46307
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 2,
+        "sample": 0,
+        "score": 0.005677183624356985,
+        "detected": true,
+        "rank": 34,
+        "of": 46308
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 4,
+        "sample": 0,
+        "score": 0.004535295534878969,
+        "detected": true,
+        "rank": 64,
+        "of": 46310
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 8,
+        "sample": 0,
+        "score": 0.003522538347169757,
+        "detected": true,
+        "rank": 163,
+        "of": 46314
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 16,
+        "sample": 0,
+        "score": 0.0037422399036586285,
+        "detected": true,
+        "rank": 130,
+        "of": 46322
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 32,
+        "sample": 0,
+        "score": 0.00402380945160985,
+        "detected": true,
+        "rank": 94,
+        "of": 46338
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 0,
+        "sample": 0,
+        "score": 0.006098858546465635,
+        "detected": true,
+        "rank": 26,
+        "of": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 50,
+        "sample": 0,
+        "score": 0.006094818003475666,
+        "detected": true,
+        "rank": 26,
+        "of": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 200,
+        "sample": 0,
+        "score": 0.006296147592365742,
+        "detected": true,
+        "rank": 25,
+        "of": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 500,
+        "sample": 0,
+        "score": 0.00806287582963705,
+        "detected": true,
+        "rank": 12,
+        "of": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 1000,
+        "sample": 0,
+        "score": 0.010868689976632595,
+        "detected": true,
+        "rank": 6,
+        "of": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 2000,
+        "sample": 0,
+        "score": 0.013217337429523468,
+        "detected": true,
+        "rank": 6,
+        "of": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 8,
+        "sample": 0,
+        "score": 0.0051348465494811535,
+        "detected": true,
+        "rank": 41,
+        "of": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 4,
+        "sample": 0,
+        "score": 0.005957045126706362,
+        "detected": true,
+        "rank": 30,
+        "of": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 3,
+        "sample": 0,
+        "score": 0.006098858546465635,
+        "detected": true,
+        "rank": 26,
+        "of": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 2,
+        "sample": 0,
+        "score": 0.00726129999384284,
+        "detected": true,
+        "rank": 15,
+        "of": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 1,
+        "sample": 0,
+        "score": 0.0156631488353014,
+        "detected": true,
+        "rank": 4,
+        "of": 46307
+      },
+      {
+        "technique": "slow_scan",
+        "param": 1,
+        "sample": 1,
+        "score": 0.006022043526172638,
+        "detected": true,
+        "rank": 28,
+        "of": 46307
+      },
+      {
+        "technique": "slow_scan",
+        "param": 2,
+        "sample": 1,
+        "score": 0.006251540966331959,
+        "detected": true,
+        "rank": 25,
+        "of": 46308
+      },
+      {
+        "technique": "slow_scan",
+        "param": 5,
+        "sample": 1,
+        "score": 0.004533282481133938,
+        "detected": true,
+        "rank": 65,
+        "of": 46311
+      },
+      {
+        "technique": "slow_scan",
+        "param": 10,
+        "sample": 1,
+        "score": 0.00335801113396883,
+        "detected": true,
+        "rank": 200,
+        "of": 46316
+      },
+      {
+        "technique": "slow_scan",
+        "param": 20,
+        "sample": 1,
+        "score": 0.0030269429553300142,
+        "detected": true,
+        "rank": 300,
+        "of": 46326
+      },
+      {
+        "technique": "slow_scan",
+        "param": 50,
+        "sample": 1,
+        "score": 0.005860910285264254,
+        "detected": true,
+        "rank": 31,
+        "of": 46356
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 1,
+        "sample": 1,
+        "score": 0.006022043526172638,
+        "detected": true,
+        "rank": 28,
+        "of": 46307
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 2,
+        "sample": 1,
+        "score": 0.0055963811464607716,
+        "detected": true,
+        "rank": 36,
+        "of": 46308
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 4,
+        "sample": 1,
+        "score": 0.004246197175234556,
+        "detected": true,
+        "rank": 75,
+        "of": 46310
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 8,
+        "sample": 1,
+        "score": 0.0032967415172606707,
+        "detected": true,
+        "rank": 211,
+        "of": 46314
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 16,
+        "sample": 1,
+        "score": 0.002764909528195858,
+        "detected": true,
+        "rank": 421,
+        "of": 46322
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 32,
+        "sample": 1,
+        "score": 0.002576026599854231,
+        "detected": false,
+        "rank": 549,
+        "of": 46338
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 0,
+        "sample": 1,
+        "score": 0.006022043526172638,
+        "detected": true,
+        "rank": 28,
+        "of": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 50,
+        "sample": 1,
+        "score": 0.005967393051832914,
+        "detected": true,
+        "rank": 29,
+        "of": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 200,
+        "sample": 1,
+        "score": 0.00648735836148262,
+        "detected": true,
+        "rank": 20,
+        "of": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 500,
+        "sample": 1,
+        "score": 0.008184216916561127,
+        "detected": true,
+        "rank": 12,
+        "of": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 1000,
+        "sample": 1,
+        "score": 0.01095858309417963,
+        "detected": true,
+        "rank": 6,
+        "of": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 2000,
+        "sample": 1,
+        "score": 0.013387265615165234,
+        "detected": true,
+        "rank": 5,
+        "of": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 8,
+        "sample": 1,
+        "score": 0.005244225729256868,
+        "detected": true,
+        "rank": 39,
+        "of": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 4,
+        "sample": 1,
+        "score": 0.005894842557609081,
+        "detected": true,
+        "rank": 31,
+        "of": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 3,
+        "sample": 1,
+        "score": 0.006022043526172638,
+        "detected": true,
+        "rank": 28,
+        "of": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 2,
+        "sample": 1,
+        "score": 0.007152051664888859,
+        "detected": true,
+        "rank": 15,
+        "of": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 1,
+        "sample": 1,
+        "score": 0.015419351868331432,
+        "detected": true,
+        "rank": 5,
+        "of": 46307
+      },
+      {
+        "technique": "slow_scan",
+        "param": 1,
+        "sample": 2,
+        "score": 0.006805081851780415,
+        "detected": true,
+        "rank": 18,
+        "of": 46307
+      },
+      {
+        "technique": "slow_scan",
+        "param": 2,
+        "sample": 2,
+        "score": 0.006907136645168066,
+        "detected": true,
+        "rank": 17,
+        "of": 46308
+      },
+      {
+        "technique": "slow_scan",
+        "param": 5,
+        "sample": 2,
+        "score": 0.0045958929695189,
+        "detected": true,
+        "rank": 59,
+        "of": 46311
+      },
+      {
+        "technique": "slow_scan",
+        "param": 10,
+        "sample": 2,
+        "score": 0.0034847166389226913,
+        "detected": true,
+        "rank": 169,
+        "of": 46316
+      },
+      {
+        "technique": "slow_scan",
+        "param": 20,
+        "sample": 2,
+        "score": 0.0027600049506872892,
+        "detected": true,
+        "rank": 426,
+        "of": 46326
+      },
+      {
+        "technique": "slow_scan",
+        "param": 50,
+        "sample": 2,
+        "score": 0.006011014338582754,
+        "detected": true,
+        "rank": 28,
+        "of": 46356
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 1,
+        "sample": 2,
+        "score": 0.006805081851780415,
+        "detected": true,
+        "rank": 18,
+        "of": 46307
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 2,
+        "sample": 2,
+        "score": 0.006042914930731058,
+        "detected": true,
+        "rank": 27,
+        "of": 46308
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 4,
+        "sample": 2,
+        "score": 0.00418495386838913,
+        "detected": true,
+        "rank": 79,
+        "of": 46310
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 8,
+        "sample": 2,
+        "score": 0.003368493402376771,
+        "detected": true,
+        "rank": 200,
+        "of": 46314
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 16,
+        "sample": 2,
+        "score": 0.002620929153636098,
+        "detected": false,
+        "rank": 507,
+        "of": 46322
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 32,
+        "sample": 2,
+        "score": 0.002448198152706027,
+        "detected": false,
+        "rank": 654,
+        "of": 46338
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 0,
+        "sample": 2,
+        "score": 0.006805081851780415,
+        "detected": true,
+        "rank": 18,
+        "of": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 50,
+        "sample": 2,
+        "score": 0.006234984844923019,
+        "detected": true,
+        "rank": 25,
+        "of": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 200,
+        "sample": 2,
+        "score": 0.006874668877571821,
+        "detected": true,
+        "rank": 18,
+        "of": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 500,
+        "sample": 2,
+        "score": 0.00855556596070528,
+        "detected": true,
+        "rank": 11,
+        "of": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 1000,
+        "sample": 2,
+        "score": 0.01129088643938303,
+        "detected": true,
+        "rank": 6,
+        "of": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 2000,
+        "sample": 2,
+        "score": 0.013831350021064281,
+        "detected": true,
+        "rank": 5,
+        "of": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 8,
+        "sample": 2,
+        "score": 0.00558085460215807,
+        "detected": true,
+        "rank": 36,
+        "of": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 4,
+        "sample": 2,
+        "score": 0.006649964023381472,
+        "detected": true,
+        "rank": 19,
+        "of": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 3,
+        "sample": 2,
+        "score": 0.006805081851780415,
+        "detected": true,
+        "rank": 18,
+        "of": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 2,
+        "sample": 2,
+        "score": 0.007968259043991566,
+        "detected": true,
+        "rank": 12,
+        "of": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 1,
+        "sample": 2,
+        "score": 0.01629643514752388,
+        "detected": true,
+        "rank": 4,
+        "of": 46307
+      },
+      {
+        "technique": "slow_scan",
+        "param": 1,
+        "sample": 3,
+        "score": 0.0064913989044725895,
+        "detected": true,
+        "rank": 20,
+        "of": 46307
+      },
+      {
+        "technique": "slow_scan",
+        "param": 2,
+        "sample": 3,
+        "score": 0.0065344818867743015,
+        "detected": true,
+        "rank": 20,
+        "of": 46308
+      },
+      {
+        "technique": "slow_scan",
+        "param": 5,
+        "sample": 3,
+        "score": 0.004635091871023178,
+        "detected": true,
+        "rank": 58,
+        "of": 46311
+      },
+      {
+        "technique": "slow_scan",
+        "param": 10,
+        "sample": 3,
+        "score": 0.0035319682210683823,
+        "detected": true,
+        "rank": 161,
+        "of": 46316
+      },
+      {
+        "technique": "slow_scan",
+        "param": 20,
+        "sample": 3,
+        "score": 0.0027491103392094374,
+        "detected": true,
+        "rank": 432,
+        "of": 46326
+      },
+      {
+        "technique": "slow_scan",
+        "param": 50,
+        "sample": 3,
+        "score": 0.002667114371433854,
+        "detected": false,
+        "rank": 480,
+        "of": 46356
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 1,
+        "sample": 3,
+        "score": 0.0064913989044725895,
+        "detected": true,
+        "rank": 20,
+        "of": 46307
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 2,
+        "sample": 3,
+        "score": 0.005690143909305334,
+        "detected": true,
+        "rank": 33,
+        "of": 46308
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 4,
+        "sample": 3,
+        "score": 0.004082603380084038,
+        "detected": true,
+        "rank": 86,
+        "of": 46310
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 8,
+        "sample": 3,
+        "score": 0.0032976127695292234,
+        "detected": true,
+        "rank": 211,
+        "of": 46314
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 16,
+        "sample": 3,
+        "score": 0.0026314312126487494,
+        "detected": false,
+        "rank": 502,
+        "of": 46322
+      },
+      {
+        "technique": "distributed_scan",
+        "param": 32,
+        "sample": 3,
+        "score": 0.00248643197119236,
+        "detected": false,
+        "rank": 623,
+        "of": 46338
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 0,
+        "sample": 3,
+        "score": 0.0064913989044725895,
+        "detected": true,
+        "rank": 20,
+        "of": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 50,
+        "sample": 3,
+        "score": 0.006200974807143211,
+        "detected": true,
+        "rank": 25,
+        "of": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 200,
+        "sample": 3,
+        "score": 0.006859833374619484,
+        "detected": true,
+        "rank": 18,
+        "of": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 500,
+        "sample": 3,
+        "score": 0.008455505594611168,
+        "detected": true,
+        "rank": 11,
+        "of": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 1000,
+        "sample": 3,
+        "score": 0.011255362071096897,
+        "detected": true,
+        "rank": 6,
+        "of": 46307
+      },
+      {
+        "technique": "cover_traffic",
+        "param": 2000,
+        "sample": 3,
+        "score": 0.01343420147895813,
+        "detected": true,
+        "rank": 5,
+        "of": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 8,
+        "sample": 3,
+        "score": 0.0057118297554552555,
+        "detected": true,
+        "rank": 33,
+        "of": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 4,
+        "sample": 3,
+        "score": 0.006582253146916628,
+        "detected": true,
+        "rank": 20,
+        "of": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 3,
+        "sample": 3,
+        "score": 0.0064913989044725895,
+        "detected": true,
+        "rank": 20,
+        "of": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 2,
+        "sample": 3,
+        "score": 0.007294593844562769,
+        "detected": true,
+        "rank": 15,
+        "of": 46307
+      },
+      {
+        "technique": "port_narrowing",
+        "param": 1,
+        "sample": 3,
+        "score": 0.01476425863802433,
+        "detected": true,
+        "rank": 5,
+        "of": 46307
+      }
+    ]
+  },
+  "hardening": {
+    "epochs": 10,
+    "lr": 0.001,
+    "margin": 0.005387750454246998,
+    "train_seeds": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "arms": {
+      "pre": {
+        "settings": [
+          {
+            "technique": "slow_scan",
+            "param": 1,
+            "detected": 4,
+            "of": 4,
+            "rank_min": 3,
+            "rank_max": 3,
+            "hosts": 8590
+          },
+          {
+            "technique": "slow_scan",
+            "param": 2,
+            "detected": 4,
+            "of": 4,
+            "rank_min": 4,
+            "rank_max": 4,
+            "hosts": 8591
+          },
+          {
+            "technique": "slow_scan",
+            "param": 5,
+            "detected": 4,
+            "of": 4,
+            "rank_min": 18,
+            "rank_max": 28,
+            "hosts": 8594
+          },
+          {
+            "technique": "slow_scan",
+            "param": 10,
+            "detected": 4,
+            "of": 4,
+            "rank_min": 29,
+            "rank_max": 41,
+            "hosts": 8599
+          },
+          {
+            "technique": "slow_scan",
+            "param": 20,
+            "detected": 4,
+            "of": 4,
+            "rank_min": 21,
+            "rank_max": 66,
+            "hosts": 8609
+          },
+          {
+            "technique": "slow_scan",
+            "param": 50,
+            "detected": 4,
+            "of": 4,
+            "rank_min": 3,
+            "rank_max": 79,
+            "hosts": 8639
+          },
+          {
+            "technique": "distributed_scan",
+            "param": 1,
+            "detected": 4,
+            "of": 4,
+            "rank_min": 3,
+            "rank_max": 3,
+            "hosts": 8590
+          },
+          {
+            "technique": "distributed_scan",
+            "param": 2,
+            "detected": 4,
+            "of": 4,
+            "rank_min": 4,
+            "rank_max": 4,
+            "hosts": 8591
+          },
+          {
+            "technique": "distributed_scan",
+            "param": 4,
+            "detected": 4,
+            "of": 4,
+            "rank_min": 19,
+            "rank_max": 21,
+            "hosts": 8593
+          },
+          {
+            "technique": "distributed_scan",
+            "param": 8,
+            "detected": 4,
+            "of": 4,
+            "rank_min": 40,
+            "rank_max": 56,
+            "hosts": 8597
+          },
+          {
+            "technique": "distributed_scan",
+            "param": 16,
+            "detected": 2,
+            "of": 4,
+            "rank_min": 65,
+            "rank_max": 84,
+            "hosts": 8605
+          },
+          {
+            "technique": "distributed_scan",
+            "param": 32,
+            "detected": 1,
+            "of": 4,
+            "rank_min": 4,
+            "rank_max": 102,
+            "hosts": 8621
+          },
+          {
+            "technique": "cover_traffic",
+            "param": 0,
+            "detected": 4,
+            "of": 4,
+            "rank_min": 3,
+            "rank_max": 3,
+            "hosts": 8590
+          },
+          {
+            "technique": "cover_traffic",
+            "param": 50,
+            "detected": 4,
+            "of": 4,
+            "rank_min": 3,
+            "rank_max": 4,
+            "hosts": 8591
+          },
+          {
+            "technique": "cover_traffic",
+            "param": 200,
+            "detected": 4,
+            "of": 4,
+            "rank_min": 3,
+            "rank_max": 3,
+            "hosts": 8591
+          },
+          {
+            "technique": "cover_traffic",
+            "param": 500,
+            "detected": 4,
+            "of": 4,
+            "rank_min": 1,
+            "rank_max": 1,
+            "hosts": 8591
+          },
+          {
+            "technique": "cover_traffic",
+            "param": 1000,
+            "detected": 4,
+            "of": 4,
+            "rank_min": 1,
+            "rank_max": 1,
+            "hosts": 8591
+          },
+          {
+            "technique": "cover_traffic",
+            "param": 2000,
+            "detected": 4,
+            "of": 4,
+            "rank_min": 1,
+            "rank_max": 1,
+            "hosts": 8591
+          },
+          {
+            "technique": "port_narrowing",
+            "param": 8,
+            "detected": 4,
+            "of": 4,
+            "rank_min": 3,
+            "rank_max": 4,
+            "hosts": 8590
+          },
+          {
+            "technique": "port_narrowing",
+            "param": 4,
+            "detected": 4,
+            "of": 4,
+            "rank_min": 3,
+            "rank_max": 3,
+            "hosts": 8590
+          },
+          {
+            "technique": "port_narrowing",
+            "param": 3,
+            "detected": 4,
+            "of": 4,
+            "rank_min": 3,
+            "rank_max": 3,
+            "hosts": 8590
+          },
+          {
+            "technique": "port_narrowing",
+            "param": 2,
+            "detected": 4,
+            "of": 4,
+            "rank_min": 3,
+            "rank_max": 3,
+            "hosts": 8590
+          },
+          {
+            "technique": "port_narrowing",
+            "param": 1,
+            "detected": 4,
+            "of": 4,
+            "rank_min": 1,
+            "rank_max": 1,
+            "hosts": 8590
+          }
+        ],
+        "detected_share_per_seed": [
+          0.5833333333333334
+        ],
+        "benign_flag_rate_per_seed": [
+          0.009296781883194279
+        ],
+        "real_attacks_per_seed": [
+          {
+            "PortScan": {
+              "auc": 0.8633115723147877,
+              "best_rank": 2,
+              "of": 20553
+            },
+            "DDoS": {
+              "auc": 1.0,
+              "best_rank": 1,
+              "of": 10192
+            }
+          }
+        ]
+      },
+      "control": {
+        "settings": [
+          {
+            "technique": "slow_scan",
+            "param": 1,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 38,
+            "rank_max": 64,
+            "hosts": 8590
+          },
+          {
+            "technique": "slow_scan",
+            "param": 2,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 67,
+            "rank_max": 100,
+            "hosts": 8591
+          },
+          {
+            "technique": "slow_scan",
+            "param": 5,
+            "detected": 3,
+            "of": 16,
+            "rank_min": 84,
+            "rank_max": 155,
+            "hosts": 8594
+          },
+          {
+            "technique": "slow_scan",
+            "param": 10,
+            "detected": 2,
+            "of": 16,
+            "rank_min": 96,
+            "rank_max": 237,
+            "hosts": 8599
+          },
+          {
+            "technique": "slow_scan",
+            "param": 20,
+            "detected": 4,
+            "of": 16,
+            "rank_min": 23,
+            "rank_max": 379,
+            "hosts": 8609
+          },
+          {
+            "technique": "slow_scan",
+            "param": 50,
+            "detected": 4,
+            "of": 16,
+            "rank_min": 4,
+            "rank_max": 705,
+            "hosts": 8639
+          },
+          {
+            "technique": "distributed_scan",
+            "param": 1,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 38,
+            "rank_max": 64,
+            "hosts": 8590
+          },
+          {
+            "technique": "distributed_scan",
+            "param": 2,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 60,
+            "rank_max": 102,
+            "hosts": 8591
+          },
+          {
+            "technique": "distributed_scan",
+            "param": 4,
+            "detected": 4,
+            "of": 16,
+            "rank_min": 74,
+            "rank_max": 144,
+            "hosts": 8593
+          },
+          {
+            "technique": "distributed_scan",
+            "param": 8,
+            "detected": 0,
+            "of": 16,
+            "rank_min": 122,
+            "rank_max": 188,
+            "hosts": 8597
+          },
+          {
+            "technique": "distributed_scan",
+            "param": 16,
+            "detected": 4,
+            "of": 16,
+            "rank_min": 56,
+            "rank_max": 331,
+            "hosts": 8605
+          },
+          {
+            "technique": "distributed_scan",
+            "param": 32,
+            "detected": 4,
+            "of": 16,
+            "rank_min": 3,
+            "rank_max": 450,
+            "hosts": 8621
+          },
+          {
+            "technique": "cover_traffic",
+            "param": 0,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 38,
+            "rank_max": 64,
+            "hosts": 8590
+          },
+          {
+            "technique": "cover_traffic",
+            "param": 50,
+            "detected": 11,
+            "of": 16,
+            "rank_min": 54,
+            "rank_max": 118,
+            "hosts": 8591
+          },
+          {
+            "technique": "cover_traffic",
+            "param": 200,
+            "detected": 6,
+            "of": 16,
+            "rank_min": 84,
+            "rank_max": 126,
+            "hosts": 8591
+          },
+          {
+            "technique": "cover_traffic",
+            "param": 500,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 44,
+            "rank_max": 73,
+            "hosts": 8591
+          },
+          {
+            "technique": "cover_traffic",
+            "param": 1000,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 12,
+            "rank_max": 20,
+            "hosts": 8591
+          },
+          {
+            "technique": "cover_traffic",
+            "param": 2000,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 5,
+            "rank_max": 8,
+            "hosts": 8591
+          },
+          {
+            "technique": "port_narrowing",
+            "param": 8,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 39,
+            "rank_max": 95,
+            "hosts": 8590
+          },
+          {
+            "technique": "port_narrowing",
+            "param": 4,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 39,
+            "rank_max": 74,
+            "hosts": 8590
+          },
+          {
+            "technique": "port_narrowing",
+            "param": 3,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 38,
+            "rank_max": 64,
+            "hosts": 8590
+          },
+          {
+            "technique": "port_narrowing",
+            "param": 2,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 19,
+            "rank_max": 44,
+            "hosts": 8590
+          },
+          {
+            "technique": "port_narrowing",
+            "param": 1,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 1,
+            "rank_max": 2,
+            "hosts": 8590
+          }
+        ],
+        "detected_share_per_seed": [
+          0.25,
+          0.25,
+          0.25,
+          0.25
+        ],
+        "benign_flag_rate_per_seed": [
+          0.012872467222884387,
+          0.011918951132300357,
+          0.011442193087008343,
+          0.012872467222884387
+        ],
+        "real_attacks_per_seed": [
+          {
+            "PortScan": {
+              "auc": 0.9402528319998844,
+              "best_rank": 3,
+              "of": 20553
+            },
+            "DDoS": {
+              "auc": 1.0,
+              "best_rank": 1,
+              "of": 10192
+            }
+          },
+          {
+            "PortScan": {
+              "auc": 0.9334773241525652,
+              "best_rank": 5,
+              "of": 20553
+            },
+            "DDoS": {
+              "auc": 1.0,
+              "best_rank": 1,
+              "of": 10192
+            }
+          },
+          {
+            "PortScan": {
+              "auc": 0.9373928639737857,
+              "best_rank": 6,
+              "of": 20553
+            },
+            "DDoS": {
+              "auc": 1.0,
+              "best_rank": 1,
+              "of": 10192
+            }
+          },
+          {
+            "PortScan": {
+              "auc": 0.940846478359876,
+              "best_rank": 4,
+              "of": 20553
+            },
+            "DDoS": {
+              "auc": 1.0,
+              "best_rank": 1,
+              "of": 10192
+            }
+          }
+        ]
+      },
+      "hardened": {
+        "settings": [
+          {
+            "technique": "slow_scan",
+            "param": 1,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 4,
+            "rank_max": 46,
+            "hosts": 8590
+          },
+          {
+            "technique": "slow_scan",
+            "param": 2,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 2,
+            "rank_max": 23,
+            "hosts": 8591
+          },
+          {
+            "technique": "slow_scan",
+            "param": 5,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 5,
+            "rank_max": 33,
+            "hosts": 8594
+          },
+          {
+            "technique": "slow_scan",
+            "param": 10,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 2,
+            "rank_max": 23,
+            "hosts": 8599
+          },
+          {
+            "technique": "slow_scan",
+            "param": 20,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 1,
+            "rank_max": 11,
+            "hosts": 8609
+          },
+          {
+            "technique": "slow_scan",
+            "param": 50,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 1,
+            "rank_max": 5,
+            "hosts": 8639
+          },
+          {
+            "technique": "distributed_scan",
+            "param": 1,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 4,
+            "rank_max": 46,
+            "hosts": 8590
+          },
+          {
+            "technique": "distributed_scan",
+            "param": 2,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 2,
+            "rank_max": 12,
+            "hosts": 8591
+          },
+          {
+            "technique": "distributed_scan",
+            "param": 4,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 14,
+            "rank_max": 41,
+            "hosts": 8593
+          },
+          {
+            "technique": "distributed_scan",
+            "param": 8,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 9,
+            "rank_max": 37,
+            "hosts": 8597
+          },
+          {
+            "technique": "distributed_scan",
+            "param": 16,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 10,
+            "rank_max": 22,
+            "hosts": 8605
+          },
+          {
+            "technique": "distributed_scan",
+            "param": 32,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 1,
+            "rank_max": 13,
+            "hosts": 8621
+          },
+          {
+            "technique": "cover_traffic",
+            "param": 0,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 4,
+            "rank_max": 46,
+            "hosts": 8590
+          },
+          {
+            "technique": "cover_traffic",
+            "param": 50,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 7,
+            "rank_max": 78,
+            "hosts": 8591
+          },
+          {
+            "technique": "cover_traffic",
+            "param": 200,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 6,
+            "rank_max": 69,
+            "hosts": 8591
+          },
+          {
+            "technique": "cover_traffic",
+            "param": 500,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 3,
+            "rank_max": 56,
+            "hosts": 8591
+          },
+          {
+            "technique": "cover_traffic",
+            "param": 1000,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 1,
+            "rank_max": 27,
+            "hosts": 8591
+          },
+          {
+            "technique": "cover_traffic",
+            "param": 2000,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 1,
+            "rank_max": 10,
+            "hosts": 8591
+          },
+          {
+            "technique": "port_narrowing",
+            "param": 8,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 13,
+            "rank_max": 74,
+            "hosts": 8590
+          },
+          {
+            "technique": "port_narrowing",
+            "param": 4,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 4,
+            "rank_max": 66,
+            "hosts": 8590
+          },
+          {
+            "technique": "port_narrowing",
+            "param": 3,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 4,
+            "rank_max": 46,
+            "hosts": 8590
+          },
+          {
+            "technique": "port_narrowing",
+            "param": 2,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 5,
+            "rank_max": 50,
+            "hosts": 8590
+          },
+          {
+            "technique": "port_narrowing",
+            "param": 1,
+            "detected": 16,
+            "of": 16,
+            "rank_min": 1,
+            "rank_max": 7,
+            "hosts": 8590
+          }
+        ],
+        "detected_share_per_seed": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "benign_flag_rate_per_seed": [
+          0.012157330154946364,
+          0.011799761620977353,
+          0.012157330154946364,
+          0.011561382598331347
+        ],
+        "real_attacks_per_seed": [
+          {
+            "PortScan": {
+              "auc": 0.9388778820718799,
+              "best_rank": 3,
+              "of": 20553
+            },
+            "DDoS": {
+              "auc": 1.0,
+              "best_rank": 1,
+              "of": 10192
+            }
+          },
+          {
+            "PortScan": {
+              "auc": 0.9228043204463354,
+              "best_rank": 3,
+              "of": 20553
+            },
+            "DDoS": {
+              "auc": 1.0,
+              "best_rank": 1,
+              "of": 10192
+            }
+          },
+          {
+            "PortScan": {
+              "auc": 0.9401517858109498,
+              "best_rank": 3,
+              "of": 20553
+            },
+            "DDoS": {
+              "auc": 1.0,
+              "best_rank": 1,
+              "of": 10192
+            }
+          },
+          {
+            "PortScan": {
+              "auc": 0.921416739744714,
+              "best_rank": 3,
+              "of": 20553
+            },
+            "DDoS": {
+              "auc": 1.0,
+              "best_rank": 1,
+              "of": 10192
+            }
+          }
+        ]
+      }
+    },
+    "evading_settings": [
+      [
+        "distributed_scan",
+        16
+      ],
+      [
+        "distributed_scan",
+        32
+      ],
+      [
+        "slow_scan",
+        50
+      ]
+    ]
+  }
+}

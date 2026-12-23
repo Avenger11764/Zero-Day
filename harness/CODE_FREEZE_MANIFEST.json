@@ -1,0 +1,30 @@
+{
+  "title": "Week 11 code freeze: harness, alert API, dashboard",
+  "owner": "Person D (Avinash)",
+  "policy": "Bug fixes only, by team agreement. Re-freeze with --write.",
+  "sha256_checksums": {
+    "dashboard/alert_api.py": "5fb694043a8da8982bd200396962a8a209b478c65238c041c555480b58bc6f6c",
+    "dashboard/app.js": "4c03f9ae2b99b5d159bad034dc1ad3a9ee7f627a1dc3e2918eeee03866a8bfde",
+    "dashboard/index.html": "04069cce09d0ec396c82b9abcf1d2df7f83c3991c14dd75b96b786676dee0a90",
+    "dashboard/sampleData.js": "6c2e2984f753600e8b99062fdee1282f0f8aee2e090d2127f41a36945e19eb61",
+    "dashboard/style.css": "2358b890bc0d266d452601673afe3f0599d9fcf19afed88b89979ec6604bb641",
+    "harness/build_dashboard_snapshot.py": "25f6d0a55bb43b291e79dd3b6269605ac4aa35e1306700748d0d170a21e180b3",
+    "harness/diagnose_features.py": "1fa5970f2e7db797cae3dfd43004f2ca5d938d06b1942318adaa21e2594467b4",
+    "harness/export_evaded_for_retraining.py": "6610731a3cf07505abbbae28c4f85dc91272ebd0d899a684d58cbf92fa032748",
+    "harness/freeze_code.py": "a219ddc02072b59d4e5d1c0b7721529ebcb43620070a0771493ded8a445a4fa4",
+    "harness/graph_techniques.py": "a3907e0b462458d792823277b83efecbdfd80dcf2aea5d68373c9978d48d98b2",
+    "harness/host_attack_scenario.py": "ae2dfaf91d6c595531ac5767cac620dc53969a890c1f24c715082309d79b6b34",
+    "harness/host_drift_smoke.py": "1439e6853f222d9126a08e88f1e5b50612d4650570b81527dc0414d9b4cea9cb",
+    "harness/host_evasion_variants.py": "7a0b76d3987217a27880b7644cf9feae6eeed9b68cbab2ed49b50bd09c7d2113",
+    "harness/results/host_evasion_lstm.json": "ac693c885e4d4145abb08dffeaa27f0a792ba1b49dbc4fc3c28e06498f838b66",
+    "harness/results/host_evasion_results.csv": "bf30662421f857dcb242e261a292402a16f8bd644b0cf3e19c130186f5dbd118",
+    "harness/results/week9_network.json": "c765f9ae0f2a4b821f62afd6070b9267a809cb58fd3f86d509a6540216b1cc6f",
+    "harness/run_graph_harness.py": "4e32d021c7088525a565cdd8efd299e5c72eb9c9376b302a51babe9c88de318c",
+    "harness/run_harness.py": "05b31341071c3d85965838789be16c060e38ce4c5631bb2a3674a9deae58c67e",
+    "harness/run_host_evasion.py": "79393ef16fffe955717de5783a6f54ecc71282765837ab87afe783bf20721552",
+    "harness/run_host_evasion_lstm.py": "f07d81f417ed3d883db0d2286260e62a0e156be4ac3f765817f9fb5582423398",
+    "harness/run_week9_network.py": "2d764a6a6ea419653d10a02ca0fca3c19e088f68d86a9a5fb7cc75b582705b7d",
+    "harness/techniques.py": "7e7368f02b7b56f8dfb149c39965ef7f43b08e3f926ac6f173c3e9c3df392705",
+    "harness/utils.py": "845643d55e974fe4d5d5446b3bf2cc65c57517a0dc017cf0837b7a1cf6023326"
+  }
+}
